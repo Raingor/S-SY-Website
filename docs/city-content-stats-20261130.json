@@ -1,0 +1,2017 @@
+{
+  "generatedAt": "2026-11-30T06:45:51.439204+00:00",
+  "source": "GET https://sy-greece.com/api/content?country=greece",
+  "readOnly": true,
+  "deployed": false,
+  "scope": {
+    "attractions": "status=published and country=greece; counted on the owning city id",
+    "highlights": "named rows on those attractions; explicit non-published highlight status excluded; no per-highlight status exists in this snapshot",
+    "audio": "attraction audioGuides categories route/online/expert with stable id dedupe; durationSeconds positive integers only; previewSeconds and prose durations excluded",
+    "heritage": "audioAlbums episodes are not city-attributed and are excluded",
+    "guideVideos": "excluded from audio minutes",
+    "minutesRounding": "Math.round(cityAudioDurationSeconds/60); do not copy the site-wide total onto each city",
+    "editorialFields": "museumCount, guidePointCount and audioMinutes remain hand-entered and are not the card numbers"
+  },
+  "document": {
+    "path": "/Users/mac-2312-r/Downloads/希伴旅-古迹点位  必看亮点 1130.docx",
+    "cities": 20,
+    "attractions": 108,
+    "highlights": 437,
+    "note": "The docx only has city totals, not item names. 107 was an earlier shorthand; the parsed document sums to 108 attractions."
+  },
+  "onlinePublishedCities": {
+    "cities": 20,
+    "attractions": 107,
+    "highlights": 437,
+    "audioTracks": 181,
+    "audioDurationSeconds": 12424,
+    "audioMinutesRoundedSum": 206,
+    "audioMinutesIfRoundedOnce": 207,
+    "audioMissingDurationCount": 0
+  },
+  "gaps": {
+    "missingDuration": 0,
+    "duplicateAudioIds": 0,
+    "unassignedPublishedAttractions": 0,
+    "exhibitLinkedAudioTracks": 1,
+    "exhibitLinkedExample": {
+      "cityId": "athens",
+      "attractionId": "acropolis",
+      "exhibitId": "acropolis-parthenon",
+      "durationSeconds": 54,
+      "category": "online"
+    },
+    "heritageEpisodes": 66,
+    "heritageDurationSeconds": 11585,
+    "heritageNote": "66 episodes across 3 albums have no attractionId or city. Not added to any city.",
+    "guideVideos": [
+      {
+        "category": "attraction",
+        "attractionId": "acropolis",
+        "durationSeconds": 2375
+      },
+      {
+        "category": "humanities",
+        "attractionId": null,
+        "durationSeconds": 557
+      },
+      {
+        "category": "humanities",
+        "attractionId": null,
+        "durationSeconds": 1022
+      },
+      {
+        "category": "humanities",
+        "attractionId": null,
+        "durationSeconds": 448
+      },
+      {
+        "category": "humanities",
+        "attractionId": null,
+        "durationSeconds": 402
+      },
+      {
+        "category": "humanities",
+        "attractionId": null,
+        "durationSeconds": 525
+      },
+      {
+        "category": "humanities",
+        "attractionId": null,
+        "durationSeconds": 520
+      }
+    ],
+    "unpublishedNotVisible": "Public /api/content does not include unpublished attractions, highlights, routes or audio. This snapshot cannot list those filtered rows and does not treat them as zero-duration content."
+  },
+  "differences": [
+    {
+      "cityId": "athens",
+      "name": "雅典",
+      "status": "published",
+      "enabled": null,
+      "visibleInMiniprogram": true,
+      "editorial": {
+        "museumCount": 13,
+        "guidePointCount": 1303,
+        "audioMinutes": 2133
+      },
+      "attractionCount": 22,
+      "highlightCount": 82,
+      "audioTrackCount": 75,
+      "audioDurationSeconds": 5244,
+      "audioMinutes": 87,
+      "audioMissingDurationCount": 0,
+      "audioByCategory": {
+        "route": 0,
+        "online": 75,
+        "expert": 0
+      },
+      "attractions": [
+        {
+          "id": "acropolis",
+          "name": "雅典卫城",
+          "highlightCount": 7,
+          "audioTrackCount": 11,
+          "audioDurationSeconds": 643,
+          "audioMissingDurationCount": 0
+        },
+        {
+          "id": "acropolis-museum",
+          "name": "卫城博物馆",
+          "highlightCount": 6,
+          "audioTrackCount": 24,
+          "audioDurationSeconds": 1615,
+          "audioMissingDurationCount": 0
+        },
+        {
+          "id": "national-archaeological-museum",
+          "name": "雅典国家考古博物馆",
+          "highlightCount": 6,
+          "audioTrackCount": 16,
+          "audioDurationSeconds": 1489,
+          "audioMissingDurationCount": 0
+        },
+        {
+          "id": "attraction-mudrlsph-58caad",
+          "name": "古市集",
+          "highlightCount": 5,
+          "audioTrackCount": 6,
+          "audioDurationSeconds": 364,
+          "audioMissingDurationCount": 0
+        },
+        {
+          "id": "import-b49864582f93e247",
+          "name": "普拉卡老城",
+          "highlightCount": 4,
+          "audioTrackCount": 1,
+          "audioDurationSeconds": 68,
+          "audioMissingDurationCount": 0
+        },
+        {
+          "id": "likavitos",
+          "name": "吕卡维多斯山",
+          "highlightCount": 3,
+          "audioTrackCount": 1,
+          "audioDurationSeconds": 74,
+          "audioMissingDurationCount": 0
+        },
+        {
+          "id": "import-caede8ae14e20389",
+          "name": "苏尼翁角波塞冬神庙",
+          "highlightCount": 4,
+          "audioTrackCount": 1,
+          "audioDurationSeconds": 74,
+          "audioMissingDurationCount": 0
+        },
+        {
+          "id": "import-2d35003b2c6bc8f3",
+          "name": "奥林匹亚宙斯神庙",
+          "highlightCount": 3,
+          "audioTrackCount": 1,
+          "audioDurationSeconds": 66,
+          "audioMissingDurationCount": 0
+        },
+        {
+          "id": "import-688320065b2eded8",
+          "name": "泛雅典娜体育场",
+          "highlightCount": 4,
+          "audioTrackCount": 1,
+          "audioDurationSeconds": 72,
+          "audioMissingDurationCount": 0
+        },
+        {
+          "id": "import-d588bed05dfdcf37",
+          "name": "宪法广场",
+          "highlightCount": 3,
+          "audioTrackCount": 1,
+          "audioDurationSeconds": 58,
+          "audioMissingDurationCount": 0
+        },
+        {
+          "id": "attraction-muurnwxs-0f76f9",
+          "name": "哈德良拱门",
+          "highlightCount": 2,
+          "audioTrackCount": 1,
+          "audioDurationSeconds": 66,
+          "audioMissingDurationCount": 0
+        },
+        {
+          "id": "attraction-mvaca4mt-c62dde",
+          "name": "贝纳基博物馆",
+          "highlightCount": 5,
+          "audioTrackCount": 1,
+          "audioDurationSeconds": 68,
+          "audioMissingDurationCount": 0
+        },
+        {
+          "id": "attraction-mvacju6w-6153fe",
+          "name": "扎皮翁宫",
+          "highlightCount": 3,
+          "audioTrackCount": 1,
+          "audioDurationSeconds": 75,
+          "audioMissingDurationCount": 0
+        },
+        {
+          "id": "import-1020-11316008",
+          "name": "哈德良图书馆",
+          "highlightCount": 3,
+          "audioTrackCount": 1,
+          "audioDurationSeconds": 75,
+          "audioMissingDurationCount": 0
+        },
+        {
+          "id": "import-1020-20712725",
+          "name": "雅典国家科学院",
+          "highlightCount": 4,
+          "audioTrackCount": 1,
+          "audioDurationSeconds": 63,
+          "audioMissingDurationCount": 0
+        },
+        {
+          "id": "import-1020-31435380",
+          "name": "神遇·孔子与苏格拉底雕像",
+          "highlightCount": 3,
+          "audioTrackCount": 1,
+          "audioDurationSeconds": 63,
+          "audioMissingDurationCount": 0
+        },
+        {
+          "id": "import-1020-90763870",
+          "name": "比雷埃夫斯港",
+          "highlightCount": 3,
+          "audioTrackCount": 1,
+          "audioDurationSeconds": 61,
+          "audioMissingDurationCount": 0
+        },
+        {
+          "id": "import-1020-74401066",
+          "name": "沃立歌美尼湖",
+          "highlightCount": 3,
+          "audioTrackCount": 1,
+          "audioDurationSeconds": 50,
+          "audioMissingDurationCount": 0
+        },
+        {
+          "id": "import-1020-25635465",
+          "name": "希腊总理府",
+          "highlightCount": 2,
+          "audioTrackCount": 1,
+          "audioDurationSeconds": 50,
+          "audioMissingDurationCount": 0
+        },
+        {
+          "id": "import-1020-62184194",
+          "name": "希腊总统府",
+          "highlightCount": 3,
+          "audioTrackCount": 1,
+          "audioDurationSeconds": 50,
+          "audioMissingDurationCount": 0
+        },
+        {
+          "id": "import-1020-76666333",
+          "name": "国家花园",
+          "highlightCount": 3,
+          "audioTrackCount": 1,
+          "audioDurationSeconds": 50,
+          "audioMissingDurationCount": 0
+        },
+        {
+          "id": "import-1020-68568567",
+          "name": "阿纳菲奥提卡街区",
+          "highlightCount": 3,
+          "audioTrackCount": 1,
+          "audioDurationSeconds": 50,
+          "audioMissingDurationCount": 0
+        }
+      ],
+      "document": {
+        "attractions": 22,
+        "highlights": 83
+      },
+      "documentDelta": {
+        "attractions": 0,
+        "highlights": -1
+      }
+    },
+    {
+      "cityId": "santorini",
+      "name": "圣托里尼",
+      "status": "published",
+      "enabled": null,
+      "visibleInMiniprogram": true,
+      "editorial": {
+        "museumCount": 6,
+        "guidePointCount": 468,
+        "audioMinutes": 762
+      },
+      "attractionCount": 8,
+      "highlightCount": 32,
+      "audioTrackCount": 9,
+      "audioDurationSeconds": 433,
+      "audioMinutes": 7,
+      "audioMissingDurationCount": 0,
+      "audioByCategory": {
+        "route": 0,
+        "online": 9,
+        "expert": 0
+      },
+      "attractions": [
+        {
+          "id": "import-5b938c19610e7ca7",
+          "name": "伊亚小镇",
+          "highlightCount": 5,
+          "audioTrackCount": 1,
+          "audioDurationSeconds": 55,
+          "audioMissingDurationCount": 0
+        },
+        {
+          "id": "import-6a932e2126c3d411",
+          "name": "费拉小镇",
+          "highlightCount": 5,
+          "audioTrackCount": 1,
+          "audioDurationSeconds": 50,
+          "audioMissingDurationCount": 0
+        },
+        {
+          "id": "import-8927257f087f5462",
+          "name": "阿克罗蒂里考古遗址",
+          "highlightCount": 5,
+          "audioTrackCount": 1,
+          "audioDurationSeconds": 59,
+          "audioMissingDurationCount": 0
+        },
+        {
+          "id": "import-e1a8cb5a617c44ee",
+          "name": "红沙滩与黑沙滩",
+          "highlightCount": 4,
+          "audioTrackCount": 2,
+          "audioDurationSeconds": 99,
+          "audioMissingDurationCount": 0
+        },
+        {
+          "id": "import-1020-43048516",
+          "name": "三钟教堂",
+          "highlightCount": 3,
+          "audioTrackCount": 1,
+          "audioDurationSeconds": 42,
+          "audioMissingDurationCount": 0
+        },
+        {
+          "id": "import-1020-46156687",
+          "name": "风车观景台",
+          "highlightCount": 3,
+          "audioTrackCount": 1,
+          "audioDurationSeconds": 43,
+          "audioMissingDurationCount": 0
+        },
+        {
+          "id": "import-1020-84743472",
+          "name": "伊莫洛维里小镇",
+          "highlightCount": 4,
+          "audioTrackCount": 1,
+          "audioDurationSeconds": 43,
+          "audioMissingDurationCount": 0
+        },
+        {
+          "id": "import-1020-61958709",
+          "name": "大都会圣母报喜主教堂",
+          "highlightCount": 3,
+          "audioTrackCount": 1,
+          "audioDurationSeconds": 42,
+          "audioMissingDurationCount": 0
+        }
+      ],
+      "document": {
+        "attractions": 9,
+        "highlights": 32
+      },
+      "documentDelta": {
+        "attractions": -1,
+        "highlights": 0
+      }
+    },
+    {
+      "cityId": "Corfu",
+      "name": "科孚岛",
+      "status": "published",
+      "enabled": true,
+      "visibleInMiniprogram": true,
+      "editorial": {
+        "museumCount": 0,
+        "guidePointCount": 0,
+        "audioMinutes": 0
+      },
+      "attractionCount": 6,
+      "highlightCount": 25,
+      "audioTrackCount": 6,
+      "audioDurationSeconds": 289,
+      "audioMinutes": 5,
+      "audioMissingDurationCount": 0,
+      "audioByCategory": {
+        "route": 0,
+        "online": 6,
+        "expert": 0
+      },
+      "attractions": [
+        {
+          "id": "attraction-mvg57o88-afaab0",
+          "name": "科孚岛",
+          "highlightCount": 5,
+          "audioTrackCount": 1,
+          "audioDurationSeconds": 52,
+          "audioMissingDurationCount": 0
+        },
+        {
+          "id": "attraction-mvg6o6oh-e998e7",
+          "name": "斯皮亚纳达广场",
+          "highlightCount": 4,
+          "audioTrackCount": 1,
+          "audioDurationSeconds": 46,
+          "audioMissingDurationCount": 0
+        },
+        {
+          "id": "attraction-mvg6qb9v-522e92",
+          "name": "阿喀琉斯宫",
+          "highlightCount": 5,
+          "audioTrackCount": 1,
+          "audioDurationSeconds": 52,
+          "audioMissingDurationCount": 0
+        },
+        {
+          "id": "attraction-mvg6xd4e-4b817c",
+          "name": "老城堡",
+          "highlightCount": 4,
+          "audioTrackCount": 1,
+          "audioDurationSeconds": 49,
+          "audioMissingDurationCount": 0
+        },
+        {
+          "id": "attraction-mvg6z7hu-db8ac8",
+          "name": "科孚古镇",
+          "highlightCount": 4,
+          "audioTrackCount": 1,
+          "audioDurationSeconds": 47,
+          "audioMissingDurationCount": 0
+        },
+        {
+          "id": "attraction-mvg72oh5-6e12b2",
+          "name": "利斯顿拱廊",
+          "highlightCount": 3,
+          "audioTrackCount": 1,
+          "audioDurationSeconds": 43,
+          "audioMissingDurationCount": 0
+        }
+      ],
+      "document": {
+        "attractions": 6,
+        "highlights": 24
+      },
+      "documentDelta": {
+        "attractions": 0,
+        "highlights": 1
+      }
+    }
+  ],
+  "cities": [
+    {
+      "cityId": "athens",
+      "name": "雅典",
+      "status": "published",
+      "enabled": null,
+      "visibleInMiniprogram": true,
+      "editorial": {
+        "museumCount": 13,
+        "guidePointCount": 1303,
+        "audioMinutes": 2133
+      },
+      "attractionCount": 22,
+      "highlightCount": 82,
+      "audioTrackCount": 75,
+      "audioDurationSeconds": 5244,
+      "audioMinutes": 87,
+      "audioMissingDurationCount": 0,
+      "audioByCategory": {
+        "route": 0,
+        "online": 75,
+        "expert": 0
+      },
+      "attractions": [
+        {
+          "id": "acropolis",
+          "name": "雅典卫城",
+          "highlightCount": 7,
+          "audioTrackCount": 11,
+          "audioDurationSeconds": 643,
+          "audioMissingDurationCount": 0
+        },
+        {
+          "id": "acropolis-museum",
+          "name": "卫城博物馆",
+          "highlightCount": 6,
+          "audioTrackCount": 24,
+          "audioDurationSeconds": 1615,
+          "audioMissingDurationCount": 0
+        },
+        {
+          "id": "national-archaeological-museum",
+          "name": "雅典国家考古博物馆",
+          "highlightCount": 6,
+          "audioTrackCount": 16,
+          "audioDurationSeconds": 1489,
+          "audioMissingDurationCount": 0
+        },
+        {
+          "id": "attraction-mudrlsph-58caad",
+          "name": "古市集",
+          "highlightCount": 5,
+          "audioTrackCount": 6,
+          "audioDurationSeconds": 364,
+          "audioMissingDurationCount": 0
+        },
+        {
+          "id": "import-b49864582f93e247",
+          "name": "普拉卡老城",
+          "highlightCount": 4,
+          "audioTrackCount": 1,
+          "audioDurationSeconds": 68,
+          "audioMissingDurationCount": 0
+        },
+        {
+          "id": "likavitos",
+          "name": "吕卡维多斯山",
+          "highlightCount": 3,
+          "audioTrackCount": 1,
+          "audioDurationSeconds": 74,
+          "audioMissingDurationCount": 0
+        },
+        {
+          "id": "import-caede8ae14e20389",
+          "name": "苏尼翁角波塞冬神庙",
+          "highlightCount": 4,
+          "audioTrackCount": 1,
+          "audioDurationSeconds": 74,
+          "audioMissingDurationCount": 0
+        },
+        {
+          "id": "import-2d35003b2c6bc8f3",
+          "name": "奥林匹亚宙斯神庙",
+          "highlightCount": 3,
+          "audioTrackCount": 1,
+          "audioDurationSeconds": 66,
+          "audioMissingDurationCount": 0
+        },
+        {
+          "id": "import-688320065b2eded8",
+          "name": "泛雅典娜体育场",
+          "highlightCount": 4,
+          "audioTrackCount": 1,
+          "audioDurationSeconds": 72,
+          "audioMissingDurationCount": 0
+        },
+        {
+          "id": "import-d588bed05dfdcf37",
+          "name": "宪法广场",
+          "highlightCount": 3,
+          "audioTrackCount": 1,
+          "audioDurationSeconds": 58,
+          "audioMissingDurationCount": 0
+        },
+        {
+          "id": "attraction-muurnwxs-0f76f9",
+          "name": "哈德良拱门",
+          "highlightCount": 2,
+          "audioTrackCount": 1,
+          "audioDurationSeconds": 66,
+          "audioMissingDurationCount": 0
+        },
+        {
+          "id": "attraction-mvaca4mt-c62dde",
+          "name": "贝纳基博物馆",
+          "highlightCount": 5,
+          "audioTrackCount": 1,
+          "audioDurationSeconds": 68,
+          "audioMissingDurationCount": 0
+        },
+        {
+          "id": "attraction-mvacju6w-6153fe",
+          "name": "扎皮翁宫",
+          "highlightCount": 3,
+          "audioTrackCount": 1,
+          "audioDurationSeconds": 75,
+          "audioMissingDurationCount": 0
+        },
+        {
+          "id": "import-1020-11316008",
+          "name": "哈德良图书馆",
+          "highlightCount": 3,
+          "audioTrackCount": 1,
+          "audioDurationSeconds": 75,
+          "audioMissingDurationCount": 0
+        },
+        {
+          "id": "import-1020-20712725",
+          "name": "雅典国家科学院",
+          "highlightCount": 4,
+          "audioTrackCount": 1,
+          "audioDurationSeconds": 63,
+          "audioMissingDurationCount": 0
+        },
+        {
+          "id": "import-1020-31435380",
+          "name": "神遇·孔子与苏格拉底雕像",
+          "highlightCount": 3,
+          "audioTrackCount": 1,
+          "audioDurationSeconds": 63,
+          "audioMissingDurationCount": 0
+        },
+        {
+          "id": "import-1020-90763870",
+          "name": "比雷埃夫斯港",
+          "highlightCount": 3,
+          "audioTrackCount": 1,
+          "audioDurationSeconds": 61,
+          "audioMissingDurationCount": 0
+        },
+        {
+          "id": "import-1020-74401066",
+          "name": "沃立歌美尼湖",
+          "highlightCount": 3,
+          "audioTrackCount": 1,
+          "audioDurationSeconds": 50,
+          "audioMissingDurationCount": 0
+        },
+        {
+          "id": "import-1020-25635465",
+          "name": "希腊总理府",
+          "highlightCount": 2,
+          "audioTrackCount": 1,
+          "audioDurationSeconds": 50,
+          "audioMissingDurationCount": 0
+        },
+        {
+          "id": "import-1020-62184194",
+          "name": "希腊总统府",
+          "highlightCount": 3,
+          "audioTrackCount": 1,
+          "audioDurationSeconds": 50,
+          "audioMissingDurationCount": 0
+        },
+        {
+          "id": "import-1020-76666333",
+          "name": "国家花园",
+          "highlightCount": 3,
+          "audioTrackCount": 1,
+          "audioDurationSeconds": 50,
+          "audioMissingDurationCount": 0
+        },
+        {
+          "id": "import-1020-68568567",
+          "name": "阿纳菲奥提卡街区",
+          "highlightCount": 3,
+          "audioTrackCount": 1,
+          "audioDurationSeconds": 50,
+          "audioMissingDurationCount": 0
+        }
+      ],
+      "document": {
+        "attractions": 22,
+        "highlights": 83
+      },
+      "documentDelta": {
+        "attractions": 0,
+        "highlights": -1
+      }
+    },
+    {
+      "cityId": "santorini",
+      "name": "圣托里尼",
+      "status": "published",
+      "enabled": null,
+      "visibleInMiniprogram": true,
+      "editorial": {
+        "museumCount": 6,
+        "guidePointCount": 468,
+        "audioMinutes": 762
+      },
+      "attractionCount": 8,
+      "highlightCount": 32,
+      "audioTrackCount": 9,
+      "audioDurationSeconds": 433,
+      "audioMinutes": 7,
+      "audioMissingDurationCount": 0,
+      "audioByCategory": {
+        "route": 0,
+        "online": 9,
+        "expert": 0
+      },
+      "attractions": [
+        {
+          "id": "import-5b938c19610e7ca7",
+          "name": "伊亚小镇",
+          "highlightCount": 5,
+          "audioTrackCount": 1,
+          "audioDurationSeconds": 55,
+          "audioMissingDurationCount": 0
+        },
+        {
+          "id": "import-6a932e2126c3d411",
+          "name": "费拉小镇",
+          "highlightCount": 5,
+          "audioTrackCount": 1,
+          "audioDurationSeconds": 50,
+          "audioMissingDurationCount": 0
+        },
+        {
+          "id": "import-8927257f087f5462",
+          "name": "阿克罗蒂里考古遗址",
+          "highlightCount": 5,
+          "audioTrackCount": 1,
+          "audioDurationSeconds": 59,
+          "audioMissingDurationCount": 0
+        },
+        {
+          "id": "import-e1a8cb5a617c44ee",
+          "name": "红沙滩与黑沙滩",
+          "highlightCount": 4,
+          "audioTrackCount": 2,
+          "audioDurationSeconds": 99,
+          "audioMissingDurationCount": 0
+        },
+        {
+          "id": "import-1020-43048516",
+          "name": "三钟教堂",
+          "highlightCount": 3,
+          "audioTrackCount": 1,
+          "audioDurationSeconds": 42,
+          "audioMissingDurationCount": 0
+        },
+        {
+          "id": "import-1020-46156687",
+          "name": "风车观景台",
+          "highlightCount": 3,
+          "audioTrackCount": 1,
+          "audioDurationSeconds": 43,
+          "audioMissingDurationCount": 0
+        },
+        {
+          "id": "import-1020-84743472",
+          "name": "伊莫洛维里小镇",
+          "highlightCount": 4,
+          "audioTrackCount": 1,
+          "audioDurationSeconds": 43,
+          "audioMissingDurationCount": 0
+        },
+        {
+          "id": "import-1020-61958709",
+          "name": "大都会圣母报喜主教堂",
+          "highlightCount": 3,
+          "audioTrackCount": 1,
+          "audioDurationSeconds": 42,
+          "audioMissingDurationCount": 0
+        }
+      ],
+      "document": {
+        "attractions": 9,
+        "highlights": 32
+      },
+      "documentDelta": {
+        "attractions": -1,
+        "highlights": 0
+      }
+    },
+    {
+      "cityId": "delphi",
+      "name": "德尔斐",
+      "status": "published",
+      "enabled": null,
+      "visibleInMiniprogram": true,
+      "editorial": {
+        "museumCount": 3,
+        "guidePointCount": 216,
+        "audioMinutes": 357
+      },
+      "attractionCount": 7,
+      "highlightCount": 28,
+      "audioTrackCount": 19,
+      "audioDurationSeconds": 1618,
+      "audioMinutes": 27,
+      "audioMissingDurationCount": 0,
+      "audioByCategory": {
+        "route": 0,
+        "online": 19,
+        "expert": 0
+      },
+      "attractions": [
+        {
+          "id": "import-845e3a5013298515",
+          "name": "德尔斐考古遗址",
+          "highlightCount": 7,
+          "audioTrackCount": 1,
+          "audioDurationSeconds": 167,
+          "audioMissingDurationCount": 0
+        },
+        {
+          "id": "import-aa00c627f4813751",
+          "name": "德尔斐考古博物馆",
+          "highlightCount": 6,
+          "audioTrackCount": 14,
+          "audioDurationSeconds": 1055,
+          "audioMissingDurationCount": 0
+        },
+        {
+          "id": "import-5e3c89c38de81933",
+          "name": "雅典人金库",
+          "highlightCount": 3,
+          "audioTrackCount": 1,
+          "audioDurationSeconds": 117,
+          "audioMissingDurationCount": 0
+        },
+        {
+          "id": "import-7f6c3ef0a996107b",
+          "name": "德尔斐古剧场",
+          "highlightCount": 3,
+          "audioTrackCount": 1,
+          "audioDurationSeconds": 100,
+          "audioMissingDurationCount": 0
+        },
+        {
+          "id": "import-7691eafb5e4cd370",
+          "name": "德尔斐运动场",
+          "highlightCount": 3,
+          "audioTrackCount": 1,
+          "audioDurationSeconds": 100,
+          "audioMissingDurationCount": 0
+        },
+        {
+          "id": "import-1020-41536457",
+          "name": "圆形圣殿",
+          "highlightCount": 3,
+          "audioTrackCount": 0,
+          "audioDurationSeconds": 0,
+          "audioMissingDurationCount": 0
+        },
+        {
+          "id": "import-1020-57916595",
+          "name": "阿波罗神庙",
+          "highlightCount": 3,
+          "audioTrackCount": 1,
+          "audioDurationSeconds": 79,
+          "audioMissingDurationCount": 0
+        }
+      ],
+      "document": {
+        "attractions": 7,
+        "highlights": 28
+      },
+      "documentDelta": {
+        "attractions": 0,
+        "highlights": 0
+      }
+    },
+    {
+      "cityId": "meteora",
+      "name": "梅黛奥拉",
+      "status": "published",
+      "enabled": null,
+      "visibleInMiniprogram": true,
+      "editorial": {
+        "museumCount": 2,
+        "guidePointCount": 128,
+        "audioMinutes": 196
+      },
+      "attractionCount": 7,
+      "highlightCount": 24,
+      "audioTrackCount": 7,
+      "audioDurationSeconds": 435,
+      "audioMinutes": 7,
+      "audioMissingDurationCount": 0,
+      "audioByCategory": {
+        "route": 0,
+        "online": 7,
+        "expert": 0
+      },
+      "attractions": [
+        {
+          "id": "import-9a418c76f57b8b0a",
+          "name": "大梅黛奥拉修道院",
+          "highlightCount": 4,
+          "audioTrackCount": 1,
+          "audioDurationSeconds": 79,
+          "audioMissingDurationCount": 0
+        },
+        {
+          "id": "import-5cb2ecbda5ce3ca3",
+          "name": "瓦尔拉姆修道院",
+          "highlightCount": 4,
+          "audioTrackCount": 1,
+          "audioDurationSeconds": 61,
+          "audioMissingDurationCount": 0
+        },
+        {
+          "id": "import-37c4df74a1bf7904",
+          "name": "卢萨诺斯修道院",
+          "highlightCount": 3,
+          "audioTrackCount": 1,
+          "audioDurationSeconds": 63,
+          "audioMissingDurationCount": 0
+        },
+        {
+          "id": "import-a8d99fb2b79cf191",
+          "name": "圣三位一体修道院",
+          "highlightCount": 4,
+          "audioTrackCount": 1,
+          "audioDurationSeconds": 63,
+          "audioMissingDurationCount": 0
+        },
+        {
+          "id": "import-b68b29f698ec674a",
+          "name": "圣斯蒂芬修道院",
+          "highlightCount": 3,
+          "audioTrackCount": 1,
+          "audioDurationSeconds": 55,
+          "audioMissingDurationCount": 0
+        },
+        {
+          "id": "import-5ca012cb72c5b614",
+          "name": "Psaropetra日落观景台",
+          "highlightCount": 3,
+          "audioTrackCount": 1,
+          "audioDurationSeconds": 59,
+          "audioMissingDurationCount": 0
+        },
+        {
+          "id": "import-71ac976768b1e95a",
+          "name": "卡兰巴卡小镇",
+          "highlightCount": 3,
+          "audioTrackCount": 1,
+          "audioDurationSeconds": 55,
+          "audioMissingDurationCount": 0
+        }
+      ],
+      "document": {
+        "attractions": 7,
+        "highlights": 24
+      },
+      "documentDelta": {
+        "attractions": 0,
+        "highlights": 0
+      }
+    },
+    {
+      "cityId": "crete",
+      "name": "克里特",
+      "status": "published",
+      "enabled": null,
+      "visibleInMiniprogram": true,
+      "editorial": {
+        "museumCount": 4,
+        "guidePointCount": 242,
+        "audioMinutes": 391
+      },
+      "attractionCount": 6,
+      "highlightCount": 33,
+      "audioTrackCount": 6,
+      "audioDurationSeconds": 386,
+      "audioMinutes": 6,
+      "audioMissingDurationCount": 0,
+      "audioByCategory": {
+        "route": 0,
+        "online": 6,
+        "expert": 0
+      },
+      "attractions": [
+        {
+          "id": "import-9f11f5de7e1a520d",
+          "name": "克诺索斯王宫",
+          "highlightCount": 7,
+          "audioTrackCount": 1,
+          "audioDurationSeconds": 73,
+          "audioMissingDurationCount": 0
+        },
+        {
+          "id": "import-8a7a6909ba1c24e2",
+          "name": "伊拉克利翁考古博物馆",
+          "highlightCount": 7,
+          "audioTrackCount": 1,
+          "audioDurationSeconds": 67,
+          "audioMissingDurationCount": 0
+        },
+        {
+          "id": "import-4175f340c70990b2",
+          "name": "伊拉克利翁老城",
+          "highlightCount": 5,
+          "audioTrackCount": 1,
+          "audioDurationSeconds": 55,
+          "audioMissingDurationCount": 0
+        },
+        {
+          "id": "attraction-mukxszcv-103b6c",
+          "name": "哈尼亚老城",
+          "highlightCount": 5,
+          "audioTrackCount": 1,
+          "audioDurationSeconds": 57,
+          "audioMissingDurationCount": 0
+        },
+        {
+          "id": "attraction-mvivp3vf-5d9303",
+          "name": "雷西姆农老城",
+          "highlightCount": 5,
+          "audioTrackCount": 1,
+          "audioDurationSeconds": 67,
+          "audioMissingDurationCount": 0
+        },
+        {
+          "id": "attraction-mvivthfs-2345f3",
+          "name": "巴洛斯海滩与泻湖",
+          "highlightCount": 4,
+          "audioTrackCount": 1,
+          "audioDurationSeconds": 67,
+          "audioMissingDurationCount": 0
+        }
+      ],
+      "document": {
+        "attractions": 6,
+        "highlights": 33
+      },
+      "documentDelta": {
+        "attractions": 0,
+        "highlights": 0
+      }
+    },
+    {
+      "cityId": "nafplio",
+      "name": "纳夫普利翁",
+      "status": "published",
+      "enabled": null,
+      "visibleInMiniprogram": true,
+      "editorial": {
+        "museumCount": 4,
+        "guidePointCount": 152,
+        "audioMinutes": 236
+      },
+      "attractionCount": 5,
+      "highlightCount": 17,
+      "audioTrackCount": 5,
+      "audioDurationSeconds": 583,
+      "audioMinutes": 10,
+      "audioMissingDurationCount": 0,
+      "audioByCategory": {
+        "route": 0,
+        "online": 5,
+        "expert": 0
+      },
+      "attractions": [
+        {
+          "id": "import-d636d7908a289d0e",
+          "name": "帕拉米蒂城堡",
+          "highlightCount": 4,
+          "audioTrackCount": 1,
+          "audioDurationSeconds": 139,
+          "audioMissingDurationCount": 0
+        },
+        {
+          "id": "import-87a6692eee99611c",
+          "name": "布尔齐城堡",
+          "highlightCount": 3,
+          "audioTrackCount": 1,
+          "audioDurationSeconds": 111,
+          "audioMissingDurationCount": 0
+        },
+        {
+          "id": "import-f9ca7f4e9f67b13c",
+          "name": "纳夫普利翁老城",
+          "highlightCount": 4,
+          "audioTrackCount": 1,
+          "audioDurationSeconds": 111,
+          "audioMissingDurationCount": 0
+        },
+        {
+          "id": "import-7bd5a830a6767dfe",
+          "name": "阿尔瓦尼提亚海滨长廊",
+          "highlightCount": 3,
+          "audioTrackCount": 1,
+          "audioDurationSeconds": 111,
+          "audioMissingDurationCount": 0
+        },
+        {
+          "id": "attraction-mv0fkw5j-1e0f18",
+          "name": "圣斯彼利当教堂",
+          "highlightCount": 3,
+          "audioTrackCount": 1,
+          "audioDurationSeconds": 111,
+          "audioMissingDurationCount": 0
+        }
+      ],
+      "document": {
+        "attractions": 5,
+        "highlights": 17
+      },
+      "documentDelta": {
+        "attractions": 0,
+        "highlights": 0
+      }
+    },
+    {
+      "cityId": "mykonos",
+      "name": "米克诺斯",
+      "status": "published",
+      "enabled": null,
+      "visibleInMiniprogram": true,
+      "editorial": {
+        "museumCount": 1,
+        "guidePointCount": 12,
+        "audioMinutes": 18
+      },
+      "attractionCount": 4,
+      "highlightCount": 13,
+      "audioTrackCount": 4,
+      "audioDurationSeconds": 234,
+      "audioMinutes": 4,
+      "audioMissingDurationCount": 0,
+      "audioByCategory": {
+        "route": 0,
+        "online": 4,
+        "expert": 0
+      },
+      "attractions": [
+        {
+          "id": "import-30c168a0c3ae3b3a",
+          "name": "米克诺斯风车群",
+          "highlightCount": 3,
+          "audioTrackCount": 1,
+          "audioDurationSeconds": 61,
+          "audioMissingDurationCount": 0
+        },
+        {
+          "id": "import-c988c0669893d807",
+          "name": "小威尼斯",
+          "highlightCount": 3,
+          "audioTrackCount": 1,
+          "audioDurationSeconds": 60,
+          "audioMissingDurationCount": 0
+        },
+        {
+          "id": "import-eb30108a8172aefd",
+          "name": "帕拉波尔蒂阿尼教堂",
+          "highlightCount": 3,
+          "audioTrackCount": 1,
+          "audioDurationSeconds": 60,
+          "audioMissingDurationCount": 0
+        },
+        {
+          "id": "import-5b4021e30f0418a8",
+          "name": "米克诺斯镇小巷迷宫",
+          "highlightCount": 4,
+          "audioTrackCount": 1,
+          "audioDurationSeconds": 53,
+          "audioMissingDurationCount": 0
+        }
+      ],
+      "document": {
+        "attractions": 4,
+        "highlights": 13
+      },
+      "documentDelta": {
+        "attractions": 0,
+        "highlights": 0
+      }
+    },
+    {
+      "cityId": "zakynthos",
+      "name": "扎金索斯",
+      "status": "published",
+      "enabled": null,
+      "visibleInMiniprogram": true,
+      "editorial": {
+        "museumCount": 1,
+        "guidePointCount": 10,
+        "audioMinutes": 16
+      },
+      "attractionCount": 3,
+      "highlightCount": 12,
+      "audioTrackCount": 3,
+      "audioDurationSeconds": 190,
+      "audioMinutes": 3,
+      "audioMissingDurationCount": 0,
+      "audioByCategory": {
+        "route": 0,
+        "online": 3,
+        "expert": 0
+      },
+      "attractions": [
+        {
+          "id": "import-9ac7e0031b56d6de",
+          "name": "沉船湾（Navagio）",
+          "highlightCount": 4,
+          "audioTrackCount": 1,
+          "audioDurationSeconds": 63,
+          "audioMissingDurationCount": 0
+        },
+        {
+          "id": "import-7436fe5b3c2b13d9",
+          "name": "蓝洞",
+          "highlightCount": 3,
+          "audioTrackCount": 1,
+          "audioDurationSeconds": 63,
+          "audioMissingDurationCount": 0
+        },
+        {
+          "id": "import-13ed5ff11186b5a9",
+          "name": "扎金索斯镇",
+          "highlightCount": 5,
+          "audioTrackCount": 1,
+          "audioDurationSeconds": 64,
+          "audioMissingDurationCount": 0
+        }
+      ],
+      "document": {
+        "attractions": 3,
+        "highlights": 12
+      },
+      "documentDelta": {
+        "attractions": 0,
+        "highlights": 0
+      }
+    },
+    {
+      "cityId": "olympia",
+      "name": "奥林匹亚",
+      "status": "published",
+      "enabled": null,
+      "visibleInMiniprogram": true,
+      "editorial": {
+        "museumCount": 2,
+        "guidePointCount": 20,
+        "audioMinutes": 32
+      },
+      "attractionCount": 5,
+      "highlightCount": 24,
+      "audioTrackCount": 13,
+      "audioDurationSeconds": 972,
+      "audioMinutes": 16,
+      "audioMissingDurationCount": 0,
+      "audioByCategory": {
+        "route": 0,
+        "online": 13,
+        "expert": 0
+      },
+      "attractions": [
+        {
+          "id": "import-fce37eea168231d4",
+          "name": "奥林匹亚考古遗址",
+          "highlightCount": 7,
+          "audioTrackCount": 1,
+          "audioDurationSeconds": 65,
+          "audioMissingDurationCount": 0
+        },
+        {
+          "id": "import-8411046d4acc2b47",
+          "name": "宙斯神庙",
+          "highlightCount": 4,
+          "audioTrackCount": 1,
+          "audioDurationSeconds": 59,
+          "audioMissingDurationCount": 0
+        },
+        {
+          "id": "import-69c9ba6967eff469",
+          "name": "古体育场",
+          "highlightCount": 4,
+          "audioTrackCount": 1,
+          "audioDurationSeconds": 60,
+          "audioMissingDurationCount": 0
+        },
+        {
+          "id": "import-9c494f54a23b1176",
+          "name": "奥林匹亚考古博物馆",
+          "highlightCount": 6,
+          "audioTrackCount": 9,
+          "audioDurationSeconds": 731,
+          "audioMissingDurationCount": 0
+        },
+        {
+          "id": "import-ddac8ad33be432dd",
+          "name": "赫拉神庙",
+          "highlightCount": 3,
+          "audioTrackCount": 1,
+          "audioDurationSeconds": 57,
+          "audioMissingDurationCount": 0
+        }
+      ],
+      "document": {
+        "attractions": 5,
+        "highlights": 24
+      },
+      "documentDelta": {
+        "attractions": 0,
+        "highlights": 0
+      }
+    },
+    {
+      "cityId": "thessaloniki",
+      "name": "塞萨洛尼基",
+      "status": "published",
+      "enabled": null,
+      "visibleInMiniprogram": true,
+      "editorial": {
+        "museumCount": 3,
+        "guidePointCount": 24,
+        "audioMinutes": 38
+      },
+      "attractionCount": 5,
+      "highlightCount": 20,
+      "audioTrackCount": 5,
+      "audioDurationSeconds": 285,
+      "audioMinutes": 5,
+      "audioMissingDurationCount": 0,
+      "audioByCategory": {
+        "route": 0,
+        "online": 5,
+        "expert": 0
+      },
+      "attractions": [
+        {
+          "id": "import-d12bf8898f2b1012",
+          "name": "白塔",
+          "highlightCount": 3,
+          "audioTrackCount": 1,
+          "audioDurationSeconds": 55,
+          "audioMissingDurationCount": 0
+        },
+        {
+          "id": "import-1d5c0d423b6d93ed",
+          "name": "加莱里乌斯拱门（卡马拉）",
+          "highlightCount": 3,
+          "audioTrackCount": 1,
+          "audioDurationSeconds": 58,
+          "audioMissingDurationCount": 0
+        },
+        {
+          "id": "import-b89a6c62f3062d26",
+          "name": "塞萨洛尼基考古博物馆",
+          "highlightCount": 5,
+          "audioTrackCount": 1,
+          "audioDurationSeconds": 58,
+          "audioMissingDurationCount": 0
+        },
+        {
+          "id": "import-007138d77391d478",
+          "name": "伽勒里乌斯宫遗址与Rotunda",
+          "highlightCount": 4,
+          "audioTrackCount": 1,
+          "audioDurationSeconds": 58,
+          "audioMissingDurationCount": 0
+        },
+        {
+          "id": "import-56871bb4ca8254c4",
+          "name": "塞萨洛尼基老城区（阿诺波利斯）",
+          "highlightCount": 5,
+          "audioTrackCount": 1,
+          "audioDurationSeconds": 56,
+          "audioMissingDurationCount": 0
+        }
+      ],
+      "document": {
+        "attractions": 5,
+        "highlights": 20
+      },
+      "documentDelta": {
+        "attractions": 0,
+        "highlights": 0
+      }
+    },
+    {
+      "cityId": "kalambaka",
+      "name": "卡拉巴卡",
+      "status": "draft",
+      "enabled": null,
+      "visibleInMiniprogram": false,
+      "editorial": {
+        "museumCount": 1,
+        "guidePointCount": 14,
+        "audioMinutes": 25
+      },
+      "attractionCount": 0,
+      "highlightCount": 0,
+      "audioTrackCount": 0,
+      "audioDurationSeconds": 0,
+      "audioMinutes": 0,
+      "audioMissingDurationCount": 0,
+      "audioByCategory": {
+        "route": 0,
+        "online": 0,
+        "expert": 0
+      },
+      "attractions": []
+    },
+    {
+      "cityId": "sparta",
+      "name": "斯巴达",
+      "status": "published",
+      "enabled": null,
+      "visibleInMiniprogram": true,
+      "editorial": {
+        "museumCount": 2,
+        "guidePointCount": 16,
+        "audioMinutes": 27
+      },
+      "attractionCount": 1,
+      "highlightCount": 5,
+      "audioTrackCount": 1,
+      "audioDurationSeconds": 104,
+      "audioMinutes": 2,
+      "audioMissingDurationCount": 0,
+      "audioByCategory": {
+        "route": 0,
+        "online": 1,
+        "expert": 0
+      },
+      "attractions": [
+        {
+          "id": "import-1efd639a2bf00ab3",
+          "name": "斯巴达考古遗址",
+          "highlightCount": 5,
+          "audioTrackCount": 1,
+          "audioDurationSeconds": 104,
+          "audioMissingDurationCount": 0
+        }
+      ],
+      "document": {
+        "attractions": 1,
+        "highlights": 5
+      },
+      "documentDelta": {
+        "attractions": 0,
+        "highlights": 0
+      }
+    },
+    {
+      "cityId": "monemvasia",
+      "name": "莫奈姆瓦夏",
+      "status": "published",
+      "enabled": null,
+      "visibleInMiniprogram": true,
+      "editorial": {
+        "museumCount": 1,
+        "guidePointCount": 15,
+        "audioMinutes": 24
+      },
+      "attractionCount": 4,
+      "highlightCount": 16,
+      "audioTrackCount": 4,
+      "audioDurationSeconds": 237,
+      "audioMinutes": 4,
+      "audioMissingDurationCount": 0,
+      "audioByCategory": {
+        "route": 0,
+        "online": 4,
+        "expert": 0
+      },
+      "attractions": [
+        {
+          "id": "import-adc5c871b84350c7",
+          "name": "莫奈姆瓦夏古城堡",
+          "highlightCount": 5,
+          "audioTrackCount": 1,
+          "audioDurationSeconds": 67,
+          "audioMissingDurationCount": 0
+        },
+        {
+          "id": "import-6f57dd54aa18326e",
+          "name": "下城区",
+          "highlightCount": 4,
+          "audioTrackCount": 1,
+          "audioDurationSeconds": 57,
+          "audioMissingDurationCount": 0
+        },
+        {
+          "id": "import-8b839057fbb26e99",
+          "name": "阿伊亚索菲亚教堂",
+          "highlightCount": 3,
+          "audioTrackCount": 1,
+          "audioDurationSeconds": 60,
+          "audioMissingDurationCount": 0
+        },
+        {
+          "id": "import-48eaa3398680f346",
+          "name": "马尔瓦西亚酒庄",
+          "highlightCount": 4,
+          "audioTrackCount": 1,
+          "audioDurationSeconds": 53,
+          "audioMissingDurationCount": 0
+        }
+      ],
+      "document": {
+        "attractions": 4,
+        "highlights": 16
+      },
+      "documentDelta": {
+        "attractions": 0,
+        "highlights": 0
+      }
+    },
+    {
+      "cityId": "patras",
+      "name": "帕特雷",
+      "status": "published",
+      "enabled": null,
+      "visibleInMiniprogram": true,
+      "editorial": {
+        "museumCount": 2,
+        "guidePointCount": 14,
+        "audioMinutes": 22
+      },
+      "attractionCount": 3,
+      "highlightCount": 12,
+      "audioTrackCount": 3,
+      "audioDurationSeconds": 175,
+      "audioMinutes": 3,
+      "audioMissingDurationCount": 0,
+      "audioByCategory": {
+        "route": 0,
+        "online": 3,
+        "expert": 0
+      },
+      "attractions": [
+        {
+          "id": "import-047c005baee4ab6e",
+          "name": "帕特雷城堡",
+          "highlightCount": 4,
+          "audioTrackCount": 1,
+          "audioDurationSeconds": 62,
+          "audioMissingDurationCount": 0
+        },
+        {
+          "id": "import-666b00f8ba57d4d9",
+          "name": "古罗马剧场（Odeon）",
+          "highlightCount": 4,
+          "audioTrackCount": 1,
+          "audioDurationSeconds": 51,
+          "audioMissingDurationCount": 0
+        },
+        {
+          "id": "import-0a2a06eb17534126",
+          "name": "圣安德烈亚斯大教堂",
+          "highlightCount": 4,
+          "audioTrackCount": 1,
+          "audioDurationSeconds": 62,
+          "audioMissingDurationCount": 0
+        }
+      ],
+      "document": {
+        "attractions": 3,
+        "highlights": 12
+      },
+      "documentDelta": {
+        "attractions": 0,
+        "highlights": 0
+      }
+    },
+    {
+      "cityId": "epidaurus",
+      "name": "埃皮达鲁斯",
+      "status": "published",
+      "enabled": null,
+      "visibleInMiniprogram": true,
+      "editorial": {
+        "museumCount": null,
+        "guidePointCount": null,
+        "audioMinutes": null
+      },
+      "attractionCount": 3,
+      "highlightCount": 15,
+      "audioTrackCount": 3,
+      "audioDurationSeconds": 188,
+      "audioMinutes": 3,
+      "audioMissingDurationCount": 0,
+      "audioByCategory": {
+        "route": 0,
+        "online": 3,
+        "expert": 0
+      },
+      "attractions": [
+        {
+          "id": "import-84e757b84732d1f8",
+          "name": "埃皮达鲁斯古剧场",
+          "highlightCount": 5,
+          "audioTrackCount": 1,
+          "audioDurationSeconds": 63,
+          "audioMissingDurationCount": 0
+        },
+        {
+          "id": "import-9545b38632ae0097",
+          "name": "阿斯克勒庇俄斯圣地",
+          "highlightCount": 6,
+          "audioTrackCount": 1,
+          "audioDurationSeconds": 67,
+          "audioMissingDurationCount": 0
+        },
+        {
+          "id": "import-20fe1527cf8e745a",
+          "name": "埃皮达鲁斯考古博物馆",
+          "highlightCount": 4,
+          "audioTrackCount": 1,
+          "audioDurationSeconds": 58,
+          "audioMissingDurationCount": 0
+        }
+      ],
+      "document": {
+        "attractions": 3,
+        "highlights": 15
+      },
+      "documentDelta": {
+        "attractions": 0,
+        "highlights": 0
+      }
+    },
+    {
+      "cityId": "mycenae",
+      "name": "迈锡尼",
+      "status": "published",
+      "enabled": null,
+      "visibleInMiniprogram": true,
+      "editorial": {
+        "museumCount": null,
+        "guidePointCount": null,
+        "audioMinutes": null
+      },
+      "attractionCount": 3,
+      "highlightCount": 13,
+      "audioTrackCount": 3,
+      "audioDurationSeconds": 201,
+      "audioMinutes": 3,
+      "audioMissingDurationCount": 0,
+      "audioByCategory": {
+        "route": 0,
+        "online": 3,
+        "expert": 0
+      },
+      "attractions": [
+        {
+          "id": "import-7ae346311ec06092",
+          "name": "迈锡尼考古遗址",
+          "highlightCount": 6,
+          "audioTrackCount": 1,
+          "audioDurationSeconds": 74,
+          "audioMissingDurationCount": 0
+        },
+        {
+          "id": "import-27adfd63a25c9c4d",
+          "name": "阿特柔斯宝库（阿伽门农墓）",
+          "highlightCount": 4,
+          "audioTrackCount": 1,
+          "audioDurationSeconds": 74,
+          "audioMissingDurationCount": 0
+        },
+        {
+          "id": "import-7d54f0ca40695ea1",
+          "name": "狮子门",
+          "highlightCount": 3,
+          "audioTrackCount": 1,
+          "audioDurationSeconds": 53,
+          "audioMissingDurationCount": 0
+        }
+      ],
+      "document": {
+        "attractions": 3,
+        "highlights": 13
+      },
+      "documentDelta": {
+        "attractions": 0,
+        "highlights": 0
+      }
+    },
+    {
+      "cityId": "corinth",
+      "name": "科林斯",
+      "status": "published",
+      "enabled": null,
+      "visibleInMiniprogram": true,
+      "editorial": {
+        "museumCount": 0,
+        "guidePointCount": 0,
+        "audioMinutes": 0
+      },
+      "attractionCount": 3,
+      "highlightCount": 16,
+      "audioTrackCount": 3,
+      "audioDurationSeconds": 181,
+      "audioMinutes": 3,
+      "audioMissingDurationCount": 0,
+      "audioByCategory": {
+        "route": 0,
+        "online": 3,
+        "expert": 0
+      },
+      "attractions": [
+        {
+          "id": "attraction-muupxyxh-62cc08",
+          "name": "科林斯运河",
+          "highlightCount": 4,
+          "audioTrackCount": 1,
+          "audioDurationSeconds": 65,
+          "audioMissingDurationCount": 0
+        },
+        {
+          "id": "attraction-muuqq9y6-4d82d9",
+          "name": "古科林斯遗址",
+          "highlightCount": 7,
+          "audioTrackCount": 1,
+          "audioDurationSeconds": 58,
+          "audioMissingDurationCount": 0
+        },
+        {
+          "id": "attraction-muuqttcy-f6e4d5",
+          "name": "科林斯卫城",
+          "highlightCount": 5,
+          "audioTrackCount": 1,
+          "audioDurationSeconds": 58,
+          "audioMissingDurationCount": 0
+        }
+      ],
+      "document": {
+        "attractions": 3,
+        "highlights": 16
+      },
+      "documentDelta": {
+        "attractions": 0,
+        "highlights": 0
+      }
+    },
+    {
+      "cityId": "Arachova",
+      "name": "阿拉霍瓦",
+      "status": "published",
+      "enabled": true,
+      "visibleInMiniprogram": true,
+      "editorial": {
+        "museumCount": 0,
+        "guidePointCount": 0,
+        "audioMinutes": 0
+      },
+      "attractionCount": 4,
+      "highlightCount": 15,
+      "audioTrackCount": 4,
+      "audioDurationSeconds": 213,
+      "audioMinutes": 4,
+      "audioMissingDurationCount": 0,
+      "audioByCategory": {
+        "route": 0,
+        "online": 4,
+        "expert": 0
+      },
+      "attractions": [
+        {
+          "id": "attraction-mvadrgua-53d9e4",
+          "name": "阿拉霍瓦老城",
+          "highlightCount": 5,
+          "audioTrackCount": 1,
+          "audioDurationSeconds": 58,
+          "audioMissingDurationCount": 0
+        },
+        {
+          "id": "attraction-mvadvys8-3fed3e",
+          "name": "圣乔治教堂",
+          "highlightCount": 3,
+          "audioTrackCount": 1,
+          "audioDurationSeconds": 52,
+          "audioMissingDurationCount": 0
+        },
+        {
+          "id": "attraction-mvaeap09-45b6f1",
+          "name": "钟塔",
+          "highlightCount": 3,
+          "audioTrackCount": 1,
+          "audioDurationSeconds": 44,
+          "audioMissingDurationCount": 0
+        },
+        {
+          "id": "attraction-mvaedct7-728d14",
+          "name": "帕纳索斯滑雪中心",
+          "highlightCount": 4,
+          "audioTrackCount": 1,
+          "audioDurationSeconds": 59,
+          "audioMissingDurationCount": 0
+        }
+      ],
+      "document": {
+        "attractions": 4,
+        "highlights": 15
+      },
+      "documentDelta": {
+        "attractions": 0,
+        "highlights": 0
+      }
+    },
+    {
+      "cityId": "Aegina",
+      "name": "埃伊纳",
+      "status": "published",
+      "enabled": true,
+      "visibleInMiniprogram": true,
+      "editorial": {
+        "museumCount": 0,
+        "guidePointCount": 0,
+        "audioMinutes": 0
+      },
+      "attractionCount": 5,
+      "highlightCount": 20,
+      "audioTrackCount": 5,
+      "audioDurationSeconds": 252,
+      "audioMinutes": 4,
+      "audioMissingDurationCount": 0,
+      "audioByCategory": {
+        "route": 0,
+        "online": 5,
+        "expert": 0
+      },
+      "attractions": [
+        {
+          "id": "attraction-mvg4dwai-5f9f70",
+          "name": "埃伊纳岛",
+          "highlightCount": 5,
+          "audioTrackCount": 1,
+          "audioDurationSeconds": 52,
+          "audioMissingDurationCount": 0
+        },
+        {
+          "id": "attraction-mvg5qwuw-f7193e",
+          "name": "有机开心果园",
+          "highlightCount": 3,
+          "audioTrackCount": 1,
+          "audioDurationSeconds": 48,
+          "audioMissingDurationCount": 0
+        },
+        {
+          "id": "attraction-mvg67zlr-784576",
+          "name": "圣三位一体修道院",
+          "highlightCount": 3,
+          "audioTrackCount": 1,
+          "audioDurationSeconds": 45,
+          "audioMissingDurationCount": 0
+        },
+        {
+          "id": "attraction-mvg6bzlk-38531b",
+          "name": "阿法亚神庙",
+          "highlightCount": 5,
+          "audioTrackCount": 1,
+          "audioDurationSeconds": 62,
+          "audioMissingDurationCount": 0
+        },
+        {
+          "id": "attraction-mvg6gvwh-56457f",
+          "name": "阿吉纳渔港",
+          "highlightCount": 4,
+          "audioTrackCount": 1,
+          "audioDurationSeconds": 45,
+          "audioMissingDurationCount": 0
+        }
+      ],
+      "document": {
+        "attractions": 5,
+        "highlights": 20
+      },
+      "documentDelta": {
+        "attractions": 0,
+        "highlights": 0
+      }
+    },
+    {
+      "cityId": "Corfu",
+      "name": "科孚岛",
+      "status": "published",
+      "enabled": true,
+      "visibleInMiniprogram": true,
+      "editorial": {
+        "museumCount": 0,
+        "guidePointCount": 0,
+        "audioMinutes": 0
+      },
+      "attractionCount": 6,
+      "highlightCount": 25,
+      "audioTrackCount": 6,
+      "audioDurationSeconds": 289,
+      "audioMinutes": 5,
+      "audioMissingDurationCount": 0,
+      "audioByCategory": {
+        "route": 0,
+        "online": 6,
+        "expert": 0
+      },
+      "attractions": [
+        {
+          "id": "attraction-mvg57o88-afaab0",
+          "name": "科孚岛",
+          "highlightCount": 5,
+          "audioTrackCount": 1,
+          "audioDurationSeconds": 52,
+          "audioMissingDurationCount": 0
+        },
+        {
+          "id": "attraction-mvg6o6oh-e998e7",
+          "name": "斯皮亚纳达广场",
+          "highlightCount": 4,
+          "audioTrackCount": 1,
+          "audioDurationSeconds": 46,
+          "audioMissingDurationCount": 0
+        },
+        {
+          "id": "attraction-mvg6qb9v-522e92",
+          "name": "阿喀琉斯宫",
+          "highlightCount": 5,
+          "audioTrackCount": 1,
+          "audioDurationSeconds": 52,
+          "audioMissingDurationCount": 0
+        },
+        {
+          "id": "attraction-mvg6xd4e-4b817c",
+          "name": "老城堡",
+          "highlightCount": 4,
+          "audioTrackCount": 1,
+          "audioDurationSeconds": 49,
+          "audioMissingDurationCount": 0
+        },
+        {
+          "id": "attraction-mvg6z7hu-db8ac8",
+          "name": "科孚古镇",
+          "highlightCount": 4,
+          "audioTrackCount": 1,
+          "audioDurationSeconds": 47,
+          "audioMissingDurationCount": 0
+        },
+        {
+          "id": "attraction-mvg72oh5-6e12b2",
+          "name": "利斯顿拱廊",
+          "highlightCount": 3,
+          "audioTrackCount": 1,
+          "audioDurationSeconds": 43,
+          "audioMissingDurationCount": 0
+        }
+      ],
+      "document": {
+        "attractions": 6,
+        "highlights": 24
+      },
+      "documentDelta": {
+        "attractions": 0,
+        "highlights": 1
+      }
+    },
+    {
+      "cityId": "Vergina",
+      "name": "维尔吉纳",
+      "status": "published",
+      "enabled": true,
+      "visibleInMiniprogram": true,
+      "editorial": {
+        "museumCount": 0,
+        "guidePointCount": 0,
+        "audioMinutes": 0
+      },
+      "attractionCount": 3,
+      "highlightCount": 15,
+      "audioTrackCount": 3,
+      "audioDurationSeconds": 204,
+      "audioMinutes": 3,
+      "audioMissingDurationCount": 0,
+      "audioByCategory": {
+        "route": 0,
+        "online": 3,
+        "expert": 0
+      },
+      "attractions": [
+        {
+          "id": "attraction-mvgen1ks-96492e",
+          "name": "维尔吉纳皇家陵墓（大墓群）",
+          "highlightCount": 6,
+          "audioTrackCount": 1,
+          "audioDurationSeconds": 68,
+          "audioMissingDurationCount": 0
+        },
+        {
+          "id": "attraction-mvgen1zc-8a8f5a",
+          "name": "腓力普二世宫",
+          "highlightCount": 5,
+          "audioTrackCount": 1,
+          "audioDurationSeconds": 68,
+          "audioMissingDurationCount": 0
+        },
+        {
+          "id": "attraction-mvgen2bn-2359f3",
+          "name": "埃盖古城剧场",
+          "highlightCount": 4,
+          "audioTrackCount": 1,
+          "audioDurationSeconds": 68,
+          "audioMissingDurationCount": 0
+        }
+      ],
+      "document": {
+        "attractions": 3,
+        "highlights": 15
+      },
+      "documentDelta": {
+        "attractions": 0,
+        "highlights": 0
+      }
+    }
+  ]
+}

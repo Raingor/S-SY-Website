@@ -1711,7 +1711,7 @@ function managedHighlightImage(value) {
   return `./images/${filename}`
 }
 function mergeAttractionHighlights(item, detail) {
-  const saved = Array.isArray(item.highlights) ? item.highlights : []
+  const saved = (Array.isArray(item.highlights) ? item.highlights : []).filter((entry) => entry && (entry.status == null || entry.status === 'published'))
   const mapped = Array.isArray(detail.highlights) ? detail.highlights : []
   if (!saved.length) return mapped.length ? mapped.map((highlight) => ({ ...highlight, image: managedHighlightImage(highlight.image) })) : null
   return saved.map((source, index) => {
@@ -1730,7 +1730,7 @@ function mergeAttractionHighlights(item, detail) {
 function demoAttractionContent(item, detail, imageUrl, page) {
   const exhibits = detail.exhibits?.length ? detail.exhibits : []
   const savedHighlights = mergeAttractionHighlights(item, detail)
-  const highlights = savedHighlights?.length ? savedHighlights : (detail.highlights || [])
+  const highlights = (savedHighlights?.length ? savedHighlights : (detail.highlights || [])).filter((entry) => entry && (entry.status == null || entry.status === 'published'))
   const visitorInfo = { ...detail.visitorInfo }
   const visitorInfoSections = (detail.visitorInfoSections || []).map((section) => {
     const labels = page.visitorSections[section.id]
@@ -1753,6 +1753,50 @@ function demoAttractionContent(item, detail, imageUrl, page) {
 // section stays hidden unless the attraction opts in via showGuideVideo (e.g. the
 // Acropolis long-form video entry requested on 2026-10-29).
 function attractionHiddenSections(item) { return item?.showGuideVideo === true ? ['route'] : ['route', 'expert'] }
+const CITY_AUDIO_CATEGORIES = ['route', 'online', 'expert']
+// durationSeconds is the uploaded length. Preview clips and prose such as "约7分钟" are not durations.
+function countedAudioDurationSeconds(value) {
+  const number = Number(value)
+  return Number.isInteger(number) && number > 0 ? number : null
+}
+function namedPublicHighlight(entry) {
+  return Boolean(entry && typeof entry === 'object' && ['name', 'nameTw', 'nameEn'].some((key) => String(entry[key] ?? '').trim()))
+}
+function cityContentStats(cities, attractions, rawTracks) {
+  const durationById = new Map()
+  for (const track of rawTracks || []) if (track?.id && !durationById.has(track.id)) durationById.set(track.id, track.durationSeconds)
+  const statsByCity = new Map(cities.map((city) => [city.id, {
+    attractionCount: 0, highlightCount: 0, audioTrackCount: 0, audioDurationSeconds: 0, audioMissingDurationCount: 0,
+    audioByCategory: { route: 0, online: 0, expert: 0 }, seenAudio: new Set(),
+  }]))
+  const claimedAudio = new Map()
+  let unassignedPublishedAttractionCount = 0
+  let duplicateAudioTrackRows = 0
+  let albumLinkedAudioSkipped = 0
+  for (const attraction of attractions) {
+    const stats = statsByCity.get(attraction.city)
+    if (!stats) { unassignedPublishedAttractionCount += 1; continue }
+    stats.attractionCount += 1
+    for (const highlight of attraction.highlights || []) if (namedPublicHighlight(highlight)) stats.highlightCount += 1
+    for (const track of attraction.audioGuides || []) {
+      if (!track?.id || !CITY_AUDIO_CATEGORIES.includes(track.category) || String(track.attractionId || '') !== String(attraction.id)) continue
+      if (track.albumId) { albumLinkedAudioSkipped += 1; continue }
+      if (stats.seenAudio.has(track.id) || (claimedAudio.has(track.id) && claimedAudio.get(track.id) !== attraction.city)) { duplicateAudioTrackRows += 1; continue }
+      stats.seenAudio.add(track.id)
+      claimedAudio.set(track.id, attraction.city)
+      stats.audioTrackCount += 1
+      stats.audioByCategory[track.category] += 1
+      const seconds = countedAudioDurationSeconds(durationById.has(track.id) ? durationById.get(track.id) : track.durationSeconds)
+      if (seconds == null) stats.audioMissingDurationCount += 1
+      else stats.audioDurationSeconds += seconds
+    }
+  }
+  const cityStats = cities.map((city) => {
+    const { seenAudio, ...stats } = statsByCity.get(city.id)
+    return { cityId: city.id, name: city.name || '', status: city.status || '', ...stats, audioMinutes: Math.round(stats.audioDurationSeconds / 60) }
+  })
+  return { cityStats, unassignedPublishedAttractionCount, duplicateAudioTrackRows, albumLinkedAudioSkipped }
+}
 function publicContent(data, countryId = 'greece', { includeAttractionDetails = true } = {}) {
   const imageUrl = optimizedPublicImageUrl
   const countries = (data.countries || []).filter((item) => item.enabled !== false).sort((a, b) => Number(a.sort || 0) - Number(b.sort || 0))
@@ -1781,6 +1825,12 @@ function publicContent(data, countryId = 'greece', { includeAttractionDetails = 
   const audioPreview = publicHomeAudioPreview(data)
   if (audioPreview) home.audioPreview = audioPreview
   const activeDestinationCategories = (data.destinationCategories || []).filter((item) => item.enabled !== false).sort((a, b) => Number(a.sort || 0) - Number(b.sort || 0))
+  const counted = cityContentStats(publicCities, publicAttractions, data.audioTracks)
+  const statsByCity = new Map(counted.cityStats.map((item) => [item.cityId, item]))
+  const cities = publicCities.map((city) => {
+    const { cityId: _cityId, name: _name, status: _status, ...stats } = statsByCity.get(city.id)
+    return { ...city, stats }
+  })
   const payload = {
     settings: { ...data.settings, travelGuideDocs: normalizeTravelGuideDocs(data.settings?.travelGuideDocs), miniprogramKnowledge: miniProgramKnowledgeConfig(data), homeEyebrow: home.eyebrow, homeTitle: home.title, homeDescription: home.description, homeBanners: home.banners },
     home,
@@ -1801,7 +1851,18 @@ function publicContent(data, countryId = 'greece', { includeAttractionDetails = 
     attractions: publicAttractions,
     audioAlbums: heritage.audioAlbums,
     sampleItineraries: scoped(data.sampleItineraries).filter((item) => item.status === 'published').map((item) => ({ ...item, cover: imageUrl(item.cover) })),
-    cities: publicCities,
+    cities,
+    cityStats: counted.cityStats,
+    cityStatsMeta: {
+      audioCategories: CITY_AUDIO_CATEGORIES,
+      heritageExcluded: true,
+      minutesRounding: 'round-city-seconds-div-60',
+      dedupe: 'audio-track-id',
+      heritageEpisodeCount: heritage.audioAlbums.reduce((total, album) => total + album.episodes.length, 0),
+      unassignedPublishedAttractionCount: counted.unassignedPublishedAttractionCount,
+      duplicateAudioTrackRows: counted.duplicateAudioTrackRows,
+      albumLinkedAudioSkipped: counted.albumLinkedAudioSkipped,
+    },
     destinationCategories: activeDestinationCategories.map((item) => ({ key: item.key, name: item.name, nameTw: item.nameTw || item.name, nameEn: item.nameEn || item.name, sort: item.sort || 0, enabled: true })),
     // Backward-compatible alias for clients that have not moved to destinationCategories yet.
     destinationTypes: activeDestinationCategories.map((item) => ({ id: item.key, name: item.name, description: item.description || '', status: 'published', sort: item.sort || 0 })),
