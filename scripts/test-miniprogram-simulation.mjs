@@ -248,6 +248,12 @@ try {
   assert(result.status === 200 && adminPhoneUser && adminPhoneUser.phoneFull === '+15551234567' && adminPhoneUser.phoneMasked === '+15****4567', 'admin mini program user list must expose the full phone for operators while keeping the masked field')
   const unboundAdminUser = result.data.items.find((item) => item.id === 'profile-no-phone-contract')
   assert(unboundAdminUser && unboundAdminUser.phoneFull === null, 'admin mini program user list must report null phoneFull for users without a bound phone')
+  const adminUserCount = result.data.items.length
+  const statsOverview = await request('/api/admin/stats', { headers: adminHeaders })
+  assert(statsOverview.status === 200 && statsOverview.data.miniUsers && statsOverview.data.miniUsers.totalUsers === adminUserCount, 'admin stats must report the mini program user total counted server-side')
+  const boundPhoneCount = result.data.items.filter((item) => item.phoneFull).length
+  assert(statsOverview.data.miniUsers.phoneBoundUsers === boundPhoneCount && statsOverview.data.miniUsers.ordinaryUsers === adminUserCount - statsOverview.data.miniUsers.memberUsers, 'admin stats mini program user totals must stay internally consistent with the user list')
+  assert(Number.isInteger(statsOverview.data.miniUsers.windows.today.newUsers) && statsOverview.data.miniUsers.windows.last30Days.newUsers >= statsOverview.data.miniUsers.windows.last7Days.newUsers && statsOverview.data.miniUsers.windows.last7Days.newUsers >= statsOverview.data.miniUsers.windows.today.newUsers, 'admin stats must report new mini program users per Beijing time window')
   result = await request('/api/admin/miniprogram-users/profile-phone-contract', { headers: adminHeaders })
   assert(result.status === 200 && result.data.phoneFull === '+15551234567', 'admin mini program user detail must expose the full phone for operators')
   const adminVueSource = await readFile(join(root, 'src/admin-vue/AdminApp.vue'), 'utf8')

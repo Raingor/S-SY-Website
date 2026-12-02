@@ -1233,6 +1233,32 @@ function adminCommerceStats(data) {
   }
   return { totals: { orderCount: orders.length, paidOrderCount: paidOrders.length, memberCount: members.size, amountTotalFen: amountTotalFen(paidOrders), amount: amountTotalFen(paidOrders) / 100 }, windows: { today: buildWindow(1), last7Days: buildWindow(7), last30Days: buildWindow(30) } }
 }
+// Mini Program user overview for the admin dashboard. Totals/member counts are computed here so the
+// console never derives them from a paginated list payload; new-user windows reuse beijingWindowStart.
+function adminMiniUserStats(data) {
+  const users = Array.isArray(data.miniprogramUsers) ? data.miniprogramUsers : []
+  const paidOrders = paymentOrders(data).filter((order) => order.status === 'paid')
+  const memberIds = new Set(users.filter((user) => membershipSummary(paidOrders.filter((order) => order.userId === user.id), Date.now(), user.membershipOverride).member).map((user) => user.id))
+  const phoneBoundUsers = users.filter((user) => String(user.phone || '').trim()).length
+  const totalUsers = users.length
+  const memberUsers = memberIds.size
+  const newUsersInWindow = (days) => {
+    const start = beijingWindowStart(days)
+    return users.filter((user) => {
+      const created = Date.parse(user.createdAt || '')
+      return Number.isFinite(created) && created >= start
+    }).length
+  }
+  const rate = (count) => totalUsers ? Math.round((count / totalUsers) * 1000) / 10 : 0
+  return {
+    totalUsers,
+    phoneBoundUsers,
+    phoneBoundRate: rate(phoneBoundUsers),
+    memberUsers,
+    ordinaryUsers: Math.max(totalUsers - memberUsers, 0),
+    windows: { today: { newUsers: newUsersInWindow(1) }, last7Days: { newUsers: newUsersInWindow(7) }, last30Days: { newUsers: newUsersInWindow(30) } }
+  }
+}
 function adminPaymentSummary(data) { return { items: paymentOrders(data).map((order) => adminPaymentOrder(data, order)).sort((a, b) => String(b.createdAt || '').localeCompare(String(a.createdAt || ''))), members: adminPaymentMembers(data) } }
 function adminMiniRecords(data, collection) { return (data.miniprogramUsers || []).flatMap((user) => { ensureMiniCollections(user); return user[collection].map((item) => ({ ...((collection === 'travelers' ? safeTraveler : collection === 'documents' ? safeDocument : safeCoupon)(item, true)), userId: user.id, userNickname: user.nickname || user.id })) }) }
 function findMiniRecord(data, collection, itemId) { for (const user of data.miniprogramUsers || []) { ensureMiniCollections(user); const item = user[collection].find((entry) => entry.id === itemId); if (item) return { user, items: user[collection], item } } return null }
@@ -2773,7 +2799,7 @@ const server = http.createServer(async (req, res) => {
         if (method === 'DELETE') { data[collection].splice(index, 1); await saveData(data); return res.writeHead(204).end() }
         data[collection][index] = { ...data[collection][index], ...(await body(req)), id: itemId }; await saveData(data); return json(res, 200, data[collection][index])
       }
-      if (url.pathname === '/api/admin/stats' && method === 'GET') return json(res, 200, { routes: data.routes.filter((x) => x.status === 'published').length, destinations: data.destinations.filter((x) => x.status === 'published').length, leads: data.leads.length, pendingLeads: data.leads.filter((x) => x.status === 'new').length, customizationLeads: data.leads.filter((x) => x.leadType === 'customization').length, guideBookings: data.leads.filter(isGuideBooking).length, pendingGuideBookings: data.leads.filter((x) => isGuideBooking(x) && x.status === 'new').length, miniProgramBookings: data.leads.filter(isMiniProgramBooking).length, vehicleConsultations: data.leads.filter((x) => x.leadType === 'vehicle-consultation').length, knowledgeBaseLeads: data.leads.filter((x) => x.leadType === 'knowledge-base').length, businessTravelLeads: data.leads.filter((x) => x.leadType === 'business-travel').length, attractions: (data.attractions || []).filter((x) => x.status === 'published').length, sampleItineraries: (data.sampleItineraries || []).filter((x) => x.status === 'published').length, customTrips: (data.customTrips || []).filter((x) => x.status !== 'archived').length, commerce: adminCommerceStats(data) })
+      if (url.pathname === '/api/admin/stats' && method === 'GET') return json(res, 200, { routes: data.routes.filter((x) => x.status === 'published').length, destinations: data.destinations.filter((x) => x.status === 'published').length, leads: data.leads.length, pendingLeads: data.leads.filter((x) => x.status === 'new').length, customizationLeads: data.leads.filter((x) => x.leadType === 'customization').length, guideBookings: data.leads.filter(isGuideBooking).length, pendingGuideBookings: data.leads.filter((x) => isGuideBooking(x) && x.status === 'new').length, miniProgramBookings: data.leads.filter(isMiniProgramBooking).length, vehicleConsultations: data.leads.filter((x) => x.leadType === 'vehicle-consultation').length, knowledgeBaseLeads: data.leads.filter((x) => x.leadType === 'knowledge-base').length, businessTravelLeads: data.leads.filter((x) => x.leadType === 'business-travel').length, attractions: (data.attractions || []).filter((x) => x.status === 'published').length, sampleItineraries: (data.sampleItineraries || []).filter((x) => x.status === 'published').length, customTrips: (data.customTrips || []).filter((x) => x.status !== 'archived').length, commerce: adminCommerceStats(data), miniUsers: adminMiniUserStats(data) })
       if (url.pathname === '/api/admin/storage-audit' && method === 'GET') {
         const since = url.searchParams.get('since') || ''
         const until = url.searchParams.get('until') || ''
