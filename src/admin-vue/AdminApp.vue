@@ -78,9 +78,6 @@
                 </el-row>
                 <el-row :gutter="12" class="commerce-windows"><el-col v-for="window in miniUserRows" :key="'mini-users-'+window.label" :xs="24" :sm="8"><el-card shadow="never" class="commerce-window"><span>{{ window.label }}</span><el-row :gutter="8"><el-col :span="12"><small>新增用户</small><b>{{ window.newUsers }}</b></el-col><el-col :span="12"><small>占全部用户</small><b>{{ window.share }}</b></el-col></el-row></el-card></el-col></el-row>
               </el-card>
-              <el-card shadow="never" class="section-card"><div slot="header" class="card-heading"><div><span class="eyebrow">LATEST LEADS</span><h2>最近线索</h2></div><el-button type="primary" @click="active='leads'">查看全部</el-button></div>
-                <el-table v-if="data.leads.length" :data="data.leads.slice(-5).reverse()" border stripe size="small" class="admin-data-table overview-leads-table"><el-table-column prop="destination" label="目的地 / 主题" min-width="180"><template slot-scope="{row}">{{ row.destination || '未填写主题' }}</template></el-table-column><el-table-column prop="contact" label="联系方式" min-width="160"><template slot-scope="{row}">{{ row.contact || '—' }}</template></el-table-column><el-table-column prop="createdAt" label="提交时间" min-width="170"><template slot-scope="{row}">{{ dateTime(row.createdAt) }}</template></el-table-column><el-table-column prop="status" label="状态" width="125"><template slot-scope="{row}"><el-tag size="mini" :type="statusTone(row.status)">{{ statusLabel(row.status) }}</el-tag></template></el-table-column></el-table><el-empty v-else description="暂无咨询线索"/>
-              </el-card>
             </section>
             <section v-else-if="active === 'settings'">
               <el-card shadow="never" class="section-card"><div slot="header" class="card-heading"><div><span class="eyebrow">SITE SETTINGS / SEO</span><h2>站点与 SEO 配置</h2></div></div>
