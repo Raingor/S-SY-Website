@@ -42,7 +42,7 @@ async function prepare() {
     { id: 'optimized-heritage-banner', title: 'Test heritage optimized', image: './images/home-test.png', enabled: true, sort: 1 },
     { id: 'fallback-heritage-banner', title: 'Test heritage fallback', image: './images/home-fallback.jpg', enabled: true, sort: 2 },
   ]
-  fixture.miniprogramUsers = [{ id: 'profile-phone-contract', phone: '+15551234567', nickname: 'Phone Contract Test', avatarUrl: '', travelers: [], documents: [], coupons: [] }]
+  fixture.miniprogramUsers = [{ id: 'profile-phone-contract', phone: '+15551234567', nickname: 'Phone Contract Test', avatarUrl: '', travelers: [], documents: [], coupons: [] }, { id: 'profile-no-phone-contract', nickname: 'Unbound Phone Contract Test', avatarUrl: '', travelers: [], documents: [], coupons: [] }]
   const athensFixture = fixture.cities.find((city) => city.id === 'athens')
   athensFixture.coverImage = './images/city-cover.png'
   athensFixture.mosaic = ['./images/mosaic-tile-1.jpg', './images/mosaic-tile-2.jpg']
@@ -145,6 +145,10 @@ try {
 
   let result = await request('/api/miniprogram/auth/me', { headers: miniProgramAuth('profile-phone-contract') })
   assert(result.status === 200 && result.data.user.phoneFull === '+15551234567' && result.data.user.phoneMasked === '+15****4567', 'authenticated self profile must return both full and masked phone fields')
+  assert(result.data.user.phoneMasked.includes('****'), 'self profile must keep the masked phone alongside the full one')
+
+  result = await request('/api/miniprogram/profile', { headers: miniProgramAuth('profile-phone-contract') })
+  assert(result.status === 200 && result.data.user.phoneMasked === '+15****4567' && !Object.hasOwn(result.data.user, 'phoneFull'), 'shared mini program profile must stay masked and must not leak the full phone')
 
   let bannerHome = await request('/api/miniprogram/home')
   const expectedOptimizedBanner = `./images/home-test.mp-${createHash('sha256').update(Buffer.from('test-source-banner-image')).digest('hex').slice(0, 10)}.webp`
@@ -238,6 +242,19 @@ try {
 
   result = await request('/api/auth/login', { method: 'POST', body: JSON.stringify({ password: 'test-admin-password' }) })
   const adminToken = result.data.token
+  const adminHeaders = { Authorization: `Bearer ${adminToken}` }
+  result = await request('/api/admin/miniprogram-users', { headers: adminHeaders })
+  const adminPhoneUser = result.data.items.find((item) => item.id === 'profile-phone-contract')
+  assert(result.status === 200 && adminPhoneUser && adminPhoneUser.phoneFull === '+15551234567' && adminPhoneUser.phoneMasked === '+15****4567', 'admin mini program user list must expose the full phone for operators while keeping the masked field')
+  const unboundAdminUser = result.data.items.find((item) => item.id === 'profile-no-phone-contract')
+  assert(unboundAdminUser && unboundAdminUser.phoneFull === null, 'admin mini program user list must report null phoneFull for users without a bound phone')
+  result = await request('/api/admin/miniprogram-users/profile-phone-contract', { headers: adminHeaders })
+  assert(result.status === 200 && result.data.phoneFull === '+15551234567', 'admin mini program user detail must expose the full phone for operators')
+  const adminVueSource = await readFile(join(root, 'src/admin-vue/AdminApp.vue'), 'utf8')
+  assert(adminVueSource.includes("['phoneFull','手机号']") && !adminVueSource.includes("['phoneMasked','手机号']"), 'admin console mini program user list must render the full phone column instead of the masked one')
+  const adminJsxSource = await readFile(join(root, 'src/admin.jsx'), 'utf8')
+  assert(adminJsxSource.includes('item.phoneFull ||') && !adminJsxSource.includes('<td>{item.phoneMasked'), 'admin console mini program user panels must render the full phone, not the masked one')
+  assert(adminJsxSource.includes('当前：${user.phoneFull'), 'admin console mini program user editor must show the full current phone')
   result = await request('/api/admin/settings', { method: 'PATCH', headers: { Authorization: `Bearer ${adminToken}` }, body: JSON.stringify({ miniprogramKnowledge: { trialSeconds: 90, products: { attraction: { enabled: true, name: '测试景点讲解', price: 0.01, currency: 'CNY' }, city: { enabled: true, name: '测试城市', price: 73.25, currency: 'CNY' }, album: { enabled: true, name: '测试专辑', price: 9.9, currency: 'CNY' }, membership: { enabled: true, name: '测试终身会员', price: 0.01, currency: 'CNY' } } } }) })
   assert(result.status === 200, 'knowledge config settings update failed')
   result = await request('/api/miniprogram/knowledge/config')

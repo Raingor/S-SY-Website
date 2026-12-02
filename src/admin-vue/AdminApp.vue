@@ -347,6 +347,7 @@
                     <span v-else-if="column.type==='audioPin'"><template v-if="['online','expert'].includes(row.category)"><el-button size="mini" :type="row.isPinned===true?'warning':'primary'" plain :disabled="busy||batchBusy||publicationChecking" @click="changeAudioPin(row,row.isPinned!==true)">{{ row.isPinned===true?'取消置顶':'置顶' }}</el-button></template><span v-else>—</span></span>
                     <span v-else-if="column.type==='tags'" class="table-tags"><el-tag v-for="tag in tagValues(row[column.key]).slice(0,3)" :key="tag" size="mini" effect="plain">{{ tag }}</el-tag><span v-if="!tagValues(row[column.key]).length">—</span></span>
                     <span v-else-if="active==='guideVideos'&&column.key==='category'">{{ row.category==='humanities' ? '希腊人文影集' : '景点讲解' }}</span>
+                    <span v-else-if="active==='miniprogramUsers'&&column.key==='phoneFull'">{{ row.phoneFull || '未绑定' }}</span>
                     <div v-else-if="active==='miniprogramUsers'&&column.key==='nickname'" class="table-user-cell"><el-avatar :size="30" :src="userAvatarUrl(row.avatarUrl)" fit="cover">{{ (row.nickname||row.id||'用').slice(0,1) }}</el-avatar><span>{{ row.nickname || row.id }}</span></div>
                     <el-tag v-else-if="column.type==='ticketPriority'" size="small" :type="row.priority==='high'?'danger':row.priority==='low'?'info':'warning'" effect="plain">{{ priorityLabel(row.priority) }}</el-tag>
                     <span v-else-if="column.type==='ticketAttachments'">{{ (row.attachments||[]).length }}</span>
@@ -430,6 +431,7 @@
                   <el-input v-else-if="field.type==='json'" v-model="jsonFields[field.key]" type="textarea" :rows="field.rows || 8" spellcheck="false" :placeholder="field.placeholder || '请输入合法 JSON'"/>
                   <el-input v-else-if="field.type==='code'" v-model="form[field.key]" :placeholder="field.placeholder"><el-button slot="append" @click="generateCode">自动生成优惠码</el-button></el-input>
                   <el-input v-else v-model="form[field.key]" :placeholder="field.placeholder" :disabled="active==='cities'&&field.key==='id'&&!editor.isNew" @input="handleEditorTextInput(field.key)"/>
+                  <small v-if="active==='miniprogramUsers'&&field.key==='phone'" class="field-help">当前：{{ form.phoneFull || '未绑定' }}，留空保持不变</small>
                   <small v-if="field.help" class="field-help">{{ field.help }}</small>
                 </el-form-item>
               </div>
@@ -659,7 +661,7 @@
       </el-dialog>
 
       <el-dialog title="调整用户会员等级" :visible.sync="membershipDialogVisible" width="520px" custom-class="membership-edit-dialog" :close-on-click-modal="false">
-        <p v-if="membershipEditingUser" class="admin-muted">{{ membershipEditingUser.nickname || '小程序用户' }} · {{ membershipEditingUser.phoneMasked || '未绑定手机号' }}</p>
+        <p v-if="membershipEditingUser" class="admin-muted">{{ membershipEditingUser.nickname || '小程序用户' }} · {{ membershipEditingUser.phoneFull || '未绑定手机号' }}</p>
         <el-alert title="后台等级调整不会创建或修改支付订单。选择「按订单计算」会清除后台调整并恢复根据已支付订单判定的会员权益。" type="info" :closable="false" show-icon class="banner-note" />
         <el-form label-position="top" class="membership-edit-form">
           <el-form-item label="会员等级"><el-select v-model="membershipForm.type" @change="handleMembershipTypeChange"><el-option label="按订单计算" value="auto"/><el-option label="普通用户" value="none"/><el-option label="年会员" value="annualMembership"/></el-select></el-form-item>
@@ -919,7 +921,7 @@ fields.leads={label:'咨询 CRM',endpoint:'leads',columns:[['createdAt','提交�
 fields.guideBookings={label:'导游预约',endpoint:'leads',columns:[['createdAt','提交时间','date'],['bookingDate','预约日期','date'],['contact','联系方式'],['status','状态','status']],fields:[basic('contact','联系方式','text',{required:true}),basic('bookingDate','预约日期','date'),basic('serviceLength','服务时长'),basic('travelers','出行人数'),basic('requirements','服务需求','textarea'),basic('status','跟进状态','select',{options:[{label:'待处理',value:'new'},{label:'已联系',value:'contacted'},{label:'已报价',value:'quoted'},{label:'已完成',value:'closed'}]})]}
 fields.miniProgramBookings={label:'小程序预约',endpoint:'leads',columns:[['createdAt','提交时间','date'],['destination','预约内容'],['contact','联系方式'],['status','状态','status']],fields:fields.guideBookings.fields}
 fields.miniprogramTrips={label:'小程序行程',endpoint:'leads',columns:[['createdAt','提交时间','date'],['destination','主题'],['travelers','人数'],['status','状态','status']],fields:fields.leads.fields}
-fields.miniprogramUsers={label:'小程序用户',endpoint:'miniprogram-users',columns:[['nickname','用户',undefined,undefined,200],['phoneMasked','手机号'],['memberLabel','会员等级','membership'],['createdAt','创建时间','date']],fields:[basic('nickname','用户昵称','text',{required:true}),basic('phone','手机号（选填）')]}
+fields.miniprogramUsers={label:'小程序用户',endpoint:'miniprogram-users',columns:[['nickname','用户',undefined,undefined,200],['phoneFull','手机号'],['memberLabel','会员等级','membership'],['createdAt','创建时间','date']],fields:[basic('nickname','用户昵称','text',{required:true}),basic('phone','手机号（选填）')]}
 fields.miniprogramOrders={label:'订单管理',endpoint:'miniprogram-orders',editable:false,columns:[['orderNo','订单号'],['nickname','用户'],['productName','商品'],['amount','金额'],['status','状态','badge'],['createdAt','创建时间','date']],fields:[]}
 fields.homeBanners.endpoint='home-banners'
 fields.miniprogramBanners.endpoint='miniprogram-home-banners'
