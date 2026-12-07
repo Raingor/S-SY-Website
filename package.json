@@ -42,7 +42,8 @@
     "test:public-audio-oss": "node scripts/test-public-audio-oss.mjs",
     "media:public-audio": "node scripts/migrate-public-audio-to-oss.mjs",
     "test:media-origin-override": "node scripts/test-media-origin-override.mjs",
-    "test:city-content-stats": "node scripts/test-city-content-stats.mjs"
+    "test:city-content-stats": "node scripts/test-city-content-stats.mjs",
+    "test:service-flow-fees": "node scripts/test-service-flow-fees.mjs"
   },
   "dependencies": {
     "@vitejs/plugin-react": "^5.1.1",

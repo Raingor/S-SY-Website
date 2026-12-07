@@ -1824,6 +1824,11 @@ function cityContentStats(cities, attractions, rawTracks) {
   })
   return { cityStats, unassignedPublishedAttractionCount, duplicateAudioTrackRows, albumLinkedAudioSkipped }
 }
+function normalizeServiceFlowFees(value) {
+  const defaults = [388, 588, 788, 1168]
+  if (!Array.isArray(value) || value.length !== defaults.length || value.some((fee) => !Number.isSafeInteger(fee) || fee <= 0)) return defaults
+  return value
+}
 function publicContent(data, countryId = 'greece', { includeAttractionDetails = true } = {}) {
   const imageUrl = optimizedPublicImageUrl
   const countries = (data.countries || []).filter((item) => item.enabled !== false).sort((a, b) => Number(a.sort || 0) - Number(b.sort || 0))
@@ -1858,8 +1863,11 @@ function publicContent(data, countryId = 'greece', { includeAttractionDetails = 
     const { cityId: _cityId, name: _name, status: _status, ...stats } = statsByCity.get(city.id)
     return { ...city, stats }
   })
+  const publicSettings = { ...data.settings }
+  delete publicSettings.serviceFlowFees
   const payload = {
-    settings: { ...data.settings, travelGuideDocs: normalizeTravelGuideDocs(data.settings?.travelGuideDocs), miniprogramKnowledge: miniProgramKnowledgeConfig(data), homeEyebrow: home.eyebrow, homeTitle: home.title, homeDescription: home.description, homeBanners: home.banners },
+    serviceFlow: { fees: normalizeServiceFlowFees(data.settings?.serviceFlowFees) },
+    settings: { ...publicSettings, travelGuideDocs: normalizeTravelGuideDocs(data.settings?.travelGuideDocs), miniprogramKnowledge: miniProgramKnowledgeConfig(data), homeEyebrow: home.eyebrow, homeTitle: home.title, homeDescription: home.description, homeBanners: home.banners },
     home,
     attractionDetailPage,
     attractionDetails: heritage.attractionDetails,
@@ -2894,14 +2902,17 @@ const server = http.createServer(async (req, res) => {
       }
       if (url.pathname === '/api/admin/settings' && method === 'GET') {
         const { homeBanners: _homeBanners, ...settings } = data.settings || {}
-        return json(res, 200, { ...settings, miniprogramKnowledge: miniProgramKnowledgeConfig(data) })
+        return json(res, 200, { ...settings, serviceFlowFees: normalizeServiceFlowFees(settings.serviceFlowFees), miniprogramKnowledge: miniProgramKnowledgeConfig(data) })
       }
       if (url.pathname === '/api/admin/settings' && method === 'PATCH') {
         const { homeBanners: _homeBanners, ...input } = await body(req)
         if (Object.prototype.hasOwnProperty.call(input, 'travelGuideDocs')) input.travelGuideDocs = normalizeTravelGuideDocs(input.travelGuideDocs)
+        if (Object.prototype.hasOwnProperty.call(input, 'serviceFlowFees')) input.serviceFlowFees = normalizeServiceFlowFees(input.serviceFlowFees)
         data.settings = { ...data.settings, ...input }
-        const { products, trialSeconds } = miniProgramKnowledgeConfig(data)
-        data.settings.miniprogramKnowledge = { products, trialSeconds }
+        if (Object.keys(input).some((key) => key !== 'serviceFlowFees') || !Object.prototype.hasOwnProperty.call(input, 'serviceFlowFees')) {
+          const { products, trialSeconds } = miniProgramKnowledgeConfig(data)
+          data.settings.miniprogramKnowledge = { products, trialSeconds }
+        }
         await saveData(data)
         const { homeBanners: _savedHomeBanners, ...settings } = data.settings
         return json(res, 200, settings)
