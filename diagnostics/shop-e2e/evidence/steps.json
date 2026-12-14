@@ -1,0 +1,5226 @@
+{
+  "generatedAt": "2026-12-14T09:21:32.054Z",
+  "base": "http://127.0.0.1:63453",
+  "tempDir": "/var/folders/6m/0rdwr_dj3mx0k24r6bwmvx040000gn/T/sy-shop-e2e-xQYQW2",
+  "steps": [
+    {
+      "id": "S00",
+      "title": "健康检查",
+      "request": {
+        "method": "GET",
+        "path": "/api/health"
+      },
+      "status": 200,
+      "headers": {
+        "cache-control": "no-store",
+        "content-type": "application/json; charset=utf-8"
+      },
+      "response": {
+        "ok": true,
+        "service": "sy-greece-admin",
+        "time": "2026-12-14T09:21:30.860Z"
+      },
+      "ms": 3
+    },
+    {
+      "id": "S01",
+      "title": "后台登录",
+      "request": {
+        "method": "POST",
+        "path": "/api/auth/login",
+        "body": {
+          "password": "e2e-***rd"
+        }
+      },
+      "status": 200,
+      "headers": {
+        "cache-control": "no-store",
+        "content-type": "application/json; charset=utf-8"
+      },
+      "response": {
+        "token": "134****8674",
+        "tokenType": "Bearer",
+        "expiresIn": 28800,
+        "user": {
+          "name": "SY Admin",
+          "role": "editor"
+        }
+      },
+      "ms": 6
+    },
+    {
+      "id": "S02",
+      "title": "后台密码错误应 401",
+      "request": {
+        "method": "POST",
+        "path": "/api/auth/login",
+        "body": {
+          "password": "wron***rd"
+        }
+      },
+      "status": 401,
+      "headers": {
+        "cache-control": "no-store",
+        "content-type": "application/json; charset=utf-8"
+      },
+      "response": {
+        "error": "密码不正确"
+      },
+      "ms": 2
+    },
+    {
+      "id": "S03",
+      "title": "无令牌访问后台商品列表应 401",
+      "request": {
+        "method": "GET",
+        "path": "/api/admin/shop-products"
+      },
+      "status": 401,
+      "headers": {
+        "cache-control": "no-store",
+        "content-type": "application/json; charset=utf-8"
+      },
+      "response": {
+        "error": "未授权，请先登录后台"
+      },
+      "ms": 2
+    },
+    {
+      "id": "U-butterfly.jpg",
+      "title": "上传设计稿图片 butterfly.jpg（55 KB）",
+      "request": {
+        "method": "POST",
+        "path": "/api/admin/upload-image",
+        "body": "<binary/base64 omitted>"
+      },
+      "status": 201,
+      "headers": {
+        "cache-control": "no-store",
+        "content-type": "application/json; charset=utf-8"
+      },
+      "response": {
+        "path": "images/shop-e2e-mxn2chha-e7baed.webp",
+        "url": "/images/shop-e2e-mxn2chha-e7baed.webp",
+        "storage": "local"
+      },
+      "ms": 134
+    },
+    {
+      "id": "U-hero-watch.jpg",
+      "title": "上传设计稿图片 hero-watch.jpg（1458 KB）",
+      "request": {
+        "method": "POST",
+        "path": "/api/admin/upload-image",
+        "body": "<binary/base64 omitted>"
+      },
+      "status": 201,
+      "headers": {
+        "cache-control": "no-store",
+        "content-type": "application/json; charset=utf-8"
+      },
+      "response": {
+        "path": "images/shop-e2e-mxn2chmh-4e8e4b.webp",
+        "url": "/images/shop-e2e-mxn2chmh-4e8e4b.webp",
+        "storage": "local"
+      },
+      "ms": 184
+    },
+    {
+      "id": "U-ivy-green.jpg",
+      "title": "上传设计稿图片 ivy-green.jpg（18 KB）",
+      "request": {
+        "method": "POST",
+        "path": "/api/admin/upload-image",
+        "body": "<binary/base64 omitted>"
+      },
+      "status": 201,
+      "headers": {
+        "cache-control": "no-store",
+        "content-type": "application/json; charset=utf-8"
+      },
+      "response": {
+        "path": "images/shop-e2e-mxn2chmx-f1d2a2.webp",
+        "url": "/images/shop-e2e-mxn2chmx-f1d2a2.webp",
+        "storage": "local"
+      },
+      "ms": 15
+    },
+    {
+      "id": "U-ivy-white.jpg",
+      "title": "上传设计稿图片 ivy-white.jpg（14 KB）",
+      "request": {
+        "method": "POST",
+        "path": "/api/admin/upload-image",
+        "body": "<binary/base64 omitted>"
+      },
+      "status": 201,
+      "headers": {
+        "cache-control": "no-store",
+        "content-type": "application/json; charset=utf-8"
+      },
+      "response": {
+        "path": "images/shop-e2e-mxn2chnk-74570f.webp",
+        "url": "/images/shop-e2e-mxn2chnk-74570f.webp",
+        "storage": "local"
+      },
+      "ms": 23
+    },
+    {
+      "id": "U-planet.jpg",
+      "title": "上传设计稿图片 planet.jpg（131 KB）",
+      "request": {
+        "method": "POST",
+        "path": "/api/admin/upload-image",
+        "body": "<binary/base64 omitted>"
+      },
+      "status": 201,
+      "headers": {
+        "cache-control": "no-store",
+        "content-type": "application/json; charset=utf-8"
+      },
+      "response": {
+        "path": "images/shop-e2e-mxn2chp4-77ccd1.webp",
+        "url": "/images/shop-e2e-mxn2chp4-77ccd1.webp",
+        "storage": "local"
+      },
+      "ms": 55
+    },
+    {
+      "id": "U-watch-green.jpg",
+      "title": "上传设计稿图片 watch-green.jpg（141 KB）",
+      "request": {
+        "method": "POST",
+        "path": "/api/admin/upload-image",
+        "body": "<binary/base64 omitted>"
+      },
+      "status": 201,
+      "headers": {
+        "cache-control": "no-store",
+        "content-type": "application/json; charset=utf-8"
+      },
+      "response": {
+        "path": "images/shop-e2e-mxn2chs2-27cd4b.webp",
+        "url": "/images/shop-e2e-mxn2chs2-27cd4b.webp",
+        "storage": "local"
+      },
+      "ms": 105
+    },
+    {
+      "id": "U-watch-square.jpg",
+      "title": "上传设计稿图片 watch-square.jpg（88 KB）",
+      "request": {
+        "method": "POST",
+        "path": "/api/admin/upload-image",
+        "body": "<binary/base64 omitted>"
+      },
+      "status": 201,
+      "headers": {
+        "cache-control": "no-store",
+        "content-type": "application/json; charset=utf-8"
+      },
+      "response": {
+        "path": "images/shop-e2e-mxn2chv4-13112a.webp",
+        "url": "/images/shop-e2e-mxn2chv4-13112a.webp",
+        "storage": "local"
+      },
+      "ms": 109
+    },
+    {
+      "id": "C1",
+      "title": "新建分类「精选」",
+      "request": {
+        "method": "POST",
+        "path": "/api/admin/shop-categories",
+        "body": {
+          "name": "精选",
+          "sort": 1,
+          "status": "published"
+        }
+      },
+      "status": 201,
+      "headers": {
+        "cache-control": "no-store",
+        "content-type": "application/json; charset=utf-8"
+      },
+      "response": {
+        "id": "shop-category-mxn2chva-e9e4b9",
+        "name": "精选",
+        "sort": 1,
+        "status": "published",
+        "createdAt": "2026-12-14T09:21:31.510Z",
+        "updatedAt": "2026-12-14T09:21:31.510Z"
+      },
+      "ms": 2
+    },
+    {
+      "id": "C2",
+      "title": "新建分类「腕表」",
+      "request": {
+        "method": "POST",
+        "path": "/api/admin/shop-categories",
+        "body": {
+          "name": "腕表",
+          "sort": 2,
+          "status": "published"
+        }
+      },
+      "status": 201,
+      "headers": {
+        "cache-control": "no-store",
+        "content-type": "application/json; charset=utf-8"
+      },
+      "response": {
+        "id": "shop-category-mxn2chvd-aba259",
+        "name": "腕表",
+        "sort": 2,
+        "status": "published",
+        "createdAt": "2026-12-14T09:21:31.513Z",
+        "updatedAt": "2026-12-14T09:21:31.513Z"
+      },
+      "ms": 2
+    },
+    {
+      "id": "C3",
+      "title": "新建分类「项链」",
+      "request": {
+        "method": "POST",
+        "path": "/api/admin/shop-categories",
+        "body": {
+          "name": "项链",
+          "sort": 3,
+          "status": "published"
+        }
+      },
+      "status": 201,
+      "headers": {
+        "cache-control": "no-store",
+        "content-type": "application/json; charset=utf-8"
+      },
+      "response": {
+        "id": "shop-category-mxn2chvg-f678c2",
+        "name": "项链",
+        "sort": 3,
+        "status": "published",
+        "createdAt": "2026-12-14T09:21:31.516Z",
+        "updatedAt": "2026-12-14T09:21:31.516Z"
+      },
+      "ms": 3
+    },
+    {
+      "id": "C4",
+      "title": "新建分类「耳饰」",
+      "request": {
+        "method": "POST",
+        "path": "/api/admin/shop-categories",
+        "body": {
+          "name": "耳饰",
+          "sort": 4,
+          "status": "published"
+        }
+      },
+      "status": 201,
+      "headers": {
+        "cache-control": "no-store",
+        "content-type": "application/json; charset=utf-8"
+      },
+      "response": {
+        "id": "shop-category-mxn2chvi-bcbc9f",
+        "name": "耳饰",
+        "sort": 4,
+        "status": "published",
+        "createdAt": "2026-12-14T09:21:31.518Z",
+        "updatedAt": "2026-12-14T09:21:31.518Z"
+      },
+      "ms": 2
+    },
+    {
+      "id": "C5",
+      "title": "新建分类「礼盒」",
+      "request": {
+        "method": "POST",
+        "path": "/api/admin/shop-categories",
+        "body": {
+          "name": "礼盒",
+          "sort": 5,
+          "status": "published"
+        }
+      },
+      "status": 201,
+      "headers": {
+        "cache-control": "no-store",
+        "content-type": "application/json; charset=utf-8"
+      },
+      "response": {
+        "id": "shop-category-mxn2chvl-6b4761",
+        "name": "礼盒",
+        "sort": 5,
+        "status": "published",
+        "createdAt": "2026-12-14T09:21:31.521Z",
+        "updatedAt": "2026-12-14T09:21:31.521Z"
+      },
+      "ms": 3
+    },
+    {
+      "id": "P1",
+      "title": "新建商品「方糖小绿表」（腕表，¥3180）",
+      "request": {
+        "method": "POST",
+        "path": "/api/admin/shop-products",
+        "body": {
+          "title": "方糖小绿表",
+          "subtitle": "孔雀石表盘 · 金色钢带",
+          "priceCny": 3180,
+          "originalPriceCny": 3880,
+          "images": [
+            "images/shop-e2e-mxn2chv4-13112a.webp",
+            "images/shop-e2e-mxn2chmh-4e8e4b.webp"
+          ],
+          "categoryId": "shop-category-mxn2chvd-aba259",
+          "stock": 12,
+          "status": "published",
+          "sort": 10,
+          "detailSections": [
+            {
+              "image": "images/shop-e2e-mxn2chv4-13112a.webp",
+              "html": "<p>方糖小绿表：孔雀石表盘 · 金色钢带。设计稿对照样本，仅本地临时实例。</p>"
+            },
+            {
+              "image": "",
+              "html": "<p>品牌直营 · 正品保障 · 顺丰包邮（服务承诺由前端固定文案，后端无字段）。</p>"
+            }
+          ]
+        }
+      },
+      "status": 201,
+      "headers": {
+        "cache-control": "no-store",
+        "content-type": "application/json; charset=utf-8"
+      },
+      "response": {
+        "id": "shop-product-mxn2chvo-5cfddc",
+        "title": "方糖小绿表",
+        "subtitle": "孔雀石表盘 · 金色钢带",
+        "priceCny": 3180,
+        "priceFen": 318000,
+        "originalPriceCny": 3880,
+        "images": [
+          "images/shop-e2e-mxn2chv4-13112a.webp",
+          "images/shop-e2e-mxn2chmh-4e8e4b.webp"
+        ],
+        "coverImage": "images/shop-e2e-mxn2chv4-13112a.webp",
+        "categoryId": "shop-category-mxn2chvd-aba259",
+        "stock": 12,
+        "inStock": true,
+        "detailSections": [
+          {
+            "image": "images/shop-e2e-mxn2chv4-13112a.webp",
+            "html": "<p>方糖小绿表：孔雀石表盘 · 金色钢带。设计稿对照样本，仅本地临时实例。</p>"
+          },
+          {
+            "image": "",
+            "html": "<p>品牌直营 · 正品保障 · 顺丰包邮（服务承诺由前端固定文案，后端无字段）。</p>"
+          }
+        ],
+        "status": "published",
+        "sort": 10,
+        "createdAt": "2026-12-14T09:21:31.524Z",
+        "updatedAt": "2026-12-14T09:21:31.524Z"
+      },
+      "ms": 3
+    },
+    {
+      "id": "P2",
+      "title": "新建商品「常青藤项链耳钉套装」（项链，¥1390）",
+      "request": {
+        "method": "POST",
+        "path": "/api/admin/shop-products",
+        "body": {
+          "title": "常青藤项链耳钉套装",
+          "subtitle": "复古绿 · 精致礼盒",
+          "priceCny": 1390,
+          "originalPriceCny": 1690,
+          "images": [
+            "images/shop-e2e-mxn2chmx-f1d2a2.webp"
+          ],
+          "categoryId": "shop-category-mxn2chvg-f678c2",
+          "stock": 8,
+          "status": "published",
+          "sort": 20,
+          "detailSections": [
+            {
+              "image": "images/shop-e2e-mxn2chmx-f1d2a2.webp",
+              "html": "<p>常青藤项链耳钉套装：复古绿 · 精致礼盒。设计稿对照样本，仅本地临时实例。</p>"
+            },
+            {
+              "image": "",
+              "html": "<p>品牌直营 · 正品保障 · 顺丰包邮（服务承诺由前端固定文案，后端无字段）。</p>"
+            }
+          ]
+        }
+      },
+      "status": 201,
+      "headers": {
+        "cache-control": "no-store",
+        "content-type": "application/json; charset=utf-8"
+      },
+      "response": {
+        "id": "shop-product-mxn2chvr-c0ee54",
+        "title": "常青藤项链耳钉套装",
+        "subtitle": "复古绿 · 精致礼盒",
+        "priceCny": 1390,
+        "priceFen": 139000,
+        "originalPriceCny": 1690,
+        "images": [
+          "images/shop-e2e-mxn2chmx-f1d2a2.webp"
+        ],
+        "coverImage": "images/shop-e2e-mxn2chmx-f1d2a2.webp",
+        "categoryId": "shop-category-mxn2chvg-f678c2",
+        "stock": 8,
+        "inStock": true,
+        "detailSections": [
+          {
+            "image": "images/shop-e2e-mxn2chmx-f1d2a2.webp",
+            "html": "<p>常青藤项链耳钉套装：复古绿 · 精致礼盒。设计稿对照样本，仅本地临时实例。</p>"
+          },
+          {
+            "image": "",
+            "html": "<p>品牌直营 · 正品保障 · 顺丰包邮（服务承诺由前端固定文案，后端无字段）。</p>"
+          }
+        ],
+        "status": "published",
+        "sort": 20,
+        "createdAt": "2026-12-14T09:21:31.527Z",
+        "updatedAt": "2026-12-14T09:21:31.527Z"
+      },
+      "ms": 3
+    },
+    {
+      "id": "P3",
+      "title": "新建商品「蝴蝶系列项链耳钉」（耳饰，¥1190）",
+      "request": {
+        "method": "POST",
+        "path": "/api/admin/shop-products",
+        "body": {
+          "title": "蝴蝶系列项链耳钉",
+          "subtitle": "母贝光泽 · 轻奢设计",
+          "priceCny": 1190,
+          "images": [
+            "images/shop-e2e-mxn2chha-e7baed.webp"
+          ],
+          "categoryId": "shop-category-mxn2chvi-bcbc9f",
+          "stock": 5,
+          "status": "published",
+          "sort": 30,
+          "detailSections": [
+            {
+              "image": "images/shop-e2e-mxn2chha-e7baed.webp",
+              "html": "<p>蝴蝶系列项链耳钉：母贝光泽 · 轻奢设计。设计稿对照样本，仅本地临时实例。</p>"
+            },
+            {
+              "image": "",
+              "html": "<p>品牌直营 · 正品保障 · 顺丰包邮（服务承诺由前端固定文案，后端无字段）。</p>"
+            }
+          ]
+        }
+      },
+      "status": 201,
+      "headers": {
+        "cache-control": "no-store",
+        "content-type": "application/json; charset=utf-8"
+      },
+      "response": {
+        "id": "shop-product-mxn2chvu-9c6b6b",
+        "title": "蝴蝶系列项链耳钉",
+        "subtitle": "母贝光泽 · 轻奢设计",
+        "priceCny": 1190,
+        "priceFen": 119000,
+        "originalPriceCny": null,
+        "images": [
+          "images/shop-e2e-mxn2chha-e7baed.webp"
+        ],
+        "coverImage": "images/shop-e2e-mxn2chha-e7baed.webp",
+        "categoryId": "shop-category-mxn2chvi-bcbc9f",
+        "stock": 5,
+        "inStock": true,
+        "detailSections": [
+          {
+            "image": "images/shop-e2e-mxn2chha-e7baed.webp",
+            "html": "<p>蝴蝶系列项链耳钉：母贝光泽 · 轻奢设计。设计稿对照样本，仅本地临时实例。</p>"
+          },
+          {
+            "image": "",
+            "html": "<p>品牌直营 · 正品保障 · 顺丰包邮（服务承诺由前端固定文案，后端无字段）。</p>"
+          }
+        ],
+        "status": "published",
+        "sort": 30,
+        "createdAt": "2026-12-14T09:21:31.530Z",
+        "updatedAt": "2026-12-14T09:21:31.530Z"
+      },
+      "ms": 3
+    },
+    {
+      "id": "P4",
+      "title": "新建商品「日心说星球项链」（项链，¥1090）",
+      "request": {
+        "method": "POST",
+        "path": "/api/admin/shop-products",
+        "body": {
+          "title": "日心说星球项链",
+          "subtitle": "多彩宝石 · 节日礼物",
+          "priceCny": 1090,
+          "images": [
+            "images/shop-e2e-mxn2chp4-77ccd1.webp"
+          ],
+          "categoryId": "shop-category-mxn2chvg-f678c2",
+          "stock": 0,
+          "status": "published",
+          "sort": 40,
+          "detailSections": [
+            {
+              "image": "images/shop-e2e-mxn2chp4-77ccd1.webp",
+              "html": "<p>日心说星球项链：多彩宝石 · 节日礼物。设计稿对照样本，仅本地临时实例。</p>"
+            },
+            {
+              "image": "",
+              "html": "<p>品牌直营 · 正品保障 · 顺丰包邮（服务承诺由前端固定文案，后端无字段）。</p>"
+            }
+          ]
+        }
+      },
+      "status": 201,
+      "headers": {
+        "cache-control": "no-store",
+        "content-type": "application/json; charset=utf-8"
+      },
+      "response": {
+        "id": "shop-product-mxn2chvx-ad94b1",
+        "title": "日心说星球项链",
+        "subtitle": "多彩宝石 · 节日礼物",
+        "priceCny": 1090,
+        "priceFen": 109000,
+        "originalPriceCny": null,
+        "images": [
+          "images/shop-e2e-mxn2chp4-77ccd1.webp"
+        ],
+        "coverImage": "images/shop-e2e-mxn2chp4-77ccd1.webp",
+        "categoryId": "shop-category-mxn2chvg-f678c2",
+        "stock": 0,
+        "inStock": false,
+        "detailSections": [
+          {
+            "image": "images/shop-e2e-mxn2chp4-77ccd1.webp",
+            "html": "<p>日心说星球项链：多彩宝石 · 节日礼物。设计稿对照样本，仅本地临时实例。</p>"
+          },
+          {
+            "image": "",
+            "html": "<p>品牌直营 · 正品保障 · 顺丰包邮（服务承诺由前端固定文案，后端无字段）。</p>"
+          }
+        ],
+        "status": "published",
+        "sort": 40,
+        "createdAt": "2026-12-14T09:21:31.533Z",
+        "updatedAt": "2026-12-14T09:21:31.533Z"
+      },
+      "ms": 2
+    },
+    {
+      "id": "P5",
+      "title": "新建商品「LOLA ROSE 甄选礼遇礼盒」（精选，¥690）",
+      "request": {
+        "method": "POST",
+        "path": "/api/admin/shop-products",
+        "body": {
+          "title": "LOLA ROSE 甄选礼遇礼盒",
+          "subtitle": "标准礼盒包装 · 可附祝福卡片",
+          "priceCny": 690,
+          "images": [
+            "images/shop-e2e-mxn2chnk-74570f.webp"
+          ],
+          "categoryId": "shop-category-mxn2chva-e9e4b9",
+          "stock": 6,
+          "status": "published",
+          "sort": 50,
+          "detailSections": [
+            {
+              "image": "images/shop-e2e-mxn2chnk-74570f.webp",
+              "html": "<p>LOLA ROSE 甄选礼遇礼盒：标准礼盒包装 · 可附祝福卡片。设计稿对照样本，仅本地临时实例。</p>"
+            },
+            {
+              "image": "",
+              "html": "<p>品牌直营 · 正品保障 · 顺丰包邮（服务承诺由前端固定文案，后端无字段）。</p>"
+            }
+          ]
+        }
+      },
+      "status": 201,
+      "headers": {
+        "cache-control": "no-store",
+        "content-type": "application/json; charset=utf-8"
+      },
+      "response": {
+        "id": "shop-product-mxn2chvz-19f6f4",
+        "title": "LOLA ROSE 甄选礼遇礼盒",
+        "subtitle": "标准礼盒包装 · 可附祝福卡片",
+        "priceCny": 690,
+        "priceFen": 69000,
+        "originalPriceCny": null,
+        "images": [
+          "images/shop-e2e-mxn2chnk-74570f.webp"
+        ],
+        "coverImage": "images/shop-e2e-mxn2chnk-74570f.webp",
+        "categoryId": "shop-category-mxn2chva-e9e4b9",
+        "stock": 6,
+        "inStock": true,
+        "detailSections": [
+          {
+            "image": "images/shop-e2e-mxn2chnk-74570f.webp",
+            "html": "<p>LOLA ROSE 甄选礼遇礼盒：标准礼盒包装 · 可附祝福卡片。设计稿对照样本，仅本地临时实例。</p>"
+          },
+          {
+            "image": "",
+            "html": "<p>品牌直营 · 正品保障 · 顺丰包邮（服务承诺由前端固定文案，后端无字段）。</p>"
+          }
+        ],
+        "status": "published",
+        "sort": 50,
+        "createdAt": "2026-12-14T09:21:31.535Z",
+        "updatedAt": "2026-12-14T09:21:31.535Z"
+      },
+      "ms": 2
+    },
+    {
+      "id": "P6",
+      "title": "新建商品「方糖小绿表 · 礼盒装」（礼盒，¥3380）",
+      "request": {
+        "method": "POST",
+        "path": "/api/admin/shop-products",
+        "body": {
+          "title": "方糖小绿表 · 礼盒装",
+          "subtitle": "孔雀石腕表 · 品牌礼盒",
+          "priceCny": 3380,
+          "originalPriceCny": 3980,
+          "images": [
+            "images/shop-e2e-mxn2chs2-27cd4b.webp"
+          ],
+          "categoryId": "shop-category-mxn2chvl-6b4761",
+          "stock": 4,
+          "status": "published",
+          "sort": 60,
+          "detailSections": [
+            {
+              "image": "images/shop-e2e-mxn2chs2-27cd4b.webp",
+              "html": "<p>方糖小绿表 · 礼盒装：孔雀石腕表 · 品牌礼盒。设计稿对照样本，仅本地临时实例。</p>"
+            },
+            {
+              "image": "",
+              "html": "<p>品牌直营 · 正品保障 · 顺丰包邮（服务承诺由前端固定文案，后端无字段）。</p>"
+            }
+          ]
+        }
+      },
+      "status": 201,
+      "headers": {
+        "cache-control": "no-store",
+        "content-type": "application/json; charset=utf-8"
+      },
+      "response": {
+        "id": "shop-product-mxn2chw2-c4293f",
+        "title": "方糖小绿表 · 礼盒装",
+        "subtitle": "孔雀石腕表 · 品牌礼盒",
+        "priceCny": 3380,
+        "priceFen": 338000,
+        "originalPriceCny": 3980,
+        "images": [
+          "images/shop-e2e-mxn2chs2-27cd4b.webp"
+        ],
+        "coverImage": "images/shop-e2e-mxn2chs2-27cd4b.webp",
+        "categoryId": "shop-category-mxn2chvl-6b4761",
+        "stock": 4,
+        "inStock": true,
+        "detailSections": [
+          {
+            "image": "images/shop-e2e-mxn2chs2-27cd4b.webp",
+            "html": "<p>方糖小绿表 · 礼盒装：孔雀石腕表 · 品牌礼盒。设计稿对照样本，仅本地临时实例。</p>"
+          },
+          {
+            "image": "",
+            "html": "<p>品牌直营 · 正品保障 · 顺丰包邮（服务承诺由前端固定文案，后端无字段）。</p>"
+          }
+        ],
+        "status": "published",
+        "sort": 60,
+        "createdAt": "2026-12-14T09:21:31.538Z",
+        "updatedAt": "2026-12-14T09:21:31.538Z"
+      },
+      "ms": 3
+    },
+    {
+      "id": "P7",
+      "title": "新建商品「草稿：尚未上架的测试商品」（精选，¥999）",
+      "request": {
+        "method": "POST",
+        "path": "/api/admin/shop-products",
+        "body": {
+          "title": "草稿：尚未上架的测试商品",
+          "subtitle": "不应出现在小程序端",
+          "priceCny": 999,
+          "images": [
+            "images/shop-e2e-mxn2chs2-27cd4b.webp"
+          ],
+          "categoryId": "shop-category-mxn2chva-e9e4b9",
+          "stock": 3,
+          "status": "unpublished",
+          "sort": 70,
+          "detailSections": [
+            {
+              "image": "images/shop-e2e-mxn2chs2-27cd4b.webp",
+              "html": "<p>草稿：尚未上架的测试商品：不应出现在小程序端。设计稿对照样本，仅本地临时实例。</p>"
+            },
+            {
+              "image": "",
+              "html": "<p>品牌直营 · 正品保障 · 顺丰包邮（服务承诺由前端固定文案，后端无字段）。</p>"
+            }
+          ]
+        }
+      },
+      "status": 201,
+      "headers": {
+        "cache-control": "no-store",
+        "content-type": "application/json; charset=utf-8"
+      },
+      "response": {
+        "id": "shop-product-mxn2chw5-237e16",
+        "title": "草稿：尚未上架的测试商品",
+        "subtitle": "不应出现在小程序端",
+        "priceCny": 999,
+        "priceFen": 99900,
+        "originalPriceCny": null,
+        "images": [
+          "images/shop-e2e-mxn2chs2-27cd4b.webp"
+        ],
+        "coverImage": "images/shop-e2e-mxn2chs2-27cd4b.webp",
+        "categoryId": "shop-category-mxn2chva-e9e4b9",
+        "stock": 3,
+        "inStock": true,
+        "detailSections": [
+          {
+            "image": "images/shop-e2e-mxn2chs2-27cd4b.webp",
+            "html": "<p>草稿：尚未上架的测试商品：不应出现在小程序端。设计稿对照样本，仅本地临时实例。</p>"
+          },
+          {
+            "image": "",
+            "html": "<p>品牌直营 · 正品保障 · 顺丰包邮（服务承诺由前端固定文案，后端无字段）。</p>"
+          }
+        ],
+        "status": "unpublished",
+        "sort": 70,
+        "createdAt": "2026-12-14T09:21:31.541Z",
+        "updatedAt": "2026-12-14T09:21:31.541Z"
+      },
+      "ms": 3
+    },
+    {
+      "id": "L1",
+      "title": "公开列表 page=1&pageSize=4（默认排序）",
+      "request": {
+        "method": "GET",
+        "path": "/api/miniprogram/shop/products?page=1&pageSize=4"
+      },
+      "status": 200,
+      "headers": {
+        "cache-control": "no-store",
+        "content-type": "application/json; charset=utf-8"
+      },
+      "response": {
+        "items": [
+          {
+            "id": "shop-product-mxn2chvo-5cfddc",
+            "title": "方糖小绿表",
+            "subtitle": "孔雀石表盘 · 金色钢带",
+            "priceCny": 3180,
+            "priceFen": 318000,
+            "originalPriceCny": 3880,
+            "originalPriceFen": 388000,
+            "coverImage": "./images/shop-e2e-mxn2chv4-13112a.webp",
+            "images": [
+              "./images/shop-e2e-mxn2chv4-13112a.webp",
+              "./images/shop-e2e-mxn2chmh-4e8e4b.webp"
+            ],
+            "categoryId": "shop-category-mxn2chvd-aba259",
+            "stock": 12,
+            "inStock": true,
+            "detailSections": [
+              {
+                "image": "./images/shop-e2e-mxn2chv4-13112a.webp",
+                "html": "<p>方糖小绿表：孔雀石表盘 · 金色钢带。设计稿对照样本，仅本地临时实例。</p>"
+              },
+              {
+                "image": "",
+                "html": "<p>品牌直营 · 正品保障 · 顺丰包邮（服务承诺由前端固定文案，后端无字段）。</p>"
+              }
+            ],
+            "detailHtml": "<p>方糖小绿表：孔雀石表盘 · 金色钢带。设计稿对照样本，仅本地临时实例。</p><p>品牌直营 · 正品保障 · 顺丰包邮（服务承诺由前端固定文案，后端无字段）。</p>",
+            "sort": 10,
+            "createdAt": "2026-12-14T09:21:31.524Z",
+            "updatedAt": "2026-12-14T09:21:31.524Z"
+          },
+          {
+            "id": "shop-product-mxn2chvr-c0ee54",
+            "title": "常青藤项链耳钉套装",
+            "subtitle": "复古绿 · 精致礼盒",
+            "priceCny": 1390,
+            "priceFen": 139000,
+            "originalPriceCny": 1690,
+            "originalPriceFen": 169000,
+            "coverImage": "./images/shop-e2e-mxn2chmx-f1d2a2.webp",
+            "images": [
+              "./images/shop-e2e-mxn2chmx-f1d2a2.webp"
+            ],
+            "categoryId": "shop-category-mxn2chvg-f678c2",
+            "stock": 8,
+            "inStock": true,
+            "detailSections": [
+              {
+                "image": "./images/shop-e2e-mxn2chmx-f1d2a2.webp",
+                "html": "<p>常青藤项链耳钉套装：复古绿 · 精致礼盒。设计稿对照样本，仅本地临时实例。</p>"
+              },
+              {
+                "image": "",
+                "html": "<p>品牌直营 · 正品保障 · 顺丰包邮（服务承诺由前端固定文案，后端无字段）。</p>"
+              }
+            ],
+            "detailHtml": "<p>常青藤项链耳钉套装：复古绿 · 精致礼盒。设计稿对照样本，仅本地临时实例。</p><p>品牌直营 · 正品保障 · 顺丰包邮（服务承诺由前端固定文案，后端无字段）。</p>",
+            "sort": 20,
+            "createdAt": "2026-12-14T09:21:31.527Z",
+            "updatedAt": "2026-12-14T09:21:31.527Z"
+          },
+          {
+            "id": "shop-product-mxn2chvu-9c6b6b",
+            "title": "蝴蝶系列项链耳钉",
+            "subtitle": "母贝光泽 · 轻奢设计",
+            "priceCny": 1190,
+            "priceFen": 119000,
+            "originalPriceCny": null,
+            "originalPriceFen": null,
+            "coverImage": "./images/shop-e2e-mxn2chha-e7baed.webp",
+            "images": [
+              "./images/shop-e2e-mxn2chha-e7baed.webp"
+            ],
+            "categoryId": "shop-category-mxn2chvi-bcbc9f",
+            "stock": 5,
+            "inStock": true,
+            "detailSections": [
+              {
+                "image": "./images/shop-e2e-mxn2chha-e7baed.webp",
+                "html": "<p>蝴蝶系列项链耳钉：母贝光泽 · 轻奢设计。设计稿对照样本，仅本地临时实例。</p>"
+              },
+              {
+                "image": "",
+                "html": "<p>品牌直营 · 正品保障 · 顺丰包邮（服务承诺由前端固定文案，后端无字段）。</p>"
+              }
+            ],
+            "detailHtml": "<p>蝴蝶系列项链耳钉：母贝光泽 · 轻奢设计。设计稿对照样本，仅本地临时实例。</p><p>品牌直营 · 正品保障 · 顺丰包邮（服务承诺由前端固定文案，后端无字段）。</p>",
+            "sort": 30,
+            "createdAt": "2026-12-14T09:21:31.530Z",
+            "updatedAt": "2026-12-14T09:21:31.530Z"
+          },
+          {
+            "id": "shop-product-mxn2chvx-ad94b1",
+            "title": "日心说星球项链",
+            "subtitle": "多彩宝石 · 节日礼物",
+            "priceCny": 1090,
+            "priceFen": 109000,
+            "originalPriceCny": null,
+            "originalPriceFen": null,
+            "coverImage": "./images/shop-e2e-mxn2chp4-77ccd1.webp",
+            "images": [
+              "./images/shop-e2e-mxn2chp4-77ccd1.webp"
+            ],
+            "categoryId": "shop-category-mxn2chvg-f678c2",
+            "stock": 0,
+            "inStock": false,
+            "detailSections": [
+              {
+                "image": "./images/shop-e2e-mxn2chp4-77ccd1.webp",
+                "html": "<p>日心说星球项链：多彩宝石 · 节日礼物。设计稿对照样本，仅本地临时实例。</p>"
+              },
+              {
+                "image": "",
+                "html": "<p>品牌直营 · 正品保障 · 顺丰包邮（服务承诺由前端固定文案，后端无字段）。</p>"
+              }
+            ],
+            "detailHtml": "<p>日心说星球项链：多彩宝石 · 节日礼物。设计稿对照样本，仅本地临时实例。</p><p>品牌直营 · 正品保障 · 顺丰包邮（服务承诺由前端固定文案，后端无字段）。</p>",
+            "sort": 40,
+            "createdAt": "2026-12-14T09:21:31.533Z",
+            "updatedAt": "2026-12-14T09:21:31.533Z"
+          }
+        ],
+        "total": 6,
+        "page": 1,
+        "pageSize": 4,
+        "sort": "recommend",
+        "categoryId": "",
+        "hasMore": true
+      },
+      "ms": 3
+    },
+    {
+      "id": "L2",
+      "title": "公开列表 page=2&pageSize=4",
+      "request": {
+        "method": "GET",
+        "path": "/api/miniprogram/shop/products?page=2&pageSize=4"
+      },
+      "status": 200,
+      "headers": {
+        "cache-control": "no-store",
+        "content-type": "application/json; charset=utf-8"
+      },
+      "response": {
+        "items": [
+          {
+            "id": "shop-product-mxn2chvz-19f6f4",
+            "title": "LOLA ROSE 甄选礼遇礼盒",
+            "subtitle": "标准礼盒包装 · 可附祝福卡片",
+            "priceCny": 690,
+            "priceFen": 69000,
+            "originalPriceCny": null,
+            "originalPriceFen": null,
+            "coverImage": "./images/shop-e2e-mxn2chnk-74570f.webp",
+            "images": [
+              "./images/shop-e2e-mxn2chnk-74570f.webp"
+            ],
+            "categoryId": "shop-category-mxn2chva-e9e4b9",
+            "stock": 6,
+            "inStock": true,
+            "detailSections": [
+              {
+                "image": "./images/shop-e2e-mxn2chnk-74570f.webp",
+                "html": "<p>LOLA ROSE 甄选礼遇礼盒：标准礼盒包装 · 可附祝福卡片。设计稿对照样本，仅本地临时实例。</p>"
+              },
+              {
+                "image": "",
+                "html": "<p>品牌直营 · 正品保障 · 顺丰包邮（服务承诺由前端固定文案，后端无字段）。</p>"
+              }
+            ],
+            "detailHtml": "<p>LOLA ROSE 甄选礼遇礼盒：标准礼盒包装 · 可附祝福卡片。设计稿对照样本，仅本地临时实例。</p><p>品牌直营 · 正品保障 · 顺丰包邮（服务承诺由前端固定文案，后端无字段）。</p>",
+            "sort": 50,
+            "createdAt": "2026-12-14T09:21:31.535Z",
+            "updatedAt": "2026-12-14T09:21:31.535Z"
+          },
+          {
+            "id": "shop-product-mxn2chw2-c4293f",
+            "title": "方糖小绿表 · 礼盒装",
+            "subtitle": "孔雀石腕表 · 品牌礼盒",
+            "priceCny": 3380,
+            "priceFen": 338000,
+            "originalPriceCny": 3980,
+            "originalPriceFen": 398000,
+            "coverImage": "./images/shop-e2e-mxn2chs2-27cd4b.webp",
+            "images": [
+              "./images/shop-e2e-mxn2chs2-27cd4b.webp"
+            ],
+            "categoryId": "shop-category-mxn2chvl-6b4761",
+            "stock": 4,
+            "inStock": true,
+            "detailSections": [
+              {
+                "image": "./images/shop-e2e-mxn2chs2-27cd4b.webp",
+                "html": "<p>方糖小绿表 · 礼盒装：孔雀石腕表 · 品牌礼盒。设计稿对照样本，仅本地临时实例。</p>"
+              },
+              {
+                "image": "",
+                "html": "<p>品牌直营 · 正品保障 · 顺丰包邮（服务承诺由前端固定文案，后端无字段）。</p>"
+              }
+            ],
+            "detailHtml": "<p>方糖小绿表 · 礼盒装：孔雀石腕表 · 品牌礼盒。设计稿对照样本，仅本地临时实例。</p><p>品牌直营 · 正品保障 · 顺丰包邮（服务承诺由前端固定文案，后端无字段）。</p>",
+            "sort": 60,
+            "createdAt": "2026-12-14T09:21:31.538Z",
+            "updatedAt": "2026-12-14T09:21:31.538Z"
+          }
+        ],
+        "total": 6,
+        "page": 2,
+        "pageSize": 4,
+        "sort": "recommend",
+        "categoryId": "",
+        "hasMore": false
+      },
+      "ms": 2
+    },
+    {
+      "id": "L3-0",
+      "title": "排序 sort=recommend",
+      "request": {
+        "method": "GET",
+        "path": "/api/miniprogram/shop/products?pageSize=10&sort=recommend"
+      },
+      "status": 200,
+      "headers": {
+        "cache-control": "no-store",
+        "content-type": "application/json; charset=utf-8"
+      },
+      "response": {
+        "items": [
+          {
+            "id": "shop-product-mxn2chvo-5cfddc",
+            "title": "方糖小绿表",
+            "subtitle": "孔雀石表盘 · 金色钢带",
+            "priceCny": 3180,
+            "priceFen": 318000,
+            "originalPriceCny": 3880,
+            "originalPriceFen": 388000,
+            "coverImage": "./images/shop-e2e-mxn2chv4-13112a.webp",
+            "images": [
+              "./images/shop-e2e-mxn2chv4-13112a.webp",
+              "./images/shop-e2e-mxn2chmh-4e8e4b.webp"
+            ],
+            "categoryId": "shop-category-mxn2chvd-aba259",
+            "stock": 12,
+            "inStock": true,
+            "detailSections": [
+              {
+                "image": "./images/shop-e2e-mxn2chv4-13112a.webp",
+                "html": "<p>方糖小绿表：孔雀石表盘 · 金色钢带。设计稿对照样本，仅本地临时实例。</p>"
+              },
+              {
+                "image": "",
+                "html": "<p>品牌直营 · 正品保障 · 顺丰包邮（服务承诺由前端固定文案，后端无字段）。</p>"
+              }
+            ],
+            "detailHtml": "<p>方糖小绿表：孔雀石表盘 · 金色钢带。设计稿对照样本，仅本地临时实例。</p><p>品牌直营 · 正品保障 · 顺丰包邮（服务承诺由前端固定文案，后端无字段）。</p>",
+            "sort": 10,
+            "createdAt": "2026-12-14T09:21:31.524Z",
+            "updatedAt": "2026-12-14T09:21:31.524Z"
+          },
+          {
+            "id": "shop-product-mxn2chvr-c0ee54",
+            "title": "常青藤项链耳钉套装",
+            "subtitle": "复古绿 · 精致礼盒",
+            "priceCny": 1390,
+            "priceFen": 139000,
+            "originalPriceCny": 1690,
+            "originalPriceFen": 169000,
+            "coverImage": "./images/shop-e2e-mxn2chmx-f1d2a2.webp",
+            "images": [
+              "./images/shop-e2e-mxn2chmx-f1d2a2.webp"
+            ],
+            "categoryId": "shop-category-mxn2chvg-f678c2",
+            "stock": 8,
+            "inStock": true,
+            "detailSections": [
+              {
+                "image": "./images/shop-e2e-mxn2chmx-f1d2a2.webp",
+                "html": "<p>常青藤项链耳钉套装：复古绿 · 精致礼盒。设计稿对照样本，仅本地临时实例。</p>"
+              },
+              {
+                "image": "",
+                "html": "<p>品牌直营 · 正品保障 · 顺丰包邮（服务承诺由前端固定文案，后端无字段）。</p>"
+              }
+            ],
+            "detailHtml": "<p>常青藤项链耳钉套装：复古绿 · 精致礼盒。设计稿对照样本，仅本地临时实例。</p><p>品牌直营 · 正品保障 · 顺丰包邮（服务承诺由前端固定文案，后端无字段）。</p>",
+            "sort": 20,
+            "createdAt": "2026-12-14T09:21:31.527Z",
+            "updatedAt": "2026-12-14T09:21:31.527Z"
+          },
+          {
+            "id": "shop-product-mxn2chvu-9c6b6b",
+            "title": "蝴蝶系列项链耳钉",
+            "subtitle": "母贝光泽 · 轻奢设计",
+            "priceCny": 1190,
+            "priceFen": 119000,
+            "originalPriceCny": null,
+            "originalPriceFen": null,
+            "coverImage": "./images/shop-e2e-mxn2chha-e7baed.webp",
+            "images": [
+              "./images/shop-e2e-mxn2chha-e7baed.webp"
+            ],
+            "categoryId": "shop-category-mxn2chvi-bcbc9f",
+            "stock": 5,
+            "inStock": true,
+            "detailSections": [
+              {
+                "image": "./images/shop-e2e-mxn2chha-e7baed.webp",
+                "html": "<p>蝴蝶系列项链耳钉：母贝光泽 · 轻奢设计。设计稿对照样本，仅本地临时实例。</p>"
+              },
+              {
+                "image": "",
+                "html": "<p>品牌直营 · 正品保障 · 顺丰包邮（服务承诺由前端固定文案，后端无字段）。</p>"
+              }
+            ],
+            "detailHtml": "<p>蝴蝶系列项链耳钉：母贝光泽 · 轻奢设计。设计稿对照样本，仅本地临时实例。</p><p>品牌直营 · 正品保障 · 顺丰包邮（服务承诺由前端固定文案，后端无字段）。</p>",
+            "sort": 30,
+            "createdAt": "2026-12-14T09:21:31.530Z",
+            "updatedAt": "2026-12-14T09:21:31.530Z"
+          },
+          {
+            "id": "shop-product-mxn2chvx-ad94b1",
+            "title": "日心说星球项链",
+            "subtitle": "多彩宝石 · 节日礼物",
+            "priceCny": 1090,
+            "priceFen": 109000,
+            "originalPriceCny": null,
+            "originalPriceFen": null,
+            "coverImage": "./images/shop-e2e-mxn2chp4-77ccd1.webp",
+            "images": [
+              "./images/shop-e2e-mxn2chp4-77ccd1.webp"
+            ],
+            "categoryId": "shop-category-mxn2chvg-f678c2",
+            "stock": 0,
+            "inStock": false,
+            "detailSections": [
+              {
+                "image": "./images/shop-e2e-mxn2chp4-77ccd1.webp",
+                "html": "<p>日心说星球项链：多彩宝石 · 节日礼物。设计稿对照样本，仅本地临时实例。</p>"
+              },
+              {
+                "image": "",
+                "html": "<p>品牌直营 · 正品保障 · 顺丰包邮（服务承诺由前端固定文案，后端无字段）。</p>"
+              }
+            ],
+            "detailHtml": "<p>日心说星球项链：多彩宝石 · 节日礼物。设计稿对照样本，仅本地临时实例。</p><p>品牌直营 · 正品保障 · 顺丰包邮（服务承诺由前端固定文案，后端无字段）。</p>",
+            "sort": 40,
+            "createdAt": "2026-12-14T09:21:31.533Z",
+            "updatedAt": "2026-12-14T09:21:31.533Z"
+          },
+          {
+            "id": "shop-product-mxn2chvz-19f6f4",
+            "title": "LOLA ROSE 甄选礼遇礼盒",
+            "subtitle": "标准礼盒包装 · 可附祝福卡片",
+            "priceCny": 690,
+            "priceFen": 69000,
+            "originalPriceCny": null,
+            "originalPriceFen": null,
+            "coverImage": "./images/shop-e2e-mxn2chnk-74570f.webp",
+            "images": [
+              "./images/shop-e2e-mxn2chnk-74570f.webp"
+            ],
+            "categoryId": "shop-category-mxn2chva-e9e4b9",
+            "stock": 6,
+            "inStock": true,
+            "detailSections": [
+              {
+                "image": "./images/shop-e2e-mxn2chnk-74570f.webp",
+                "html": "<p>LOLA ROSE 甄选礼遇礼盒：标准礼盒包装 · 可附祝福卡片。设计稿对照样本，仅本地临时实例。</p>"
+              },
+              {
+                "image": "",
+                "html": "<p>品牌直营 · 正品保障 · 顺丰包邮（服务承诺由前端固定文案，后端无字段）。</p>"
+              }
+            ],
+            "detailHtml": "<p>LOLA ROSE 甄选礼遇礼盒：标准礼盒包装 · 可附祝福卡片。设计稿对照样本，仅本地临时实例。</p><p>品牌直营 · 正品保障 · 顺丰包邮（服务承诺由前端固定文案，后端无字段）。</p>",
+            "sort": 50,
+            "createdAt": "2026-12-14T09:21:31.535Z",
+            "updatedAt": "2026-12-14T09:21:31.535Z"
+          },
+          {
+            "id": "shop-product-mxn2chw2-c4293f",
+            "title": "方糖小绿表 · 礼盒装",
+            "subtitle": "孔雀石腕表 · 品牌礼盒",
+            "priceCny": 3380,
+            "priceFen": 338000,
+            "originalPriceCny": 3980,
+            "originalPriceFen": 398000,
+            "coverImage": "./images/shop-e2e-mxn2chs2-27cd4b.webp",
+            "images": [
+              "./images/shop-e2e-mxn2chs2-27cd4b.webp"
+            ],
+            "categoryId": "shop-category-mxn2chvl-6b4761",
+            "stock": 4,
+            "inStock": true,
+            "detailSections": [
+              {
+                "image": "./images/shop-e2e-mxn2chs2-27cd4b.webp",
+                "html": "<p>方糖小绿表 · 礼盒装：孔雀石腕表 · 品牌礼盒。设计稿对照样本，仅本地临时实例。</p>"
+              },
+              {
+                "image": "",
+                "html": "<p>品牌直营 · 正品保障 · 顺丰包邮（服务承诺由前端固定文案，后端无字段）。</p>"
+              }
+            ],
+            "detailHtml": "<p>方糖小绿表 · 礼盒装：孔雀石腕表 · 品牌礼盒。设计稿对照样本，仅本地临时实例。</p><p>品牌直营 · 正品保障 · 顺丰包邮（服务承诺由前端固定文案，后端无字段）。</p>",
+            "sort": 60,
+            "createdAt": "2026-12-14T09:21:31.538Z",
+            "updatedAt": "2026-12-14T09:21:31.538Z"
+          }
+        ],
+        "total": 6,
+        "page": 1,
+        "pageSize": 10,
+        "sort": "recommend",
+        "categoryId": "",
+        "hasMore": false
+      },
+      "ms": 2
+    },
+    {
+      "id": "L3-1",
+      "title": "排序 sort=newest",
+      "request": {
+        "method": "GET",
+        "path": "/api/miniprogram/shop/products?pageSize=10&sort=newest"
+      },
+      "status": 200,
+      "headers": {
+        "cache-control": "no-store",
+        "content-type": "application/json; charset=utf-8"
+      },
+      "response": {
+        "items": [
+          {
+            "id": "shop-product-mxn2chw2-c4293f",
+            "title": "方糖小绿表 · 礼盒装",
+            "subtitle": "孔雀石腕表 · 品牌礼盒",
+            "priceCny": 3380,
+            "priceFen": 338000,
+            "originalPriceCny": 3980,
+            "originalPriceFen": 398000,
+            "coverImage": "./images/shop-e2e-mxn2chs2-27cd4b.webp",
+            "images": [
+              "./images/shop-e2e-mxn2chs2-27cd4b.webp"
+            ],
+            "categoryId": "shop-category-mxn2chvl-6b4761",
+            "stock": 4,
+            "inStock": true,
+            "detailSections": [
+              {
+                "image": "./images/shop-e2e-mxn2chs2-27cd4b.webp",
+                "html": "<p>方糖小绿表 · 礼盒装：孔雀石腕表 · 品牌礼盒。设计稿对照样本，仅本地临时实例。</p>"
+              },
+              {
+                "image": "",
+                "html": "<p>品牌直营 · 正品保障 · 顺丰包邮（服务承诺由前端固定文案，后端无字段）。</p>"
+              }
+            ],
+            "detailHtml": "<p>方糖小绿表 · 礼盒装：孔雀石腕表 · 品牌礼盒。设计稿对照样本，仅本地临时实例。</p><p>品牌直营 · 正品保障 · 顺丰包邮（服务承诺由前端固定文案，后端无字段）。</p>",
+            "sort": 60,
+            "createdAt": "2026-12-14T09:21:31.538Z",
+            "updatedAt": "2026-12-14T09:21:31.538Z"
+          },
+          {
+            "id": "shop-product-mxn2chvz-19f6f4",
+            "title": "LOLA ROSE 甄选礼遇礼盒",
+            "subtitle": "标准礼盒包装 · 可附祝福卡片",
+            "priceCny": 690,
+            "priceFen": 69000,
+            "originalPriceCny": null,
+            "originalPriceFen": null,
+            "coverImage": "./images/shop-e2e-mxn2chnk-74570f.webp",
+            "images": [
+              "./images/shop-e2e-mxn2chnk-74570f.webp"
+            ],
+            "categoryId": "shop-category-mxn2chva-e9e4b9",
+            "stock": 6,
+            "inStock": true,
+            "detailSections": [
+              {
+                "image": "./images/shop-e2e-mxn2chnk-74570f.webp",
+                "html": "<p>LOLA ROSE 甄选礼遇礼盒：标准礼盒包装 · 可附祝福卡片。设计稿对照样本，仅本地临时实例。</p>"
+              },
+              {
+                "image": "",
+                "html": "<p>品牌直营 · 正品保障 · 顺丰包邮（服务承诺由前端固定文案，后端无字段）。</p>"
+              }
+            ],
+            "detailHtml": "<p>LOLA ROSE 甄选礼遇礼盒：标准礼盒包装 · 可附祝福卡片。设计稿对照样本，仅本地临时实例。</p><p>品牌直营 · 正品保障 · 顺丰包邮（服务承诺由前端固定文案，后端无字段）。</p>",
+            "sort": 50,
+            "createdAt": "2026-12-14T09:21:31.535Z",
+            "updatedAt": "2026-12-14T09:21:31.535Z"
+          },
+          {
+            "id": "shop-product-mxn2chvx-ad94b1",
+            "title": "日心说星球项链",
+            "subtitle": "多彩宝石 · 节日礼物",
+            "priceCny": 1090,
+            "priceFen": 109000,
+            "originalPriceCny": null,
+            "originalPriceFen": null,
+            "coverImage": "./images/shop-e2e-mxn2chp4-77ccd1.webp",
+            "images": [
+              "./images/shop-e2e-mxn2chp4-77ccd1.webp"
+            ],
+            "categoryId": "shop-category-mxn2chvg-f678c2",
+            "stock": 0,
+            "inStock": false,
+            "detailSections": [
+              {
+                "image": "./images/shop-e2e-mxn2chp4-77ccd1.webp",
+                "html": "<p>日心说星球项链：多彩宝石 · 节日礼物。设计稿对照样本，仅本地临时实例。</p>"
+              },
+              {
+                "image": "",
+                "html": "<p>品牌直营 · 正品保障 · 顺丰包邮（服务承诺由前端固定文案，后端无字段）。</p>"
+              }
+            ],
+            "detailHtml": "<p>日心说星球项链：多彩宝石 · 节日礼物。设计稿对照样本，仅本地临时实例。</p><p>品牌直营 · 正品保障 · 顺丰包邮（服务承诺由前端固定文案，后端无字段）。</p>",
+            "sort": 40,
+            "createdAt": "2026-12-14T09:21:31.533Z",
+            "updatedAt": "2026-12-14T09:21:31.533Z"
+          },
+          {
+            "id": "shop-product-mxn2chvu-9c6b6b",
+            "title": "蝴蝶系列项链耳钉",
+            "subtitle": "母贝光泽 · 轻奢设计",
+            "priceCny": 1190,
+            "priceFen": 119000,
+            "originalPriceCny": null,
+            "originalPriceFen": null,
+            "coverImage": "./images/shop-e2e-mxn2chha-e7baed.webp",
+            "images": [
+              "./images/shop-e2e-mxn2chha-e7baed.webp"
+            ],
+            "categoryId": "shop-category-mxn2chvi-bcbc9f",
+            "stock": 5,
+            "inStock": true,
+            "detailSections": [
+              {
+                "image": "./images/shop-e2e-mxn2chha-e7baed.webp",
+                "html": "<p>蝴蝶系列项链耳钉：母贝光泽 · 轻奢设计。设计稿对照样本，仅本地临时实例。</p>"
+              },
+              {
+                "image": "",
+                "html": "<p>品牌直营 · 正品保障 · 顺丰包邮（服务承诺由前端固定文案，后端无字段）。</p>"
+              }
+            ],
+            "detailHtml": "<p>蝴蝶系列项链耳钉：母贝光泽 · 轻奢设计。设计稿对照样本，仅本地临时实例。</p><p>品牌直营 · 正品保障 · 顺丰包邮（服务承诺由前端固定文案，后端无字段）。</p>",
+            "sort": 30,
+            "createdAt": "2026-12-14T09:21:31.530Z",
+            "updatedAt": "2026-12-14T09:21:31.530Z"
+          },
+          {
+            "id": "shop-product-mxn2chvr-c0ee54",
+            "title": "常青藤项链耳钉套装",
+            "subtitle": "复古绿 · 精致礼盒",
+            "priceCny": 1390,
+            "priceFen": 139000,
+            "originalPriceCny": 1690,
+            "originalPriceFen": 169000,
+            "coverImage": "./images/shop-e2e-mxn2chmx-f1d2a2.webp",
+            "images": [
+              "./images/shop-e2e-mxn2chmx-f1d2a2.webp"
+            ],
+            "categoryId": "shop-category-mxn2chvg-f678c2",
+            "stock": 8,
+            "inStock": true,
+            "detailSections": [
+              {
+                "image": "./images/shop-e2e-mxn2chmx-f1d2a2.webp",
+                "html": "<p>常青藤项链耳钉套装：复古绿 · 精致礼盒。设计稿对照样本，仅本地临时实例。</p>"
+              },
+              {
+                "image": "",
+                "html": "<p>品牌直营 · 正品保障 · 顺丰包邮（服务承诺由前端固定文案，后端无字段）。</p>"
+              }
+            ],
+            "detailHtml": "<p>常青藤项链耳钉套装：复古绿 · 精致礼盒。设计稿对照样本，仅本地临时实例。</p><p>品牌直营 · 正品保障 · 顺丰包邮（服务承诺由前端固定文案，后端无字段）。</p>",
+            "sort": 20,
+            "createdAt": "2026-12-14T09:21:31.527Z",
+            "updatedAt": "2026-12-14T09:21:31.527Z"
+          },
+          {
+            "id": "shop-product-mxn2chvo-5cfddc",
+            "title": "方糖小绿表",
+            "subtitle": "孔雀石表盘 · 金色钢带",
+            "priceCny": 3180,
+            "priceFen": 318000,
+            "originalPriceCny": 3880,
+            "originalPriceFen": 388000,
+            "coverImage": "./images/shop-e2e-mxn2chv4-13112a.webp",
+            "images": [
+              "./images/shop-e2e-mxn2chv4-13112a.webp",
+              "./images/shop-e2e-mxn2chmh-4e8e4b.webp"
+            ],
+            "categoryId": "shop-category-mxn2chvd-aba259",
+            "stock": 12,
+            "inStock": true,
+            "detailSections": [
+              {
+                "image": "./images/shop-e2e-mxn2chv4-13112a.webp",
+                "html": "<p>方糖小绿表：孔雀石表盘 · 金色钢带。设计稿对照样本，仅本地临时实例。</p>"
+              },
+              {
+                "image": "",
+                "html": "<p>品牌直营 · 正品保障 · 顺丰包邮（服务承诺由前端固定文案，后端无字段）。</p>"
+              }
+            ],
+            "detailHtml": "<p>方糖小绿表：孔雀石表盘 · 金色钢带。设计稿对照样本，仅本地临时实例。</p><p>品牌直营 · 正品保障 · 顺丰包邮（服务承诺由前端固定文案，后端无字段）。</p>",
+            "sort": 10,
+            "createdAt": "2026-12-14T09:21:31.524Z",
+            "updatedAt": "2026-12-14T09:21:31.524Z"
+          }
+        ],
+        "total": 6,
+        "page": 1,
+        "pageSize": 10,
+        "sort": "newest",
+        "categoryId": "",
+        "hasMore": false
+      },
+      "ms": 2
+    },
+    {
+      "id": "L3-2",
+      "title": "排序 sort=price-asc",
+      "request": {
+        "method": "GET",
+        "path": "/api/miniprogram/shop/products?pageSize=10&sort=price-asc"
+      },
+      "status": 200,
+      "headers": {
+        "cache-control": "no-store",
+        "content-type": "application/json; charset=utf-8"
+      },
+      "response": {
+        "items": [
+          {
+            "id": "shop-product-mxn2chvz-19f6f4",
+            "title": "LOLA ROSE 甄选礼遇礼盒",
+            "subtitle": "标准礼盒包装 · 可附祝福卡片",
+            "priceCny": 690,
+            "priceFen": 69000,
+            "originalPriceCny": null,
+            "originalPriceFen": null,
+            "coverImage": "./images/shop-e2e-mxn2chnk-74570f.webp",
+            "images": [
+              "./images/shop-e2e-mxn2chnk-74570f.webp"
+            ],
+            "categoryId": "shop-category-mxn2chva-e9e4b9",
+            "stock": 6,
+            "inStock": true,
+            "detailSections": [
+              {
+                "image": "./images/shop-e2e-mxn2chnk-74570f.webp",
+                "html": "<p>LOLA ROSE 甄选礼遇礼盒：标准礼盒包装 · 可附祝福卡片。设计稿对照样本，仅本地临时实例。</p>"
+              },
+              {
+                "image": "",
+                "html": "<p>品牌直营 · 正品保障 · 顺丰包邮（服务承诺由前端固定文案，后端无字段）。</p>"
+              }
+            ],
+            "detailHtml": "<p>LOLA ROSE 甄选礼遇礼盒：标准礼盒包装 · 可附祝福卡片。设计稿对照样本，仅本地临时实例。</p><p>品牌直营 · 正品保障 · 顺丰包邮（服务承诺由前端固定文案，后端无字段）。</p>",
+            "sort": 50,
+            "createdAt": "2026-12-14T09:21:31.535Z",
+            "updatedAt": "2026-12-14T09:21:31.535Z"
+          },
+          {
+            "id": "shop-product-mxn2chvx-ad94b1",
+            "title": "日心说星球项链",
+            "subtitle": "多彩宝石 · 节日礼物",
+            "priceCny": 1090,
+            "priceFen": 109000,
+            "originalPriceCny": null,
+            "originalPriceFen": null,
+            "coverImage": "./images/shop-e2e-mxn2chp4-77ccd1.webp",
+            "images": [
+              "./images/shop-e2e-mxn2chp4-77ccd1.webp"
+            ],
+            "categoryId": "shop-category-mxn2chvg-f678c2",
+            "stock": 0,
+            "inStock": false,
+            "detailSections": [
+              {
+                "image": "./images/shop-e2e-mxn2chp4-77ccd1.webp",
+                "html": "<p>日心说星球项链：多彩宝石 · 节日礼物。设计稿对照样本，仅本地临时实例。</p>"
+              },
+              {
+                "image": "",
+                "html": "<p>品牌直营 · 正品保障 · 顺丰包邮（服务承诺由前端固定文案，后端无字段）。</p>"
+              }
+            ],
+            "detailHtml": "<p>日心说星球项链：多彩宝石 · 节日礼物。设计稿对照样本，仅本地临时实例。</p><p>品牌直营 · 正品保障 · 顺丰包邮（服务承诺由前端固定文案，后端无字段）。</p>",
+            "sort": 40,
+            "createdAt": "2026-12-14T09:21:31.533Z",
+            "updatedAt": "2026-12-14T09:21:31.533Z"
+          },
+          {
+            "id": "shop-product-mxn2chvu-9c6b6b",
+            "title": "蝴蝶系列项链耳钉",
+            "subtitle": "母贝光泽 · 轻奢设计",
+            "priceCny": 1190,
+            "priceFen": 119000,
+            "originalPriceCny": null,
+            "originalPriceFen": null,
+            "coverImage": "./images/shop-e2e-mxn2chha-e7baed.webp",
+            "images": [
+              "./images/shop-e2e-mxn2chha-e7baed.webp"
+            ],
+            "categoryId": "shop-category-mxn2chvi-bcbc9f",
+            "stock": 5,
+            "inStock": true,
+            "detailSections": [
+              {
+                "image": "./images/shop-e2e-mxn2chha-e7baed.webp",
+                "html": "<p>蝴蝶系列项链耳钉：母贝光泽 · 轻奢设计。设计稿对照样本，仅本地临时实例。</p>"
+              },
+              {
+                "image": "",
+                "html": "<p>品牌直营 · 正品保障 · 顺丰包邮（服务承诺由前端固定文案，后端无字段）。</p>"
+              }
+            ],
+            "detailHtml": "<p>蝴蝶系列项链耳钉：母贝光泽 · 轻奢设计。设计稿对照样本，仅本地临时实例。</p><p>品牌直营 · 正品保障 · 顺丰包邮（服务承诺由前端固定文案，后端无字段）。</p>",
+            "sort": 30,
+            "createdAt": "2026-12-14T09:21:31.530Z",
+            "updatedAt": "2026-12-14T09:21:31.530Z"
+          },
+          {
+            "id": "shop-product-mxn2chvr-c0ee54",
+            "title": "常青藤项链耳钉套装",
+            "subtitle": "复古绿 · 精致礼盒",
+            "priceCny": 1390,
+            "priceFen": 139000,
+            "originalPriceCny": 1690,
+            "originalPriceFen": 169000,
+            "coverImage": "./images/shop-e2e-mxn2chmx-f1d2a2.webp",
+            "images": [
+              "./images/shop-e2e-mxn2chmx-f1d2a2.webp"
+            ],
+            "categoryId": "shop-category-mxn2chvg-f678c2",
+            "stock": 8,
+            "inStock": true,
+            "detailSections": [
+              {
+                "image": "./images/shop-e2e-mxn2chmx-f1d2a2.webp",
+                "html": "<p>常青藤项链耳钉套装：复古绿 · 精致礼盒。设计稿对照样本，仅本地临时实例。</p>"
+              },
+              {
+                "image": "",
+                "html": "<p>品牌直营 · 正品保障 · 顺丰包邮（服务承诺由前端固定文案，后端无字段）。</p>"
+              }
+            ],
+            "detailHtml": "<p>常青藤项链耳钉套装：复古绿 · 精致礼盒。设计稿对照样本，仅本地临时实例。</p><p>品牌直营 · 正品保障 · 顺丰包邮（服务承诺由前端固定文案，后端无字段）。</p>",
+            "sort": 20,
+            "createdAt": "2026-12-14T09:21:31.527Z",
+            "updatedAt": "2026-12-14T09:21:31.527Z"
+          },
+          {
+            "id": "shop-product-mxn2chvo-5cfddc",
+            "title": "方糖小绿表",
+            "subtitle": "孔雀石表盘 · 金色钢带",
+            "priceCny": 3180,
+            "priceFen": 318000,
+            "originalPriceCny": 3880,
+            "originalPriceFen": 388000,
+            "coverImage": "./images/shop-e2e-mxn2chv4-13112a.webp",
+            "images": [
+              "./images/shop-e2e-mxn2chv4-13112a.webp",
+              "./images/shop-e2e-mxn2chmh-4e8e4b.webp"
+            ],
+            "categoryId": "shop-category-mxn2chvd-aba259",
+            "stock": 12,
+            "inStock": true,
+            "detailSections": [
+              {
+                "image": "./images/shop-e2e-mxn2chv4-13112a.webp",
+                "html": "<p>方糖小绿表：孔雀石表盘 · 金色钢带。设计稿对照样本，仅本地临时实例。</p>"
+              },
+              {
+                "image": "",
+                "html": "<p>品牌直营 · 正品保障 · 顺丰包邮（服务承诺由前端固定文案，后端无字段）。</p>"
+              }
+            ],
+            "detailHtml": "<p>方糖小绿表：孔雀石表盘 · 金色钢带。设计稿对照样本，仅本地临时实例。</p><p>品牌直营 · 正品保障 · 顺丰包邮（服务承诺由前端固定文案，后端无字段）。</p>",
+            "sort": 10,
+            "createdAt": "2026-12-14T09:21:31.524Z",
+            "updatedAt": "2026-12-14T09:21:31.524Z"
+          },
+          {
+            "id": "shop-product-mxn2chw2-c4293f",
+            "title": "方糖小绿表 · 礼盒装",
+            "subtitle": "孔雀石腕表 · 品牌礼盒",
+            "priceCny": 3380,
+            "priceFen": 338000,
+            "originalPriceCny": 3980,
+            "originalPriceFen": 398000,
+            "coverImage": "./images/shop-e2e-mxn2chs2-27cd4b.webp",
+            "images": [
+              "./images/shop-e2e-mxn2chs2-27cd4b.webp"
+            ],
+            "categoryId": "shop-category-mxn2chvl-6b4761",
+            "stock": 4,
+            "inStock": true,
+            "detailSections": [
+              {
+                "image": "./images/shop-e2e-mxn2chs2-27cd4b.webp",
+                "html": "<p>方糖小绿表 · 礼盒装：孔雀石腕表 · 品牌礼盒。设计稿对照样本，仅本地临时实例。</p>"
+              },
+              {
+                "image": "",
+                "html": "<p>品牌直营 · 正品保障 · 顺丰包邮（服务承诺由前端固定文案，后端无字段）。</p>"
+              }
+            ],
+            "detailHtml": "<p>方糖小绿表 · 礼盒装：孔雀石腕表 · 品牌礼盒。设计稿对照样本，仅本地临时实例。</p><p>品牌直营 · 正品保障 · 顺丰包邮（服务承诺由前端固定文案，后端无字段）。</p>",
+            "sort": 60,
+            "createdAt": "2026-12-14T09:21:31.538Z",
+            "updatedAt": "2026-12-14T09:21:31.538Z"
+          }
+        ],
+        "total": 6,
+        "page": 1,
+        "pageSize": 10,
+        "sort": "price-asc",
+        "categoryId": "",
+        "hasMore": false
+      },
+      "ms": 1
+    },
+    {
+      "id": "L3-3",
+      "title": "排序 sort=price-desc",
+      "request": {
+        "method": "GET",
+        "path": "/api/miniprogram/shop/products?pageSize=10&sort=price-desc"
+      },
+      "status": 200,
+      "headers": {
+        "cache-control": "no-store",
+        "content-type": "application/json; charset=utf-8"
+      },
+      "response": {
+        "items": [
+          {
+            "id": "shop-product-mxn2chw2-c4293f",
+            "title": "方糖小绿表 · 礼盒装",
+            "subtitle": "孔雀石腕表 · 品牌礼盒",
+            "priceCny": 3380,
+            "priceFen": 338000,
+            "originalPriceCny": 3980,
+            "originalPriceFen": 398000,
+            "coverImage": "./images/shop-e2e-mxn2chs2-27cd4b.webp",
+            "images": [
+              "./images/shop-e2e-mxn2chs2-27cd4b.webp"
+            ],
+            "categoryId": "shop-category-mxn2chvl-6b4761",
+            "stock": 4,
+            "inStock": true,
+            "detailSections": [
+              {
+                "image": "./images/shop-e2e-mxn2chs2-27cd4b.webp",
+                "html": "<p>方糖小绿表 · 礼盒装：孔雀石腕表 · 品牌礼盒。设计稿对照样本，仅本地临时实例。</p>"
+              },
+              {
+                "image": "",
+                "html": "<p>品牌直营 · 正品保障 · 顺丰包邮（服务承诺由前端固定文案，后端无字段）。</p>"
+              }
+            ],
+            "detailHtml": "<p>方糖小绿表 · 礼盒装：孔雀石腕表 · 品牌礼盒。设计稿对照样本，仅本地临时实例。</p><p>品牌直营 · 正品保障 · 顺丰包邮（服务承诺由前端固定文案，后端无字段）。</p>",
+            "sort": 60,
+            "createdAt": "2026-12-14T09:21:31.538Z",
+            "updatedAt": "2026-12-14T09:21:31.538Z"
+          },
+          {
+            "id": "shop-product-mxn2chvo-5cfddc",
+            "title": "方糖小绿表",
+            "subtitle": "孔雀石表盘 · 金色钢带",
+            "priceCny": 3180,
+            "priceFen": 318000,
+            "originalPriceCny": 3880,
+            "originalPriceFen": 388000,
+            "coverImage": "./images/shop-e2e-mxn2chv4-13112a.webp",
+            "images": [
+              "./images/shop-e2e-mxn2chv4-13112a.webp",
+              "./images/shop-e2e-mxn2chmh-4e8e4b.webp"
+            ],
+            "categoryId": "shop-category-mxn2chvd-aba259",
+            "stock": 12,
+            "inStock": true,
+            "detailSections": [
+              {
+                "image": "./images/shop-e2e-mxn2chv4-13112a.webp",
+                "html": "<p>方糖小绿表：孔雀石表盘 · 金色钢带。设计稿对照样本，仅本地临时实例。</p>"
+              },
+              {
+                "image": "",
+                "html": "<p>品牌直营 · 正品保障 · 顺丰包邮（服务承诺由前端固定文案，后端无字段）。</p>"
+              }
+            ],
+            "detailHtml": "<p>方糖小绿表：孔雀石表盘 · 金色钢带。设计稿对照样本，仅本地临时实例。</p><p>品牌直营 · 正品保障 · 顺丰包邮（服务承诺由前端固定文案，后端无字段）。</p>",
+            "sort": 10,
+            "createdAt": "2026-12-14T09:21:31.524Z",
+            "updatedAt": "2026-12-14T09:21:31.524Z"
+          },
+          {
+            "id": "shop-product-mxn2chvr-c0ee54",
+            "title": "常青藤项链耳钉套装",
+            "subtitle": "复古绿 · 精致礼盒",
+            "priceCny": 1390,
+            "priceFen": 139000,
+            "originalPriceCny": 1690,
+            "originalPriceFen": 169000,
+            "coverImage": "./images/shop-e2e-mxn2chmx-f1d2a2.webp",
+            "images": [
+              "./images/shop-e2e-mxn2chmx-f1d2a2.webp"
+            ],
+            "categoryId": "shop-category-mxn2chvg-f678c2",
+            "stock": 8,
+            "inStock": true,
+            "detailSections": [
+              {
+                "image": "./images/shop-e2e-mxn2chmx-f1d2a2.webp",
+                "html": "<p>常青藤项链耳钉套装：复古绿 · 精致礼盒。设计稿对照样本，仅本地临时实例。</p>"
+              },
+              {
+                "image": "",
+                "html": "<p>品牌直营 · 正品保障 · 顺丰包邮（服务承诺由前端固定文案，后端无字段）。</p>"
+              }
+            ],
+            "detailHtml": "<p>常青藤项链耳钉套装：复古绿 · 精致礼盒。设计稿对照样本，仅本地临时实例。</p><p>品牌直营 · 正品保障 · 顺丰包邮（服务承诺由前端固定文案，后端无字段）。</p>",
+            "sort": 20,
+            "createdAt": "2026-12-14T09:21:31.527Z",
+            "updatedAt": "2026-12-14T09:21:31.527Z"
+          },
+          {
+            "id": "shop-product-mxn2chvu-9c6b6b",
+            "title": "蝴蝶系列项链耳钉",
+            "subtitle": "母贝光泽 · 轻奢设计",
+            "priceCny": 1190,
+            "priceFen": 119000,
+            "originalPriceCny": null,
+            "originalPriceFen": null,
+            "coverImage": "./images/shop-e2e-mxn2chha-e7baed.webp",
+            "images": [
+              "./images/shop-e2e-mxn2chha-e7baed.webp"
+            ],
+            "categoryId": "shop-category-mxn2chvi-bcbc9f",
+            "stock": 5,
+            "inStock": true,
+            "detailSections": [
+              {
+                "image": "./images/shop-e2e-mxn2chha-e7baed.webp",
+                "html": "<p>蝴蝶系列项链耳钉：母贝光泽 · 轻奢设计。设计稿对照样本，仅本地临时实例。</p>"
+              },
+              {
+                "image": "",
+                "html": "<p>品牌直营 · 正品保障 · 顺丰包邮（服务承诺由前端固定文案，后端无字段）。</p>"
+              }
+            ],
+            "detailHtml": "<p>蝴蝶系列项链耳钉：母贝光泽 · 轻奢设计。设计稿对照样本，仅本地临时实例。</p><p>品牌直营 · 正品保障 · 顺丰包邮（服务承诺由前端固定文案，后端无字段）。</p>",
+            "sort": 30,
+            "createdAt": "2026-12-14T09:21:31.530Z",
+            "updatedAt": "2026-12-14T09:21:31.530Z"
+          },
+          {
+            "id": "shop-product-mxn2chvx-ad94b1",
+            "title": "日心说星球项链",
+            "subtitle": "多彩宝石 · 节日礼物",
+            "priceCny": 1090,
+            "priceFen": 109000,
+            "originalPriceCny": null,
+            "originalPriceFen": null,
+            "coverImage": "./images/shop-e2e-mxn2chp4-77ccd1.webp",
+            "images": [
+              "./images/shop-e2e-mxn2chp4-77ccd1.webp"
+            ],
+            "categoryId": "shop-category-mxn2chvg-f678c2",
+            "stock": 0,
+            "inStock": false,
+            "detailSections": [
+              {
+                "image": "./images/shop-e2e-mxn2chp4-77ccd1.webp",
+                "html": "<p>日心说星球项链：多彩宝石 · 节日礼物。设计稿对照样本，仅本地临时实例。</p>"
+              },
+              {
+                "image": "",
+                "html": "<p>品牌直营 · 正品保障 · 顺丰包邮（服务承诺由前端固定文案，后端无字段）。</p>"
+              }
+            ],
+            "detailHtml": "<p>日心说星球项链：多彩宝石 · 节日礼物。设计稿对照样本，仅本地临时实例。</p><p>品牌直营 · 正品保障 · 顺丰包邮（服务承诺由前端固定文案，后端无字段）。</p>",
+            "sort": 40,
+            "createdAt": "2026-12-14T09:21:31.533Z",
+            "updatedAt": "2026-12-14T09:21:31.533Z"
+          },
+          {
+            "id": "shop-product-mxn2chvz-19f6f4",
+            "title": "LOLA ROSE 甄选礼遇礼盒",
+            "subtitle": "标准礼盒包装 · 可附祝福卡片",
+            "priceCny": 690,
+            "priceFen": 69000,
+            "originalPriceCny": null,
+            "originalPriceFen": null,
+            "coverImage": "./images/shop-e2e-mxn2chnk-74570f.webp",
+            "images": [
+              "./images/shop-e2e-mxn2chnk-74570f.webp"
+            ],
+            "categoryId": "shop-category-mxn2chva-e9e4b9",
+            "stock": 6,
+            "inStock": true,
+            "detailSections": [
+              {
+                "image": "./images/shop-e2e-mxn2chnk-74570f.webp",
+                "html": "<p>LOLA ROSE 甄选礼遇礼盒：标准礼盒包装 · 可附祝福卡片。设计稿对照样本，仅本地临时实例。</p>"
+              },
+              {
+                "image": "",
+                "html": "<p>品牌直营 · 正品保障 · 顺丰包邮（服务承诺由前端固定文案，后端无字段）。</p>"
+              }
+            ],
+            "detailHtml": "<p>LOLA ROSE 甄选礼遇礼盒：标准礼盒包装 · 可附祝福卡片。设计稿对照样本，仅本地临时实例。</p><p>品牌直营 · 正品保障 · 顺丰包邮（服务承诺由前端固定文案，后端无字段）。</p>",
+            "sort": 50,
+            "createdAt": "2026-12-14T09:21:31.535Z",
+            "updatedAt": "2026-12-14T09:21:31.535Z"
+          }
+        ],
+        "total": 6,
+        "page": 1,
+        "pageSize": 10,
+        "sort": "price-desc",
+        "categoryId": "",
+        "hasMore": false
+      },
+      "ms": 2
+    },
+    {
+      "id": "L4",
+      "title": "非法参数收敛 page=0&pageSize=999&sort=xxx",
+      "request": {
+        "method": "GET",
+        "path": "/api/miniprogram/shop/products?page=0&pageSize=999&sort=xxx"
+      },
+      "status": 200,
+      "headers": {
+        "cache-control": "no-store",
+        "content-type": "application/json; charset=utf-8"
+      },
+      "response": {
+        "items": [
+          {
+            "id": "shop-product-mxn2chvo-5cfddc",
+            "title": "方糖小绿表",
+            "subtitle": "孔雀石表盘 · 金色钢带",
+            "priceCny": 3180,
+            "priceFen": 318000,
+            "originalPriceCny": 3880,
+            "originalPriceFen": 388000,
+            "coverImage": "./images/shop-e2e-mxn2chv4-13112a.webp",
+            "images": [
+              "./images/shop-e2e-mxn2chv4-13112a.webp",
+              "./images/shop-e2e-mxn2chmh-4e8e4b.webp"
+            ],
+            "categoryId": "shop-category-mxn2chvd-aba259",
+            "stock": 12,
+            "inStock": true,
+            "detailSections": [
+              {
+                "image": "./images/shop-e2e-mxn2chv4-13112a.webp",
+                "html": "<p>方糖小绿表：孔雀石表盘 · 金色钢带。设计稿对照样本，仅本地临时实例。</p>"
+              },
+              {
+                "image": "",
+                "html": "<p>品牌直营 · 正品保障 · 顺丰包邮（服务承诺由前端固定文案，后端无字段）。</p>"
+              }
+            ],
+            "detailHtml": "<p>方糖小绿表：孔雀石表盘 · 金色钢带。设计稿对照样本，仅本地临时实例。</p><p>品牌直营 · 正品保障 · 顺丰包邮（服务承诺由前端固定文案，后端无字段）。</p>",
+            "sort": 10,
+            "createdAt": "2026-12-14T09:21:31.524Z",
+            "updatedAt": "2026-12-14T09:21:31.524Z"
+          },
+          {
+            "id": "shop-product-mxn2chvr-c0ee54",
+            "title": "常青藤项链耳钉套装",
+            "subtitle": "复古绿 · 精致礼盒",
+            "priceCny": 1390,
+            "priceFen": 139000,
+            "originalPriceCny": 1690,
+            "originalPriceFen": 169000,
+            "coverImage": "./images/shop-e2e-mxn2chmx-f1d2a2.webp",
+            "images": [
+              "./images/shop-e2e-mxn2chmx-f1d2a2.webp"
+            ],
+            "categoryId": "shop-category-mxn2chvg-f678c2",
+            "stock": 8,
+            "inStock": true,
+            "detailSections": [
+              {
+                "image": "./images/shop-e2e-mxn2chmx-f1d2a2.webp",
+                "html": "<p>常青藤项链耳钉套装：复古绿 · 精致礼盒。设计稿对照样本，仅本地临时实例。</p>"
+              },
+              {
+                "image": "",
+                "html": "<p>品牌直营 · 正品保障 · 顺丰包邮（服务承诺由前端固定文案，后端无字段）。</p>"
+              }
+            ],
+            "detailHtml": "<p>常青藤项链耳钉套装：复古绿 · 精致礼盒。设计稿对照样本，仅本地临时实例。</p><p>品牌直营 · 正品保障 · 顺丰包邮（服务承诺由前端固定文案，后端无字段）。</p>",
+            "sort": 20,
+            "createdAt": "2026-12-14T09:21:31.527Z",
+            "updatedAt": "2026-12-14T09:21:31.527Z"
+          },
+          {
+            "id": "shop-product-mxn2chvu-9c6b6b",
+            "title": "蝴蝶系列项链耳钉",
+            "subtitle": "母贝光泽 · 轻奢设计",
+            "priceCny": 1190,
+            "priceFen": 119000,
+            "originalPriceCny": null,
+            "originalPriceFen": null,
+            "coverImage": "./images/shop-e2e-mxn2chha-e7baed.webp",
+            "images": [
+              "./images/shop-e2e-mxn2chha-e7baed.webp"
+            ],
+            "categoryId": "shop-category-mxn2chvi-bcbc9f",
+            "stock": 5,
+            "inStock": true,
+            "detailSections": [
+              {
+                "image": "./images/shop-e2e-mxn2chha-e7baed.webp",
+                "html": "<p>蝴蝶系列项链耳钉：母贝光泽 · 轻奢设计。设计稿对照样本，仅本地临时实例。</p>"
+              },
+              {
+                "image": "",
+                "html": "<p>品牌直营 · 正品保障 · 顺丰包邮（服务承诺由前端固定文案，后端无字段）。</p>"
+              }
+            ],
+            "detailHtml": "<p>蝴蝶系列项链耳钉：母贝光泽 · 轻奢设计。设计稿对照样本，仅本地临时实例。</p><p>品牌直营 · 正品保障 · 顺丰包邮（服务承诺由前端固定文案，后端无字段）。</p>",
+            "sort": 30,
+            "createdAt": "2026-12-14T09:21:31.530Z",
+            "updatedAt": "2026-12-14T09:21:31.530Z"
+          },
+          {
+            "id": "shop-product-mxn2chvx-ad94b1",
+            "title": "日心说星球项链",
+            "subtitle": "多彩宝石 · 节日礼物",
+            "priceCny": 1090,
+            "priceFen": 109000,
+            "originalPriceCny": null,
+            "originalPriceFen": null,
+            "coverImage": "./images/shop-e2e-mxn2chp4-77ccd1.webp",
+            "images": [
+              "./images/shop-e2e-mxn2chp4-77ccd1.webp"
+            ],
+            "categoryId": "shop-category-mxn2chvg-f678c2",
+            "stock": 0,
+            "inStock": false,
+            "detailSections": [
+              {
+                "image": "./images/shop-e2e-mxn2chp4-77ccd1.webp",
+                "html": "<p>日心说星球项链：多彩宝石 · 节日礼物。设计稿对照样本，仅本地临时实例。</p>"
+              },
+              {
+                "image": "",
+                "html": "<p>品牌直营 · 正品保障 · 顺丰包邮（服务承诺由前端固定文案，后端无字段）。</p>"
+              }
+            ],
+            "detailHtml": "<p>日心说星球项链：多彩宝石 · 节日礼物。设计稿对照样本，仅本地临时实例。</p><p>品牌直营 · 正品保障 · 顺丰包邮（服务承诺由前端固定文案，后端无字段）。</p>",
+            "sort": 40,
+            "createdAt": "2026-12-14T09:21:31.533Z",
+            "updatedAt": "2026-12-14T09:21:31.533Z"
+          },
+          {
+            "id": "shop-product-mxn2chvz-19f6f4",
+            "title": "LOLA ROSE 甄选礼遇礼盒",
+            "subtitle": "标准礼盒包装 · 可附祝福卡片",
+            "priceCny": 690,
+            "priceFen": 69000,
+            "originalPriceCny": null,
+            "originalPriceFen": null,
+            "coverImage": "./images/shop-e2e-mxn2chnk-74570f.webp",
+            "images": [
+              "./images/shop-e2e-mxn2chnk-74570f.webp"
+            ],
+            "categoryId": "shop-category-mxn2chva-e9e4b9",
+            "stock": 6,
+            "inStock": true,
+            "detailSections": [
+              {
+                "image": "./images/shop-e2e-mxn2chnk-74570f.webp",
+                "html": "<p>LOLA ROSE 甄选礼遇礼盒：标准礼盒包装 · 可附祝福卡片。设计稿对照样本，仅本地临时实例。</p>"
+              },
+              {
+                "image": "",
+                "html": "<p>品牌直营 · 正品保障 · 顺丰包邮（服务承诺由前端固定文案，后端无字段）。</p>"
+              }
+            ],
+            "detailHtml": "<p>LOLA ROSE 甄选礼遇礼盒：标准礼盒包装 · 可附祝福卡片。设计稿对照样本，仅本地临时实例。</p><p>品牌直营 · 正品保障 · 顺丰包邮（服务承诺由前端固定文案，后端无字段）。</p>",
+            "sort": 50,
+            "createdAt": "2026-12-14T09:21:31.535Z",
+            "updatedAt": "2026-12-14T09:21:31.535Z"
+          },
+          {
+            "id": "shop-product-mxn2chw2-c4293f",
+            "title": "方糖小绿表 · 礼盒装",
+            "subtitle": "孔雀石腕表 · 品牌礼盒",
+            "priceCny": 3380,
+            "priceFen": 338000,
+            "originalPriceCny": 3980,
+            "originalPriceFen": 398000,
+            "coverImage": "./images/shop-e2e-mxn2chs2-27cd4b.webp",
+            "images": [
+              "./images/shop-e2e-mxn2chs2-27cd4b.webp"
+            ],
+            "categoryId": "shop-category-mxn2chvl-6b4761",
+            "stock": 4,
+            "inStock": true,
+            "detailSections": [
+              {
+                "image": "./images/shop-e2e-mxn2chs2-27cd4b.webp",
+                "html": "<p>方糖小绿表 · 礼盒装：孔雀石腕表 · 品牌礼盒。设计稿对照样本，仅本地临时实例。</p>"
+              },
+              {
+                "image": "",
+                "html": "<p>品牌直营 · 正品保障 · 顺丰包邮（服务承诺由前端固定文案，后端无字段）。</p>"
+              }
+            ],
+            "detailHtml": "<p>方糖小绿表 · 礼盒装：孔雀石腕表 · 品牌礼盒。设计稿对照样本，仅本地临时实例。</p><p>品牌直营 · 正品保障 · 顺丰包邮（服务承诺由前端固定文案，后端无字段）。</p>",
+            "sort": 60,
+            "createdAt": "2026-12-14T09:21:31.538Z",
+            "updatedAt": "2026-12-14T09:21:31.538Z"
+          }
+        ],
+        "total": 6,
+        "page": 1,
+        "pageSize": 50,
+        "sort": "recommend",
+        "categoryId": "",
+        "hasMore": false
+      },
+      "ms": 2
+    },
+    {
+      "id": "L5",
+      "title": "pageSize=abc 回落 10",
+      "request": {
+        "method": "GET",
+        "path": "/api/miniprogram/shop/products?pageSize=abc"
+      },
+      "status": 200,
+      "headers": {
+        "cache-control": "no-store",
+        "content-type": "application/json; charset=utf-8"
+      },
+      "response": {
+        "items": [
+          {
+            "id": "shop-product-mxn2chvo-5cfddc",
+            "title": "方糖小绿表",
+            "subtitle": "孔雀石表盘 · 金色钢带",
+            "priceCny": 3180,
+            "priceFen": 318000,
+            "originalPriceCny": 3880,
+            "originalPriceFen": 388000,
+            "coverImage": "./images/shop-e2e-mxn2chv4-13112a.webp",
+            "images": [
+              "./images/shop-e2e-mxn2chv4-13112a.webp",
+              "./images/shop-e2e-mxn2chmh-4e8e4b.webp"
+            ],
+            "categoryId": "shop-category-mxn2chvd-aba259",
+            "stock": 12,
+            "inStock": true,
+            "detailSections": [
+              {
+                "image": "./images/shop-e2e-mxn2chv4-13112a.webp",
+                "html": "<p>方糖小绿表：孔雀石表盘 · 金色钢带。设计稿对照样本，仅本地临时实例。</p>"
+              },
+              {
+                "image": "",
+                "html": "<p>品牌直营 · 正品保障 · 顺丰包邮（服务承诺由前端固定文案，后端无字段）。</p>"
+              }
+            ],
+            "detailHtml": "<p>方糖小绿表：孔雀石表盘 · 金色钢带。设计稿对照样本，仅本地临时实例。</p><p>品牌直营 · 正品保障 · 顺丰包邮（服务承诺由前端固定文案，后端无字段）。</p>",
+            "sort": 10,
+            "createdAt": "2026-12-14T09:21:31.524Z",
+            "updatedAt": "2026-12-14T09:21:31.524Z"
+          },
+          {
+            "id": "shop-product-mxn2chvr-c0ee54",
+            "title": "常青藤项链耳钉套装",
+            "subtitle": "复古绿 · 精致礼盒",
+            "priceCny": 1390,
+            "priceFen": 139000,
+            "originalPriceCny": 1690,
+            "originalPriceFen": 169000,
+            "coverImage": "./images/shop-e2e-mxn2chmx-f1d2a2.webp",
+            "images": [
+              "./images/shop-e2e-mxn2chmx-f1d2a2.webp"
+            ],
+            "categoryId": "shop-category-mxn2chvg-f678c2",
+            "stock": 8,
+            "inStock": true,
+            "detailSections": [
+              {
+                "image": "./images/shop-e2e-mxn2chmx-f1d2a2.webp",
+                "html": "<p>常青藤项链耳钉套装：复古绿 · 精致礼盒。设计稿对照样本，仅本地临时实例。</p>"
+              },
+              {
+                "image": "",
+                "html": "<p>品牌直营 · 正品保障 · 顺丰包邮（服务承诺由前端固定文案，后端无字段）。</p>"
+              }
+            ],
+            "detailHtml": "<p>常青藤项链耳钉套装：复古绿 · 精致礼盒。设计稿对照样本，仅本地临时实例。</p><p>品牌直营 · 正品保障 · 顺丰包邮（服务承诺由前端固定文案，后端无字段）。</p>",
+            "sort": 20,
+            "createdAt": "2026-12-14T09:21:31.527Z",
+            "updatedAt": "2026-12-14T09:21:31.527Z"
+          },
+          {
+            "id": "shop-product-mxn2chvu-9c6b6b",
+            "title": "蝴蝶系列项链耳钉",
+            "subtitle": "母贝光泽 · 轻奢设计",
+            "priceCny": 1190,
+            "priceFen": 119000,
+            "originalPriceCny": null,
+            "originalPriceFen": null,
+            "coverImage": "./images/shop-e2e-mxn2chha-e7baed.webp",
+            "images": [
+              "./images/shop-e2e-mxn2chha-e7baed.webp"
+            ],
+            "categoryId": "shop-category-mxn2chvi-bcbc9f",
+            "stock": 5,
+            "inStock": true,
+            "detailSections": [
+              {
+                "image": "./images/shop-e2e-mxn2chha-e7baed.webp",
+                "html": "<p>蝴蝶系列项链耳钉：母贝光泽 · 轻奢设计。设计稿对照样本，仅本地临时实例。</p>"
+              },
+              {
+                "image": "",
+                "html": "<p>品牌直营 · 正品保障 · 顺丰包邮（服务承诺由前端固定文案，后端无字段）。</p>"
+              }
+            ],
+            "detailHtml": "<p>蝴蝶系列项链耳钉：母贝光泽 · 轻奢设计。设计稿对照样本，仅本地临时实例。</p><p>品牌直营 · 正品保障 · 顺丰包邮（服务承诺由前端固定文案，后端无字段）。</p>",
+            "sort": 30,
+            "createdAt": "2026-12-14T09:21:31.530Z",
+            "updatedAt": "2026-12-14T09:21:31.530Z"
+          },
+          {
+            "id": "shop-product-mxn2chvx-ad94b1",
+            "title": "日心说星球项链",
+            "subtitle": "多彩宝石 · 节日礼物",
+            "priceCny": 1090,
+            "priceFen": 109000,
+            "originalPriceCny": null,
+            "originalPriceFen": null,
+            "coverImage": "./images/shop-e2e-mxn2chp4-77ccd1.webp",
+            "images": [
+              "./images/shop-e2e-mxn2chp4-77ccd1.webp"
+            ],
+            "categoryId": "shop-category-mxn2chvg-f678c2",
+            "stock": 0,
+            "inStock": false,
+            "detailSections": [
+              {
+                "image": "./images/shop-e2e-mxn2chp4-77ccd1.webp",
+                "html": "<p>日心说星球项链：多彩宝石 · 节日礼物。设计稿对照样本，仅本地临时实例。</p>"
+              },
+              {
+                "image": "",
+                "html": "<p>品牌直营 · 正品保障 · 顺丰包邮（服务承诺由前端固定文案，后端无字段）。</p>"
+              }
+            ],
+            "detailHtml": "<p>日心说星球项链：多彩宝石 · 节日礼物。设计稿对照样本，仅本地临时实例。</p><p>品牌直营 · 正品保障 · 顺丰包邮（服务承诺由前端固定文案，后端无字段）。</p>",
+            "sort": 40,
+            "createdAt": "2026-12-14T09:21:31.533Z",
+            "updatedAt": "2026-12-14T09:21:31.533Z"
+          },
+          {
+            "id": "shop-product-mxn2chvz-19f6f4",
+            "title": "LOLA ROSE 甄选礼遇礼盒",
+            "subtitle": "标准礼盒包装 · 可附祝福卡片",
+            "priceCny": 690,
+            "priceFen": 69000,
+            "originalPriceCny": null,
+            "originalPriceFen": null,
+            "coverImage": "./images/shop-e2e-mxn2chnk-74570f.webp",
+            "images": [
+              "./images/shop-e2e-mxn2chnk-74570f.webp"
+            ],
+            "categoryId": "shop-category-mxn2chva-e9e4b9",
+            "stock": 6,
+            "inStock": true,
+            "detailSections": [
+              {
+                "image": "./images/shop-e2e-mxn2chnk-74570f.webp",
+                "html": "<p>LOLA ROSE 甄选礼遇礼盒：标准礼盒包装 · 可附祝福卡片。设计稿对照样本，仅本地临时实例。</p>"
+              },
+              {
+                "image": "",
+                "html": "<p>品牌直营 · 正品保障 · 顺丰包邮（服务承诺由前端固定文案，后端无字段）。</p>"
+              }
+            ],
+            "detailHtml": "<p>LOLA ROSE 甄选礼遇礼盒：标准礼盒包装 · 可附祝福卡片。设计稿对照样本，仅本地临时实例。</p><p>品牌直营 · 正品保障 · 顺丰包邮（服务承诺由前端固定文案，后端无字段）。</p>",
+            "sort": 50,
+            "createdAt": "2026-12-14T09:21:31.535Z",
+            "updatedAt": "2026-12-14T09:21:31.535Z"
+          },
+          {
+            "id": "shop-product-mxn2chw2-c4293f",
+            "title": "方糖小绿表 · 礼盒装",
+            "subtitle": "孔雀石腕表 · 品牌礼盒",
+            "priceCny": 3380,
+            "priceFen": 338000,
+            "originalPriceCny": 3980,
+            "originalPriceFen": 398000,
+            "coverImage": "./images/shop-e2e-mxn2chs2-27cd4b.webp",
+            "images": [
+              "./images/shop-e2e-mxn2chs2-27cd4b.webp"
+            ],
+            "categoryId": "shop-category-mxn2chvl-6b4761",
+            "stock": 4,
+            "inStock": true,
+            "detailSections": [
+              {
+                "image": "./images/shop-e2e-mxn2chs2-27cd4b.webp",
+                "html": "<p>方糖小绿表 · 礼盒装：孔雀石腕表 · 品牌礼盒。设计稿对照样本，仅本地临时实例。</p>"
+              },
+              {
+                "image": "",
+                "html": "<p>品牌直营 · 正品保障 · 顺丰包邮（服务承诺由前端固定文案，后端无字段）。</p>"
+              }
+            ],
+            "detailHtml": "<p>方糖小绿表 · 礼盒装：孔雀石腕表 · 品牌礼盒。设计稿对照样本，仅本地临时实例。</p><p>品牌直营 · 正品保障 · 顺丰包邮（服务承诺由前端固定文案，后端无字段）。</p>",
+            "sort": 60,
+            "createdAt": "2026-12-14T09:21:31.538Z",
+            "updatedAt": "2026-12-14T09:21:31.538Z"
+          }
+        ],
+        "total": 6,
+        "page": 1,
+        "pageSize": 10,
+        "sort": "recommend",
+        "categoryId": "",
+        "hasMore": false
+      },
+      "ms": 2
+    },
+    {
+      "id": "F1",
+      "title": "分类筛选「精选」",
+      "request": {
+        "method": "GET",
+        "path": "/api/miniprogram/shop/products?pageSize=50&categoryId=shop-category-mxn2chva-e9e4b9"
+      },
+      "status": 200,
+      "headers": {
+        "cache-control": "no-store",
+        "content-type": "application/json; charset=utf-8"
+      },
+      "response": {
+        "items": [
+          {
+            "id": "shop-product-mxn2chvz-19f6f4",
+            "title": "LOLA ROSE 甄选礼遇礼盒",
+            "subtitle": "标准礼盒包装 · 可附祝福卡片",
+            "priceCny": 690,
+            "priceFen": 69000,
+            "originalPriceCny": null,
+            "originalPriceFen": null,
+            "coverImage": "./images/shop-e2e-mxn2chnk-74570f.webp",
+            "images": [
+              "./images/shop-e2e-mxn2chnk-74570f.webp"
+            ],
+            "categoryId": "shop-category-mxn2chva-e9e4b9",
+            "stock": 6,
+            "inStock": true,
+            "detailSections": [
+              {
+                "image": "./images/shop-e2e-mxn2chnk-74570f.webp",
+                "html": "<p>LOLA ROSE 甄选礼遇礼盒：标准礼盒包装 · 可附祝福卡片。设计稿对照样本，仅本地临时实例。</p>"
+              },
+              {
+                "image": "",
+                "html": "<p>品牌直营 · 正品保障 · 顺丰包邮（服务承诺由前端固定文案，后端无字段）。</p>"
+              }
+            ],
+            "detailHtml": "<p>LOLA ROSE 甄选礼遇礼盒：标准礼盒包装 · 可附祝福卡片。设计稿对照样本，仅本地临时实例。</p><p>品牌直营 · 正品保障 · 顺丰包邮（服务承诺由前端固定文案，后端无字段）。</p>",
+            "sort": 50,
+            "createdAt": "2026-12-14T09:21:31.535Z",
+            "updatedAt": "2026-12-14T09:21:31.535Z"
+          }
+        ],
+        "total": 1,
+        "page": 1,
+        "pageSize": 50,
+        "sort": "recommend",
+        "categoryId": "shop-category-mxn2chva-e9e4b9",
+        "hasMore": false
+      },
+      "ms": 2
+    },
+    {
+      "id": "F2",
+      "title": "分类筛选「腕表」",
+      "request": {
+        "method": "GET",
+        "path": "/api/miniprogram/shop/products?pageSize=50&categoryId=shop-category-mxn2chvd-aba259"
+      },
+      "status": 200,
+      "headers": {
+        "cache-control": "no-store",
+        "content-type": "application/json; charset=utf-8"
+      },
+      "response": {
+        "items": [
+          {
+            "id": "shop-product-mxn2chvo-5cfddc",
+            "title": "方糖小绿表",
+            "subtitle": "孔雀石表盘 · 金色钢带",
+            "priceCny": 3180,
+            "priceFen": 318000,
+            "originalPriceCny": 3880,
+            "originalPriceFen": 388000,
+            "coverImage": "./images/shop-e2e-mxn2chv4-13112a.webp",
+            "images": [
+              "./images/shop-e2e-mxn2chv4-13112a.webp",
+              "./images/shop-e2e-mxn2chmh-4e8e4b.webp"
+            ],
+            "categoryId": "shop-category-mxn2chvd-aba259",
+            "stock": 12,
+            "inStock": true,
+            "detailSections": [
+              {
+                "image": "./images/shop-e2e-mxn2chv4-13112a.webp",
+                "html": "<p>方糖小绿表：孔雀石表盘 · 金色钢带。设计稿对照样本，仅本地临时实例。</p>"
+              },
+              {
+                "image": "",
+                "html": "<p>品牌直营 · 正品保障 · 顺丰包邮（服务承诺由前端固定文案，后端无字段）。</p>"
+              }
+            ],
+            "detailHtml": "<p>方糖小绿表：孔雀石表盘 · 金色钢带。设计稿对照样本，仅本地临时实例。</p><p>品牌直营 · 正品保障 · 顺丰包邮（服务承诺由前端固定文案，后端无字段）。</p>",
+            "sort": 10,
+            "createdAt": "2026-12-14T09:21:31.524Z",
+            "updatedAt": "2026-12-14T09:21:31.524Z"
+          }
+        ],
+        "total": 1,
+        "page": 1,
+        "pageSize": 50,
+        "sort": "recommend",
+        "categoryId": "shop-category-mxn2chvd-aba259",
+        "hasMore": false
+      },
+      "ms": 1
+    },
+    {
+      "id": "F3",
+      "title": "分类筛选「项链」",
+      "request": {
+        "method": "GET",
+        "path": "/api/miniprogram/shop/products?pageSize=50&categoryId=shop-category-mxn2chvg-f678c2"
+      },
+      "status": 200,
+      "headers": {
+        "cache-control": "no-store",
+        "content-type": "application/json; charset=utf-8"
+      },
+      "response": {
+        "items": [
+          {
+            "id": "shop-product-mxn2chvr-c0ee54",
+            "title": "常青藤项链耳钉套装",
+            "subtitle": "复古绿 · 精致礼盒",
+            "priceCny": 1390,
+            "priceFen": 139000,
+            "originalPriceCny": 1690,
+            "originalPriceFen": 169000,
+            "coverImage": "./images/shop-e2e-mxn2chmx-f1d2a2.webp",
+            "images": [
+              "./images/shop-e2e-mxn2chmx-f1d2a2.webp"
+            ],
+            "categoryId": "shop-category-mxn2chvg-f678c2",
+            "stock": 8,
+            "inStock": true,
+            "detailSections": [
+              {
+                "image": "./images/shop-e2e-mxn2chmx-f1d2a2.webp",
+                "html": "<p>常青藤项链耳钉套装：复古绿 · 精致礼盒。设计稿对照样本，仅本地临时实例。</p>"
+              },
+              {
+                "image": "",
+                "html": "<p>品牌直营 · 正品保障 · 顺丰包邮（服务承诺由前端固定文案，后端无字段）。</p>"
+              }
+            ],
+            "detailHtml": "<p>常青藤项链耳钉套装：复古绿 · 精致礼盒。设计稿对照样本，仅本地临时实例。</p><p>品牌直营 · 正品保障 · 顺丰包邮（服务承诺由前端固定文案，后端无字段）。</p>",
+            "sort": 20,
+            "createdAt": "2026-12-14T09:21:31.527Z",
+            "updatedAt": "2026-12-14T09:21:31.527Z"
+          },
+          {
+            "id": "shop-product-mxn2chvx-ad94b1",
+            "title": "日心说星球项链",
+            "subtitle": "多彩宝石 · 节日礼物",
+            "priceCny": 1090,
+            "priceFen": 109000,
+            "originalPriceCny": null,
+            "originalPriceFen": null,
+            "coverImage": "./images/shop-e2e-mxn2chp4-77ccd1.webp",
+            "images": [
+              "./images/shop-e2e-mxn2chp4-77ccd1.webp"
+            ],
+            "categoryId": "shop-category-mxn2chvg-f678c2",
+            "stock": 0,
+            "inStock": false,
+            "detailSections": [
+              {
+                "image": "./images/shop-e2e-mxn2chp4-77ccd1.webp",
+                "html": "<p>日心说星球项链：多彩宝石 · 节日礼物。设计稿对照样本，仅本地临时实例。</p>"
+              },
+              {
+                "image": "",
+                "html": "<p>品牌直营 · 正品保障 · 顺丰包邮（服务承诺由前端固定文案，后端无字段）。</p>"
+              }
+            ],
+            "detailHtml": "<p>日心说星球项链：多彩宝石 · 节日礼物。设计稿对照样本，仅本地临时实例。</p><p>品牌直营 · 正品保障 · 顺丰包邮（服务承诺由前端固定文案，后端无字段）。</p>",
+            "sort": 40,
+            "createdAt": "2026-12-14T09:21:31.533Z",
+            "updatedAt": "2026-12-14T09:21:31.533Z"
+          }
+        ],
+        "total": 2,
+        "page": 1,
+        "pageSize": 50,
+        "sort": "recommend",
+        "categoryId": "shop-category-mxn2chvg-f678c2",
+        "hasMore": false
+      },
+      "ms": 2
+    },
+    {
+      "id": "F4",
+      "title": "分类筛选「耳饰」",
+      "request": {
+        "method": "GET",
+        "path": "/api/miniprogram/shop/products?pageSize=50&categoryId=shop-category-mxn2chvi-bcbc9f"
+      },
+      "status": 200,
+      "headers": {
+        "cache-control": "no-store",
+        "content-type": "application/json; charset=utf-8"
+      },
+      "response": {
+        "items": [
+          {
+            "id": "shop-product-mxn2chvu-9c6b6b",
+            "title": "蝴蝶系列项链耳钉",
+            "subtitle": "母贝光泽 · 轻奢设计",
+            "priceCny": 1190,
+            "priceFen": 119000,
+            "originalPriceCny": null,
+            "originalPriceFen": null,
+            "coverImage": "./images/shop-e2e-mxn2chha-e7baed.webp",
+            "images": [
+              "./images/shop-e2e-mxn2chha-e7baed.webp"
+            ],
+            "categoryId": "shop-category-mxn2chvi-bcbc9f",
+            "stock": 5,
+            "inStock": true,
+            "detailSections": [
+              {
+                "image": "./images/shop-e2e-mxn2chha-e7baed.webp",
+                "html": "<p>蝴蝶系列项链耳钉：母贝光泽 · 轻奢设计。设计稿对照样本，仅本地临时实例。</p>"
+              },
+              {
+                "image": "",
+                "html": "<p>品牌直营 · 正品保障 · 顺丰包邮（服务承诺由前端固定文案，后端无字段）。</p>"
+              }
+            ],
+            "detailHtml": "<p>蝴蝶系列项链耳钉：母贝光泽 · 轻奢设计。设计稿对照样本，仅本地临时实例。</p><p>品牌直营 · 正品保障 · 顺丰包邮（服务承诺由前端固定文案，后端无字段）。</p>",
+            "sort": 30,
+            "createdAt": "2026-12-14T09:21:31.530Z",
+            "updatedAt": "2026-12-14T09:21:31.530Z"
+          }
+        ],
+        "total": 1,
+        "page": 1,
+        "pageSize": 50,
+        "sort": "recommend",
+        "categoryId": "shop-category-mxn2chvi-bcbc9f",
+        "hasMore": false
+      },
+      "ms": 2
+    },
+    {
+      "id": "F5",
+      "title": "分类筛选「礼盒」",
+      "request": {
+        "method": "GET",
+        "path": "/api/miniprogram/shop/products?pageSize=50&categoryId=shop-category-mxn2chvl-6b4761"
+      },
+      "status": 200,
+      "headers": {
+        "cache-control": "no-store",
+        "content-type": "application/json; charset=utf-8"
+      },
+      "response": {
+        "items": [
+          {
+            "id": "shop-product-mxn2chw2-c4293f",
+            "title": "方糖小绿表 · 礼盒装",
+            "subtitle": "孔雀石腕表 · 品牌礼盒",
+            "priceCny": 3380,
+            "priceFen": 338000,
+            "originalPriceCny": 3980,
+            "originalPriceFen": 398000,
+            "coverImage": "./images/shop-e2e-mxn2chs2-27cd4b.webp",
+            "images": [
+              "./images/shop-e2e-mxn2chs2-27cd4b.webp"
+            ],
+            "categoryId": "shop-category-mxn2chvl-6b4761",
+            "stock": 4,
+            "inStock": true,
+            "detailSections": [
+              {
+                "image": "./images/shop-e2e-mxn2chs2-27cd4b.webp",
+                "html": "<p>方糖小绿表 · 礼盒装：孔雀石腕表 · 品牌礼盒。设计稿对照样本，仅本地临时实例。</p>"
+              },
+              {
+                "image": "",
+                "html": "<p>品牌直营 · 正品保障 · 顺丰包邮（服务承诺由前端固定文案，后端无字段）。</p>"
+              }
+            ],
+            "detailHtml": "<p>方糖小绿表 · 礼盒装：孔雀石腕表 · 品牌礼盒。设计稿对照样本，仅本地临时实例。</p><p>品牌直营 · 正品保障 · 顺丰包邮（服务承诺由前端固定文案，后端无字段）。</p>",
+            "sort": 60,
+            "createdAt": "2026-12-14T09:21:31.538Z",
+            "updatedAt": "2026-12-14T09:21:31.538Z"
+          }
+        ],
+        "total": 1,
+        "page": 1,
+        "pageSize": 50,
+        "sort": "recommend",
+        "categoryId": "shop-category-mxn2chvl-6b4761",
+        "hasMore": false
+      },
+      "ms": 2
+    },
+    {
+      "id": "F6",
+      "title": "不存在分类 → 空列表",
+      "request": {
+        "method": "GET",
+        "path": "/api/miniprogram/shop/products?categoryId=cat-not-exist"
+      },
+      "status": 200,
+      "headers": {
+        "cache-control": "no-store",
+        "content-type": "application/json; charset=utf-8"
+      },
+      "response": {
+        "items": [],
+        "total": 0,
+        "page": 1,
+        "pageSize": 10,
+        "sort": "recommend",
+        "categoryId": "cat-not-exist",
+        "hasMore": false
+      },
+      "ms": 2
+    },
+    {
+      "id": "L6",
+      "title": "分类列表（含 productCount）",
+      "request": {
+        "method": "GET",
+        "path": "/api/miniprogram/shop/categories"
+      },
+      "status": 200,
+      "headers": {
+        "cache-control": "no-store",
+        "content-type": "application/json; charset=utf-8"
+      },
+      "response": {
+        "items": [
+          {
+            "id": "shop-category-mxn2chva-e9e4b9",
+            "name": "精选",
+            "sort": 1,
+            "productCount": 1
+          },
+          {
+            "id": "shop-category-mxn2chvd-aba259",
+            "name": "腕表",
+            "sort": 2,
+            "productCount": 1
+          },
+          {
+            "id": "shop-category-mxn2chvg-f678c2",
+            "name": "项链",
+            "sort": 3,
+            "productCount": 2
+          },
+          {
+            "id": "shop-category-mxn2chvi-bcbc9f",
+            "name": "耳饰",
+            "sort": 4,
+            "productCount": 1
+          },
+          {
+            "id": "shop-category-mxn2chvl-6b4761",
+            "name": "礼盒",
+            "sort": 5,
+            "productCount": 1
+          }
+        ]
+      },
+      "ms": 2
+    },
+    {
+      "id": "L7",
+      "title": "店铺汇总",
+      "request": {
+        "method": "GET",
+        "path": "/api/miniprogram/shop/summary"
+      },
+      "status": 200,
+      "headers": {
+        "cache-control": "no-store",
+        "content-type": "application/json; charset=utf-8"
+      },
+      "response": {
+        "productCount": 6,
+        "categoryCount": 5,
+        "categories": [
+          {
+            "id": "shop-category-mxn2chva-e9e4b9",
+            "name": "精选",
+            "sort": 1,
+            "productCount": 1
+          },
+          {
+            "id": "shop-category-mxn2chvd-aba259",
+            "name": "腕表",
+            "sort": 2,
+            "productCount": 1
+          },
+          {
+            "id": "shop-category-mxn2chvg-f678c2",
+            "name": "项链",
+            "sort": 3,
+            "productCount": 2
+          },
+          {
+            "id": "shop-category-mxn2chvi-bcbc9f",
+            "name": "耳饰",
+            "sort": 4,
+            "productCount": 1
+          },
+          {
+            "id": "shop-category-mxn2chvl-6b4761",
+            "name": "礼盒",
+            "sort": 5,
+            "productCount": 1
+          }
+        ]
+      },
+      "ms": 1
+    },
+    {
+      "id": "D1",
+      "title": "已上架商品详情",
+      "request": {
+        "method": "GET",
+        "path": "/api/miniprogram/shop/products/shop-product-mxn2chvo-5cfddc"
+      },
+      "status": 200,
+      "headers": {
+        "cache-control": "no-store",
+        "content-type": "application/json; charset=utf-8"
+      },
+      "response": {
+        "product": {
+          "id": "shop-product-mxn2chvo-5cfddc",
+          "title": "方糖小绿表",
+          "subtitle": "孔雀石表盘 · 金色钢带",
+          "priceCny": 3180,
+          "priceFen": 318000,
+          "originalPriceCny": 3880,
+          "originalPriceFen": 388000,
+          "coverImage": "./images/shop-e2e-mxn2chv4-13112a.webp",
+          "images": [
+            "./images/shop-e2e-mxn2chv4-13112a.webp",
+            "./images/shop-e2e-mxn2chmh-4e8e4b.webp"
+          ],
+          "categoryId": "shop-category-mxn2chvd-aba259",
+          "stock": 12,
+          "inStock": true,
+          "detailSections": [
+            {
+              "image": "./images/shop-e2e-mxn2chv4-13112a.webp",
+              "html": "<p>方糖小绿表：孔雀石表盘 · 金色钢带。设计稿对照样本，仅本地临时实例。</p>"
+            },
+            {
+              "image": "",
+              "html": "<p>品牌直营 · 正品保障 · 顺丰包邮（服务承诺由前端固定文案，后端无字段）。</p>"
+            }
+          ],
+          "detailHtml": "<p>方糖小绿表：孔雀石表盘 · 金色钢带。设计稿对照样本，仅本地临时实例。</p><p>品牌直营 · 正品保障 · 顺丰包邮（服务承诺由前端固定文案，后端无字段）。</p>",
+          "sort": 10,
+          "createdAt": "2026-12-14T09:21:31.524Z",
+          "updatedAt": "2026-12-14T09:21:31.524Z"
+        }
+      },
+      "ms": 2
+    },
+    {
+      "id": "D2",
+      "title": "下架商品详情应 404",
+      "request": {
+        "method": "GET",
+        "path": "/api/miniprogram/shop/products/shop-product-mxn2chw5-237e16"
+      },
+      "status": 404,
+      "headers": {
+        "cache-control": "no-store",
+        "content-type": "application/json; charset=utf-8"
+      },
+      "response": {
+        "code": "SHOP_PRODUCT_NOT_FOUND",
+        "error": "商品不存在或已下架"
+      },
+      "ms": 2
+    },
+    {
+      "id": "D3",
+      "title": "不存在商品详情应 404",
+      "request": {
+        "method": "GET",
+        "path": "/api/miniprogram/shop/products/shop-product-nope"
+      },
+      "status": 404,
+      "headers": {
+        "cache-control": "no-store",
+        "content-type": "application/json; charset=utf-8"
+      },
+      "response": {
+        "code": "SHOP_PRODUCT_NOT_FOUND",
+        "error": "商品不存在或已下架"
+      },
+      "ms": 1
+    },
+    {
+      "id": "O0",
+      "title": "下单前库存快照",
+      "request": {
+        "method": "GET",
+        "path": "/api/miniprogram/shop/products/shop-product-mxn2chvo-5cfddc"
+      },
+      "status": 200,
+      "headers": {
+        "cache-control": "no-store",
+        "content-type": "application/json; charset=utf-8"
+      },
+      "response": {
+        "product": {
+          "id": "shop-product-mxn2chvo-5cfddc",
+          "title": "方糖小绿表",
+          "subtitle": "孔雀石表盘 · 金色钢带",
+          "priceCny": 3180,
+          "priceFen": 318000,
+          "originalPriceCny": 3880,
+          "originalPriceFen": 388000,
+          "coverImage": "./images/shop-e2e-mxn2chv4-13112a.webp",
+          "images": [
+            "./images/shop-e2e-mxn2chv4-13112a.webp",
+            "./images/shop-e2e-mxn2chmh-4e8e4b.webp"
+          ],
+          "categoryId": "shop-category-mxn2chvd-aba259",
+          "stock": 12,
+          "inStock": true,
+          "detailSections": [
+            {
+              "image": "./images/shop-e2e-mxn2chv4-13112a.webp",
+              "html": "<p>方糖小绿表：孔雀石表盘 · 金色钢带。设计稿对照样本，仅本地临时实例。</p>"
+            },
+            {
+              "image": "",
+              "html": "<p>品牌直营 · 正品保障 · 顺丰包邮（服务承诺由前端固定文案，后端无字段）。</p>"
+            }
+          ],
+          "detailHtml": "<p>方糖小绿表：孔雀石表盘 · 金色钢带。设计稿对照样本，仅本地临时实例。</p><p>品牌直营 · 正品保障 · 顺丰包邮（服务承诺由前端固定文案，后端无字段）。</p>",
+          "sort": 10,
+          "createdAt": "2026-12-14T09:21:31.524Z",
+          "updatedAt": "2026-12-14T09:21:31.524Z"
+        }
+      },
+      "ms": 2
+    },
+    {
+      "id": "O1",
+      "title": "买家下单（2 种商品 / 含赠送言与备注）",
+      "request": {
+        "method": "POST",
+        "path": "/api/miniprogram/shop/orders",
+        "body": {
+          "items": [
+            {
+              "productId": "shop-product-mxn2chvo-5cfddc",
+              "quantity": 1
+            },
+            {
+              "productId": "shop-product-mxn2chvr-c0ee54",
+              "quantity": 1
+            }
+          ],
+          "address": {
+            "name": "林小姐",
+            "phone": "138****0000",
+            "province": "广东省",
+            "city": "广州市",
+            "district": "天河区",
+            "detail": "珠江新城 ×× 号"
+          },
+          "delivery": "express",
+          "giftNote": "愿每一刻都闪耀",
+          "remark": "请用礼盒包装，附祝福卡片",
+          "totalFen": 1,
+          "totalCny": 0.01,
+          "priceFen": 1
+        }
+      },
+      "status": 201,
+      "headers": {
+        "cache-control": "no-store",
+        "content-type": "application/json; charset=utf-8"
+      },
+      "response": {
+        "order": {
+          "id": "shop-order-mxn2chxb-96480c",
+          "orderNo": "SO202612140921312346",
+          "items": [
+            {
+              "productId": "shop-product-mxn2chvo-5cfddc",
+              "title": "方糖小绿表",
+              "coverImage": "./images/shop-e2e-mxn2chv4-13112a.webp",
+              "priceCny": 3180,
+              "priceFen": 318000,
+              "quantity": 1,
+              "lineFen": 318000,
+              "originalPriceFen": 388000
+            },
+            {
+              "productId": "shop-product-mxn2chvr-c0ee54",
+              "title": "常青藤项链耳钉套装",
+              "coverImage": "./images/shop-e2e-mxn2chmx-f1d2a2.webp",
+              "priceCny": 1390,
+              "priceFen": 139000,
+              "quantity": 1,
+              "lineFen": 139000,
+              "originalPriceFen": 169000
+            }
+          ],
+          "totalFen": 457000,
+          "totalCny": 4570,
+          "originalTotalFen": 557000,
+          "originalTotalCny": 5570,
+          "address": {
+            "name": "林小姐",
+            "phone": "138****0000",
+            "province": "广东省",
+            "city": "广州市",
+            "district": "天河区",
+            "detail": "珠江新城 ×× 号"
+          },
+          "delivery": "express",
+          "deliveryLabel": "快递配送",
+          "giftNote": "愿每一刻都闪耀",
+          "remark": "请用礼盒包装，附祝福卡片",
+          "status": "pending_confirm",
+          "statusLabel": "待确认",
+          "statusHistory": [
+            {
+              "status": "pending_confirm",
+              "at": "2026-12-14T09:21:31.582Z",
+              "actorType": "user",
+              "actorId": "mpu-buyer1",
+              "actorName": "设计稿买家",
+              "note": "买家提交订单"
+            }
+          ],
+          "cancelledAt": null,
+          "cancelReason": "",
+          "createdAt": "2026-12-14T09:21:31.582Z",
+          "updatedAt": "2026-12-14T09:21:31.582Z"
+        }
+      },
+      "ms": 3
+    },
+    {
+      "id": "O2",
+      "title": "下单后库存快照",
+      "request": {
+        "method": "GET",
+        "path": "/api/miniprogram/shop/products/shop-product-mxn2chvo-5cfddc"
+      },
+      "status": 200,
+      "headers": {
+        "cache-control": "no-store",
+        "content-type": "application/json; charset=utf-8"
+      },
+      "response": {
+        "product": {
+          "id": "shop-product-mxn2chvo-5cfddc",
+          "title": "方糖小绿表",
+          "subtitle": "孔雀石表盘 · 金色钢带",
+          "priceCny": 3180,
+          "priceFen": 318000,
+          "originalPriceCny": 3880,
+          "originalPriceFen": 388000,
+          "coverImage": "./images/shop-e2e-mxn2chv4-13112a.webp",
+          "images": [
+            "./images/shop-e2e-mxn2chv4-13112a.webp",
+            "./images/shop-e2e-mxn2chmh-4e8e4b.webp"
+          ],
+          "categoryId": "shop-category-mxn2chvd-aba259",
+          "stock": 11,
+          "inStock": true,
+          "detailSections": [
+            {
+              "image": "./images/shop-e2e-mxn2chv4-13112a.webp",
+              "html": "<p>方糖小绿表：孔雀石表盘 · 金色钢带。设计稿对照样本，仅本地临时实例。</p>"
+            },
+            {
+              "image": "",
+              "html": "<p>品牌直营 · 正品保障 · 顺丰包邮（服务承诺由前端固定文案，后端无字段）。</p>"
+            }
+          ],
+          "detailHtml": "<p>方糖小绿表：孔雀石表盘 · 金色钢带。设计稿对照样本，仅本地临时实例。</p><p>品牌直营 · 正品保障 · 顺丰包邮（服务承诺由前端固定文案，后端无字段）。</p>",
+          "sort": 10,
+          "createdAt": "2026-12-14T09:21:31.524Z",
+          "updatedAt": "2026-12-14T09:21:31.583Z"
+        }
+      },
+      "ms": 2
+    },
+    {
+      "id": "O3",
+      "title": "伪造金额被忽略（合计应等于商品现价 3180+1390=4570 元）",
+      "request": {
+        "method": "GET",
+        "path": "/api/miniprogram/shop/orders/shop-order-mxn2chxb-96480c"
+      },
+      "status": 200,
+      "headers": {
+        "cache-control": "no-store",
+        "content-type": "application/json; charset=utf-8"
+      },
+      "response": {
+        "order": {
+          "id": "shop-order-mxn2chxb-96480c",
+          "orderNo": "SO202612140921312346",
+          "items": [
+            {
+              "productId": "shop-product-mxn2chvo-5cfddc",
+              "title": "方糖小绿表",
+              "coverImage": "./images/shop-e2e-mxn2chv4-13112a.webp",
+              "priceCny": 3180,
+              "priceFen": 318000,
+              "quantity": 1,
+              "lineFen": 318000,
+              "originalPriceFen": 388000
+            },
+            {
+              "productId": "shop-product-mxn2chvr-c0ee54",
+              "title": "常青藤项链耳钉套装",
+              "coverImage": "./images/shop-e2e-mxn2chmx-f1d2a2.webp",
+              "priceCny": 1390,
+              "priceFen": 139000,
+              "quantity": 1,
+              "lineFen": 139000,
+              "originalPriceFen": 169000
+            }
+          ],
+          "totalFen": 457000,
+          "totalCny": 4570,
+          "originalTotalFen": 557000,
+          "originalTotalCny": 5570,
+          "address": {
+            "name": "林小姐",
+            "phone": "138****0000",
+            "province": "广东省",
+            "city": "广州市",
+            "district": "天河区",
+            "detail": "珠江新城 ×× 号"
+          },
+          "delivery": "express",
+          "deliveryLabel": "快递配送",
+          "giftNote": "愿每一刻都闪耀",
+          "remark": "请用礼盒包装，附祝福卡片",
+          "status": "pending_confirm",
+          "statusLabel": "待确认",
+          "statusHistory": [
+            {
+              "status": "pending_confirm",
+              "at": "2026-12-14T09:21:31.582Z",
+              "actorType": "user",
+              "actorId": "mpu-buyer1",
+              "actorName": "设计稿买家",
+              "note": "买家提交订单"
+            }
+          ],
+          "cancelledAt": null,
+          "cancelReason": "",
+          "createdAt": "2026-12-14T09:21:31.582Z",
+          "updatedAt": "2026-12-14T09:21:31.582Z"
+        }
+      },
+      "ms": 1
+    },
+    {
+      "id": "O4",
+      "title": "未登录下单应 401",
+      "request": {
+        "method": "POST",
+        "path": "/api/miniprogram/shop/orders",
+        "body": {
+          "items": [
+            {
+              "productId": "shop-product-mxn2chvo-5cfddc",
+              "quantity": 1
+            },
+            {
+              "productId": "shop-product-mxn2chvr-c0ee54",
+              "quantity": 1
+            }
+          ],
+          "address": {
+            "name": "林小姐",
+            "phone": "138****0000",
+            "province": "广东省",
+            "city": "广州市",
+            "district": "天河区",
+            "detail": "珠江新城 ×× 号"
+          },
+          "delivery": "express",
+          "giftNote": "愿每一刻都闪耀",
+          "remark": "请用礼盒包装，附祝福卡片",
+          "totalFen": 1,
+          "totalCny": 0.01,
+          "priceFen": 1
+        }
+      },
+      "status": 401,
+      "headers": {
+        "cache-control": "no-store",
+        "content-type": "application/json; charset=utf-8"
+      },
+      "response": {
+        "code": "MINIPROGRAM_LOGIN_REQUIRED",
+        "error": "请先微信登录"
+      },
+      "ms": 2
+    },
+    {
+      "id": "O5",
+      "title": "伪造小程序令牌应 401",
+      "request": {
+        "method": "GET",
+        "path": "/api/miniprogram/shop/orders"
+      },
+      "status": 401,
+      "headers": {
+        "cache-control": "no-store",
+        "content-type": "application/json; charset=utf-8"
+      },
+      "response": {
+        "code": "MINIPROGRAM_LOGIN_REQUIRED",
+        "error": "请先微信登录"
+      },
+      "ms": 1
+    },
+    {
+      "id": "O6",
+      "title": "库存 0 商品下单应 422",
+      "request": {
+        "method": "POST",
+        "path": "/api/miniprogram/shop/orders",
+        "body": {
+          "items": [
+            {
+              "productId": "shop-product-mxn2chvx-ad94b1",
+              "quantity": 1
+            }
+          ],
+          "address": {
+            "name": "林小姐",
+            "phone": "138****0000",
+            "province": "广东省",
+            "city": "广州市",
+            "district": "天河区",
+            "detail": "珠江新城 ×× 号"
+          }
+        }
+      },
+      "status": 422,
+      "headers": {
+        "cache-control": "no-store",
+        "content-type": "application/json; charset=utf-8"
+      },
+      "response": {
+        "code": "SHOP_ORDER_STOCK_INSUFFICIENT",
+        "error": "日心说星球项链库存不足（剩余 0 件）",
+        "productId": "shop-product-mxn2chvx-ad94b1",
+        "available": 0
+      },
+      "ms": 2
+    },
+    {
+      "id": "O7",
+      "title": "下架商品下单应 422",
+      "request": {
+        "method": "POST",
+        "path": "/api/miniprogram/shop/orders",
+        "body": {
+          "items": [
+            {
+              "productId": "shop-product-mxn2chw5-237e16",
+              "quantity": 1
+            }
+          ],
+          "address": {
+            "name": "林小姐",
+            "phone": "138****0000",
+            "province": "广东省",
+            "city": "广州市",
+            "district": "天河区",
+            "detail": "珠江新城 ×× 号"
+          }
+        }
+      },
+      "status": 422,
+      "headers": {
+        "cache-control": "no-store",
+        "content-type": "application/json; charset=utf-8"
+      },
+      "response": {
+        "code": "SHOP_PRODUCT_NOT_FOUND",
+        "error": "商品不存在或已下架",
+        "productId": "shop-product-mxn2chw5-237e16"
+      },
+      "ms": 2
+    },
+    {
+      "id": "O8",
+      "title": "缺手机号下单应 422",
+      "request": {
+        "method": "POST",
+        "path": "/api/miniprogram/shop/orders",
+        "body": {
+          "items": [
+            {
+              "productId": "shop-product-mxn2chvr-c0ee54",
+              "quantity": 1
+            }
+          ],
+          "address": {
+            "name": "林小姐",
+            "detail": "某地"
+          }
+        }
+      },
+      "status": 422,
+      "headers": {
+        "cache-control": "no-store",
+        "content-type": "application/json; charset=utf-8"
+      },
+      "response": {
+        "code": "SHOP_ORDER_INVALID_ADDRESS",
+        "error": "请填写有效的收货人手机号"
+      },
+      "ms": 2
+    },
+    {
+      "id": "M1",
+      "title": "我的订单列表",
+      "request": {
+        "method": "GET",
+        "path": "/api/miniprogram/shop/orders?page=1&pageSize=10"
+      },
+      "status": 200,
+      "headers": {
+        "cache-control": "no-store",
+        "content-type": "application/json; charset=utf-8"
+      },
+      "response": {
+        "items": [
+          {
+            "id": "shop-order-mxn2chxb-96480c",
+            "orderNo": "SO202612140921312346",
+            "items": [
+              {
+                "productId": "shop-product-mxn2chvo-5cfddc",
+                "title": "方糖小绿表",
+                "coverImage": "./images/shop-e2e-mxn2chv4-13112a.webp",
+                "priceCny": 3180,
+                "priceFen": 318000,
+                "quantity": 1,
+                "lineFen": 318000,
+                "originalPriceFen": 388000
+              },
+              {
+                "productId": "shop-product-mxn2chvr-c0ee54",
+                "title": "常青藤项链耳钉套装",
+                "coverImage": "./images/shop-e2e-mxn2chmx-f1d2a2.webp",
+                "priceCny": 1390,
+                "priceFen": 139000,
+                "quantity": 1,
+                "lineFen": 139000,
+                "originalPriceFen": 169000
+              }
+            ],
+            "totalFen": 457000,
+            "totalCny": 4570,
+            "originalTotalFen": 557000,
+            "originalTotalCny": 5570,
+            "address": {
+              "name": "林小姐",
+              "phone": "138****0000",
+              "province": "广东省",
+              "city": "广州市",
+              "district": "天河区",
+              "detail": "珠江新城 ×× 号"
+            },
+            "delivery": "express",
+            "deliveryLabel": "快递配送",
+            "giftNote": "愿每一刻都闪耀",
+            "remark": "请用礼盒包装，附祝福卡片",
+            "status": "pending_confirm",
+            "statusLabel": "待确认",
+            "statusHistory": [
+              {
+                "status": "pending_confirm",
+                "at": "2026-12-14T09:21:31.582Z",
+                "actorType": "user",
+                "actorId": "mpu-buyer1",
+                "actorName": "设计稿买家",
+                "note": "买家提交订单"
+              }
+            ],
+            "cancelledAt": null,
+            "cancelReason": "",
+            "createdAt": "2026-12-14T09:21:31.582Z",
+            "updatedAt": "2026-12-14T09:21:31.582Z"
+          }
+        ],
+        "total": 1,
+        "page": 1,
+        "pageSize": 10,
+        "status": "",
+        "hasMore": false
+      },
+      "ms": 2
+    },
+    {
+      "id": "M2",
+      "title": "我的订单 status=pending_confirm",
+      "request": {
+        "method": "GET",
+        "path": "/api/miniprogram/shop/orders?status=pending_confirm"
+      },
+      "status": 200,
+      "headers": {
+        "cache-control": "no-store",
+        "content-type": "application/json; charset=utf-8"
+      },
+      "response": {
+        "items": [
+          {
+            "id": "shop-order-mxn2chxb-96480c",
+            "orderNo": "SO202612140921312346",
+            "items": [
+              {
+                "productId": "shop-product-mxn2chvo-5cfddc",
+                "title": "方糖小绿表",
+                "coverImage": "./images/shop-e2e-mxn2chv4-13112a.webp",
+                "priceCny": 3180,
+                "priceFen": 318000,
+                "quantity": 1,
+                "lineFen": 318000,
+                "originalPriceFen": 388000
+              },
+              {
+                "productId": "shop-product-mxn2chvr-c0ee54",
+                "title": "常青藤项链耳钉套装",
+                "coverImage": "./images/shop-e2e-mxn2chmx-f1d2a2.webp",
+                "priceCny": 1390,
+                "priceFen": 139000,
+                "quantity": 1,
+                "lineFen": 139000,
+                "originalPriceFen": 169000
+              }
+            ],
+            "totalFen": 457000,
+            "totalCny": 4570,
+            "originalTotalFen": 557000,
+            "originalTotalCny": 5570,
+            "address": {
+              "name": "林小姐",
+              "phone": "138****0000",
+              "province": "广东省",
+              "city": "广州市",
+              "district": "天河区",
+              "detail": "珠江新城 ×× 号"
+            },
+            "delivery": "express",
+            "deliveryLabel": "快递配送",
+            "giftNote": "愿每一刻都闪耀",
+            "remark": "请用礼盒包装，附祝福卡片",
+            "status": "pending_confirm",
+            "statusLabel": "待确认",
+            "statusHistory": [
+              {
+                "status": "pending_confirm",
+                "at": "2026-12-14T09:21:31.582Z",
+                "actorType": "user",
+                "actorId": "mpu-buyer1",
+                "actorName": "设计稿买家",
+                "note": "买家提交订单"
+              }
+            ],
+            "cancelledAt": null,
+            "cancelReason": "",
+            "createdAt": "2026-12-14T09:21:31.582Z",
+            "updatedAt": "2026-12-14T09:21:31.582Z"
+          }
+        ],
+        "total": 1,
+        "page": 1,
+        "pageSize": 10,
+        "status": "pending_confirm",
+        "hasMore": false
+      },
+      "ms": 2
+    },
+    {
+      "id": "M3",
+      "title": "我的订单 status=completed（应为空）",
+      "request": {
+        "method": "GET",
+        "path": "/api/miniprogram/shop/orders?status=completed"
+      },
+      "status": 200,
+      "headers": {
+        "cache-control": "no-store",
+        "content-type": "application/json; charset=utf-8"
+      },
+      "response": {
+        "items": [],
+        "total": 0,
+        "page": 1,
+        "pageSize": 10,
+        "status": "completed",
+        "hasMore": false
+      },
+      "ms": 1
+    },
+    {
+      "id": "M4",
+      "title": "别人的订单详情应 404",
+      "request": {
+        "method": "GET",
+        "path": "/api/miniprogram/shop/orders/shop-order-mxn2chxb-96480c"
+      },
+      "status": 404,
+      "headers": {
+        "cache-control": "no-store",
+        "content-type": "application/json; charset=utf-8"
+      },
+      "response": {
+        "code": "SHOP_ORDER_NOT_FOUND",
+        "error": "订单不存在"
+      },
+      "ms": 1
+    },
+    {
+      "id": "M5",
+      "title": "我的订单详情",
+      "request": {
+        "method": "GET",
+        "path": "/api/miniprogram/shop/orders/shop-order-mxn2chxb-96480c"
+      },
+      "status": 200,
+      "headers": {
+        "cache-control": "no-store",
+        "content-type": "application/json; charset=utf-8"
+      },
+      "response": {
+        "order": {
+          "id": "shop-order-mxn2chxb-96480c",
+          "orderNo": "SO202612140921312346",
+          "items": [
+            {
+              "productId": "shop-product-mxn2chvo-5cfddc",
+              "title": "方糖小绿表",
+              "coverImage": "./images/shop-e2e-mxn2chv4-13112a.webp",
+              "priceCny": 3180,
+              "priceFen": 318000,
+              "quantity": 1,
+              "lineFen": 318000,
+              "originalPriceFen": 388000
+            },
+            {
+              "productId": "shop-product-mxn2chvr-c0ee54",
+              "title": "常青藤项链耳钉套装",
+              "coverImage": "./images/shop-e2e-mxn2chmx-f1d2a2.webp",
+              "priceCny": 1390,
+              "priceFen": 139000,
+              "quantity": 1,
+              "lineFen": 139000,
+              "originalPriceFen": 169000
+            }
+          ],
+          "totalFen": 457000,
+          "totalCny": 4570,
+          "originalTotalFen": 557000,
+          "originalTotalCny": 5570,
+          "address": {
+            "name": "林小姐",
+            "phone": "138****0000",
+            "province": "广东省",
+            "city": "广州市",
+            "district": "天河区",
+            "detail": "珠江新城 ×× 号"
+          },
+          "delivery": "express",
+          "deliveryLabel": "快递配送",
+          "giftNote": "愿每一刻都闪耀",
+          "remark": "请用礼盒包装，附祝福卡片",
+          "status": "pending_confirm",
+          "statusLabel": "待确认",
+          "statusHistory": [
+            {
+              "status": "pending_confirm",
+              "at": "2026-12-14T09:21:31.582Z",
+              "actorType": "user",
+              "actorId": "mpu-buyer1",
+              "actorName": "设计稿买家",
+              "note": "买家提交订单"
+            }
+          ],
+          "cancelledAt": null,
+          "cancelReason": "",
+          "createdAt": "2026-12-14T09:21:31.582Z",
+          "updatedAt": "2026-12-14T09:21:31.582Z"
+        }
+      },
+      "ms": 2
+    },
+    {
+      "id": "A1",
+      "title": "后台订单列表（全部）",
+      "request": {
+        "method": "GET",
+        "path": "/api/admin/shop-orders?page=1&pageSize=20"
+      },
+      "status": 200,
+      "headers": {
+        "cache-control": "no-store",
+        "content-type": "application/json; charset=utf-8"
+      },
+      "response": {
+        "items": [
+          {
+            "id": "shop-order-mxn2chxb-96480c",
+            "orderNo": "SO202612140921312346",
+            "items": [
+              {
+                "productId": "shop-product-mxn2chvo-5cfddc",
+                "title": "方糖小绿表",
+                "coverImage": "./images/shop-e2e-mxn2chv4-13112a.webp",
+                "priceCny": 3180,
+                "priceFen": 318000,
+                "quantity": 1,
+                "lineFen": 318000,
+                "originalPriceFen": 388000
+              },
+              {
+                "productId": "shop-product-mxn2chvr-c0ee54",
+                "title": "常青藤项链耳钉套装",
+                "coverImage": "./images/shop-e2e-mxn2chmx-f1d2a2.webp",
+                "priceCny": 1390,
+                "priceFen": 139000,
+                "quantity": 1,
+                "lineFen": 139000,
+                "originalPriceFen": 169000
+              }
+            ],
+            "totalFen": 457000,
+            "totalCny": 4570,
+            "originalTotalFen": 557000,
+            "originalTotalCny": 5570,
+            "address": {
+              "name": "林小姐",
+              "phone": "138****0000",
+              "province": "广东省",
+              "city": "广州市",
+              "district": "天河区",
+              "detail": "珠江新城 ×× 号"
+            },
+            "delivery": "express",
+            "deliveryLabel": "快递配送",
+            "giftNote": "愿每一刻都闪耀",
+            "remark": "请用礼盒包装，附祝福卡片",
+            "status": "pending_confirm",
+            "statusLabel": "待确认",
+            "statusHistory": [
+              {
+                "status": "pending_confirm",
+                "at": "2026-12-14T09:21:31.582Z",
+                "actorType": "user",
+                "actorId": "mpu-buyer1",
+                "actorName": "设计稿买家",
+                "note": "买家提交订单"
+              }
+            ],
+            "cancelledAt": null,
+            "cancelReason": "",
+            "createdAt": "2026-12-14T09:21:31.582Z",
+            "updatedAt": "2026-12-14T09:21:31.582Z",
+            "userId": "mpu-buyer1",
+            "buyer": {
+              "id": "mpu-buyer1",
+              "nickname": "设计稿买家",
+              "phone": "861****8001",
+              "phoneMasked": "+86****8001"
+            },
+            "adminRemarks": [],
+            "adminNote": "",
+            "allowedNextStatuses": [
+              "confirmed",
+              "cancelled"
+            ]
+          }
+        ],
+        "total": 1,
+        "page": 1,
+        "pageSize": 20,
+        "status": "",
+        "q": "",
+        "counts": {
+          "all": 1,
+          "pending_confirm": 1,
+          "confirmed": 0,
+          "shipped": 0,
+          "completed": 0,
+          "cancelled": 0
+        },
+        "hasMore": false
+      },
+      "ms": 1
+    },
+    {
+      "id": "A2",
+      "title": "后台按订单号搜索",
+      "request": {
+        "method": "GET",
+        "path": "/api/admin/shop-orders?q=SO202612140921312346"
+      },
+      "status": 200,
+      "headers": {
+        "cache-control": "no-store",
+        "content-type": "application/json; charset=utf-8"
+      },
+      "response": {
+        "items": [
+          {
+            "id": "shop-order-mxn2chxb-96480c",
+            "orderNo": "SO202612140921312346",
+            "items": [
+              {
+                "productId": "shop-product-mxn2chvo-5cfddc",
+                "title": "方糖小绿表",
+                "coverImage": "./images/shop-e2e-mxn2chv4-13112a.webp",
+                "priceCny": 3180,
+                "priceFen": 318000,
+                "quantity": 1,
+                "lineFen": 318000,
+                "originalPriceFen": 388000
+              },
+              {
+                "productId": "shop-product-mxn2chvr-c0ee54",
+                "title": "常青藤项链耳钉套装",
+                "coverImage": "./images/shop-e2e-mxn2chmx-f1d2a2.webp",
+                "priceCny": 1390,
+                "priceFen": 139000,
+                "quantity": 1,
+                "lineFen": 139000,
+                "originalPriceFen": 169000
+              }
+            ],
+            "totalFen": 457000,
+            "totalCny": 4570,
+            "originalTotalFen": 557000,
+            "originalTotalCny": 5570,
+            "address": {
+              "name": "林小姐",
+              "phone": "138****0000",
+              "province": "广东省",
+              "city": "广州市",
+              "district": "天河区",
+              "detail": "珠江新城 ×× 号"
+            },
+            "delivery": "express",
+            "deliveryLabel": "快递配送",
+            "giftNote": "愿每一刻都闪耀",
+            "remark": "请用礼盒包装，附祝福卡片",
+            "status": "pending_confirm",
+            "statusLabel": "待确认",
+            "statusHistory": [
+              {
+                "status": "pending_confirm",
+                "at": "2026-12-14T09:21:31.582Z",
+                "actorType": "user",
+                "actorId": "mpu-buyer1",
+                "actorName": "设计稿买家",
+                "note": "买家提交订单"
+              }
+            ],
+            "cancelledAt": null,
+            "cancelReason": "",
+            "createdAt": "2026-12-14T09:21:31.582Z",
+            "updatedAt": "2026-12-14T09:21:31.582Z",
+            "userId": "mpu-buyer1",
+            "buyer": {
+              "id": "mpu-buyer1",
+              "nickname": "设计稿买家",
+              "phone": "861****8001",
+              "phoneMasked": "+86****8001"
+            },
+            "adminRemarks": [],
+            "adminNote": "",
+            "allowedNextStatuses": [
+              "confirmed",
+              "cancelled"
+            ]
+          }
+        ],
+        "total": 1,
+        "page": 1,
+        "pageSize": 20,
+        "status": "",
+        "q": "so202612140921312346",
+        "counts": {
+          "all": 1,
+          "pending_confirm": 1,
+          "confirmed": 0,
+          "shipped": 0,
+          "completed": 0,
+          "cancelled": 0
+        },
+        "hasMore": false
+      },
+      "ms": 1
+    },
+    {
+      "id": "A3",
+      "title": "后台按收货手机号搜索（脱敏显示）",
+      "request": {
+        "method": "GET",
+        "path": "/api/admin/shop-orders?q=13800000000"
+      },
+      "status": 200,
+      "headers": {
+        "cache-control": "no-store",
+        "content-type": "application/json; charset=utf-8"
+      },
+      "response": {
+        "items": [
+          {
+            "id": "shop-order-mxn2chxb-96480c",
+            "orderNo": "SO202612140921312346",
+            "items": [
+              {
+                "productId": "shop-product-mxn2chvo-5cfddc",
+                "title": "方糖小绿表",
+                "coverImage": "./images/shop-e2e-mxn2chv4-13112a.webp",
+                "priceCny": 3180,
+                "priceFen": 318000,
+                "quantity": 1,
+                "lineFen": 318000,
+                "originalPriceFen": 388000
+              },
+              {
+                "productId": "shop-product-mxn2chvr-c0ee54",
+                "title": "常青藤项链耳钉套装",
+                "coverImage": "./images/shop-e2e-mxn2chmx-f1d2a2.webp",
+                "priceCny": 1390,
+                "priceFen": 139000,
+                "quantity": 1,
+                "lineFen": 139000,
+                "originalPriceFen": 169000
+              }
+            ],
+            "totalFen": 457000,
+            "totalCny": 4570,
+            "originalTotalFen": 557000,
+            "originalTotalCny": 5570,
+            "address": {
+              "name": "林小姐",
+              "phone": "138****0000",
+              "province": "广东省",
+              "city": "广州市",
+              "district": "天河区",
+              "detail": "珠江新城 ×× 号"
+            },
+            "delivery": "express",
+            "deliveryLabel": "快递配送",
+            "giftNote": "愿每一刻都闪耀",
+            "remark": "请用礼盒包装，附祝福卡片",
+            "status": "pending_confirm",
+            "statusLabel": "待确认",
+            "statusHistory": [
+              {
+                "status": "pending_confirm",
+                "at": "2026-12-14T09:21:31.582Z",
+                "actorType": "user",
+                "actorId": "mpu-buyer1",
+                "actorName": "设计稿买家",
+                "note": "买家提交订单"
+              }
+            ],
+            "cancelledAt": null,
+            "cancelReason": "",
+            "createdAt": "2026-12-14T09:21:31.582Z",
+            "updatedAt": "2026-12-14T09:21:31.582Z",
+            "userId": "mpu-buyer1",
+            "buyer": {
+              "id": "mpu-buyer1",
+              "nickname": "设计稿买家",
+              "phone": "861****8001",
+              "phoneMasked": "+86****8001"
+            },
+            "adminRemarks": [],
+            "adminNote": "",
+            "allowedNextStatuses": [
+              "confirmed",
+              "cancelled"
+            ]
+          }
+        ],
+        "total": 1,
+        "page": 1,
+        "pageSize": 20,
+        "status": "",
+        "q": "13800000000",
+        "counts": {
+          "all": 1,
+          "pending_confirm": 1,
+          "confirmed": 0,
+          "shipped": 0,
+          "completed": 0,
+          "cancelled": 0
+        },
+        "hasMore": false
+      },
+      "ms": 2
+    },
+    {
+      "id": "A4",
+      "title": "后台订单详情",
+      "request": {
+        "method": "GET",
+        "path": "/api/admin/shop-orders/shop-order-mxn2chxb-96480c"
+      },
+      "status": 200,
+      "headers": {
+        "cache-control": "no-store",
+        "content-type": "application/json; charset=utf-8"
+      },
+      "response": {
+        "id": "shop-order-mxn2chxb-96480c",
+        "orderNo": "SO202612140921312346",
+        "items": [
+          {
+            "productId": "shop-product-mxn2chvo-5cfddc",
+            "title": "方糖小绿表",
+            "coverImage": "./images/shop-e2e-mxn2chv4-13112a.webp",
+            "priceCny": 3180,
+            "priceFen": 318000,
+            "quantity": 1,
+            "lineFen": 318000,
+            "originalPriceFen": 388000
+          },
+          {
+            "productId": "shop-product-mxn2chvr-c0ee54",
+            "title": "常青藤项链耳钉套装",
+            "coverImage": "./images/shop-e2e-mxn2chmx-f1d2a2.webp",
+            "priceCny": 1390,
+            "priceFen": 139000,
+            "quantity": 1,
+            "lineFen": 139000,
+            "originalPriceFen": 169000
+          }
+        ],
+        "totalFen": 457000,
+        "totalCny": 4570,
+        "originalTotalFen": 557000,
+        "originalTotalCny": 5570,
+        "address": {
+          "name": "林小姐",
+          "phone": "138****0000",
+          "province": "广东省",
+          "city": "广州市",
+          "district": "天河区",
+          "detail": "珠江新城 ×× 号"
+        },
+        "delivery": "express",
+        "deliveryLabel": "快递配送",
+        "giftNote": "愿每一刻都闪耀",
+        "remark": "请用礼盒包装，附祝福卡片",
+        "status": "pending_confirm",
+        "statusLabel": "待确认",
+        "statusHistory": [
+          {
+            "status": "pending_confirm",
+            "at": "2026-12-14T09:21:31.582Z",
+            "actorType": "user",
+            "actorId": "mpu-buyer1",
+            "actorName": "设计稿买家",
+            "note": "买家提交订单"
+          }
+        ],
+        "cancelledAt": null,
+        "cancelReason": "",
+        "createdAt": "2026-12-14T09:21:31.582Z",
+        "updatedAt": "2026-12-14T09:21:31.582Z",
+        "userId": "mpu-buyer1",
+        "buyer": {
+          "id": "mpu-buyer1",
+          "nickname": "设计稿买家",
+          "phone": "861****8001",
+          "phoneMasked": "+86****8001"
+        },
+        "adminRemarks": [],
+        "adminNote": "",
+        "allowedNextStatuses": [
+          "confirmed",
+          "cancelled"
+        ]
+      },
+      "ms": 2
+    },
+    {
+      "id": "A5",
+      "title": "后台确认订单 + 备注",
+      "request": {
+        "method": "PATCH",
+        "path": "/api/admin/shop-orders/shop-order-mxn2chxb-96480c",
+        "body": {
+          "status": "confirmed",
+          "adminNote": "已电话确认，周五发货"
+        }
+      },
+      "status": 200,
+      "headers": {
+        "cache-control": "no-store",
+        "content-type": "application/json; charset=utf-8"
+      },
+      "response": {
+        "id": "shop-order-mxn2chxb-96480c",
+        "orderNo": "SO202612140921312346",
+        "items": [
+          {
+            "productId": "shop-product-mxn2chvo-5cfddc",
+            "title": "方糖小绿表",
+            "coverImage": "./images/shop-e2e-mxn2chv4-13112a.webp",
+            "priceCny": 3180,
+            "priceFen": 318000,
+            "quantity": 1,
+            "lineFen": 318000,
+            "originalPriceFen": 388000
+          },
+          {
+            "productId": "shop-product-mxn2chvr-c0ee54",
+            "title": "常青藤项链耳钉套装",
+            "coverImage": "./images/shop-e2e-mxn2chmx-f1d2a2.webp",
+            "priceCny": 1390,
+            "priceFen": 139000,
+            "quantity": 1,
+            "lineFen": 139000,
+            "originalPriceFen": 169000
+          }
+        ],
+        "totalFen": 457000,
+        "totalCny": 4570,
+        "originalTotalFen": 557000,
+        "originalTotalCny": 5570,
+        "address": {
+          "name": "林小姐",
+          "phone": "138****0000",
+          "province": "广东省",
+          "city": "广州市",
+          "district": "天河区",
+          "detail": "珠江新城 ×× 号"
+        },
+        "delivery": "express",
+        "deliveryLabel": "快递配送",
+        "giftNote": "愿每一刻都闪耀",
+        "remark": "请用礼盒包装，附祝福卡片",
+        "status": "confirmed",
+        "statusLabel": "已确认",
+        "statusHistory": [
+          {
+            "status": "pending_confirm",
+            "at": "2026-12-14T09:21:31.582Z",
+            "actorType": "user",
+            "actorId": "mpu-buyer1",
+            "actorName": "设计稿买家",
+            "note": "买家提交订单"
+          },
+          {
+            "status": "confirmed",
+            "at": "2026-12-14T09:21:31.614Z",
+            "actorType": "admin",
+            "actorId": "admin",
+            "actorName": "后台管理员",
+            "note": "已电话确认，周五发货"
+          }
+        ],
+        "cancelledAt": null,
+        "cancelReason": "",
+        "createdAt": "2026-12-14T09:21:31.582Z",
+        "updatedAt": "2026-12-14T09:21:31.614Z",
+        "userId": "mpu-buyer1",
+        "buyer": {
+          "id": "mpu-buyer1",
+          "nickname": "设计稿买家",
+          "phone": "861****8001",
+          "phoneMasked": "+86****8001"
+        },
+        "adminRemarks": [
+          {
+            "at": "2026-12-14T09:21:31.614Z",
+            "by": "后台管理员",
+            "text": "已电话确认，周五发货"
+          }
+        ],
+        "adminNote": "已电话确认，周五发货",
+        "allowedNextStatuses": [
+          "shipped",
+          "cancelled"
+        ]
+      },
+      "ms": 3
+    },
+    {
+      "id": "A6",
+      "title": "买家侧回看：应为已确认",
+      "request": {
+        "method": "GET",
+        "path": "/api/miniprogram/shop/orders/shop-order-mxn2chxb-96480c"
+      },
+      "status": 200,
+      "headers": {
+        "cache-control": "no-store",
+        "content-type": "application/json; charset=utf-8"
+      },
+      "response": {
+        "order": {
+          "id": "shop-order-mxn2chxb-96480c",
+          "orderNo": "SO202612140921312346",
+          "items": [
+            {
+              "productId": "shop-product-mxn2chvo-5cfddc",
+              "title": "方糖小绿表",
+              "coverImage": "./images/shop-e2e-mxn2chv4-13112a.webp",
+              "priceCny": 3180,
+              "priceFen": 318000,
+              "quantity": 1,
+              "lineFen": 318000,
+              "originalPriceFen": 388000
+            },
+            {
+              "productId": "shop-product-mxn2chvr-c0ee54",
+              "title": "常青藤项链耳钉套装",
+              "coverImage": "./images/shop-e2e-mxn2chmx-f1d2a2.webp",
+              "priceCny": 1390,
+              "priceFen": 139000,
+              "quantity": 1,
+              "lineFen": 139000,
+              "originalPriceFen": 169000
+            }
+          ],
+          "totalFen": 457000,
+          "totalCny": 4570,
+          "originalTotalFen": 557000,
+          "originalTotalCny": 5570,
+          "address": {
+            "name": "林小姐",
+            "phone": "138****0000",
+            "province": "广东省",
+            "city": "广州市",
+            "district": "天河区",
+            "detail": "珠江新城 ×× 号"
+          },
+          "delivery": "express",
+          "deliveryLabel": "快递配送",
+          "giftNote": "愿每一刻都闪耀",
+          "remark": "请用礼盒包装，附祝福卡片",
+          "status": "confirmed",
+          "statusLabel": "已确认",
+          "statusHistory": [
+            {
+              "status": "pending_confirm",
+              "at": "2026-12-14T09:21:31.582Z",
+              "actorType": "user",
+              "actorId": "mpu-buyer1",
+              "actorName": "设计稿买家",
+              "note": "买家提交订单"
+            },
+            {
+              "status": "confirmed",
+              "at": "2026-12-14T09:21:31.614Z",
+              "actorType": "admin",
+              "actorId": "admin",
+              "actorName": "后台管理员",
+              "note": "已电话确认，周五发货"
+            }
+          ],
+          "cancelledAt": null,
+          "cancelReason": "",
+          "createdAt": "2026-12-14T09:21:31.582Z",
+          "updatedAt": "2026-12-14T09:21:31.614Z"
+        }
+      },
+      "ms": 1
+    },
+    {
+      "id": "A7",
+      "title": "后台发货",
+      "request": {
+        "method": "PATCH",
+        "path": "/api/admin/shop-orders/shop-order-mxn2chxb-96480c",
+        "body": {
+          "status": "shipped"
+        }
+      },
+      "status": 200,
+      "headers": {
+        "cache-control": "no-store",
+        "content-type": "application/json; charset=utf-8"
+      },
+      "response": {
+        "id": "shop-order-mxn2chxb-96480c",
+        "orderNo": "SO202612140921312346",
+        "items": [
+          {
+            "productId": "shop-product-mxn2chvo-5cfddc",
+            "title": "方糖小绿表",
+            "coverImage": "./images/shop-e2e-mxn2chv4-13112a.webp",
+            "priceCny": 3180,
+            "priceFen": 318000,
+            "quantity": 1,
+            "lineFen": 318000,
+            "originalPriceFen": 388000
+          },
+          {
+            "productId": "shop-product-mxn2chvr-c0ee54",
+            "title": "常青藤项链耳钉套装",
+            "coverImage": "./images/shop-e2e-mxn2chmx-f1d2a2.webp",
+            "priceCny": 1390,
+            "priceFen": 139000,
+            "quantity": 1,
+            "lineFen": 139000,
+            "originalPriceFen": 169000
+          }
+        ],
+        "totalFen": 457000,
+        "totalCny": 4570,
+        "originalTotalFen": 557000,
+        "originalTotalCny": 5570,
+        "address": {
+          "name": "林小姐",
+          "phone": "138****0000",
+          "province": "广东省",
+          "city": "广州市",
+          "district": "天河区",
+          "detail": "珠江新城 ×× 号"
+        },
+        "delivery": "express",
+        "deliveryLabel": "快递配送",
+        "giftNote": "愿每一刻都闪耀",
+        "remark": "请用礼盒包装，附祝福卡片",
+        "status": "shipped",
+        "statusLabel": "已发货",
+        "statusHistory": [
+          {
+            "status": "pending_confirm",
+            "at": "2026-12-14T09:21:31.582Z",
+            "actorType": "user",
+            "actorId": "mpu-buyer1",
+            "actorName": "设计稿买家",
+            "note": "买家提交订单"
+          },
+          {
+            "status": "confirmed",
+            "at": "2026-12-14T09:21:31.614Z",
+            "actorType": "admin",
+            "actorId": "admin",
+            "actorName": "后台管理员",
+            "note": "已电话确认，周五发货"
+          },
+          {
+            "status": "shipped",
+            "at": "2026-12-14T09:21:31.618Z",
+            "actorType": "admin",
+            "actorId": "admin",
+            "actorName": "后台管理员",
+            "note": ""
+          }
+        ],
+        "cancelledAt": null,
+        "cancelReason": "",
+        "createdAt": "2026-12-14T09:21:31.582Z",
+        "updatedAt": "2026-12-14T09:21:31.618Z",
+        "userId": "mpu-buyer1",
+        "buyer": {
+          "id": "mpu-buyer1",
+          "nickname": "设计稿买家",
+          "phone": "861****8001",
+          "phoneMasked": "+86****8001"
+        },
+        "adminRemarks": [
+          {
+            "at": "2026-12-14T09:21:31.614Z",
+            "by": "后台管理员",
+            "text": "已电话确认，周五发货"
+          }
+        ],
+        "adminNote": "已电话确认，周五发货",
+        "allowedNextStatuses": [
+          "completed"
+        ]
+      },
+      "ms": 3
+    },
+    {
+      "id": "A8",
+      "title": "后台完成",
+      "request": {
+        "method": "PATCH",
+        "path": "/api/admin/shop-orders/shop-order-mxn2chxb-96480c",
+        "body": {
+          "status": "completed"
+        }
+      },
+      "status": 200,
+      "headers": {
+        "cache-control": "no-store",
+        "content-type": "application/json; charset=utf-8"
+      },
+      "response": {
+        "id": "shop-order-mxn2chxb-96480c",
+        "orderNo": "SO202612140921312346",
+        "items": [
+          {
+            "productId": "shop-product-mxn2chvo-5cfddc",
+            "title": "方糖小绿表",
+            "coverImage": "./images/shop-e2e-mxn2chv4-13112a.webp",
+            "priceCny": 3180,
+            "priceFen": 318000,
+            "quantity": 1,
+            "lineFen": 318000,
+            "originalPriceFen": 388000
+          },
+          {
+            "productId": "shop-product-mxn2chvr-c0ee54",
+            "title": "常青藤项链耳钉套装",
+            "coverImage": "./images/shop-e2e-mxn2chmx-f1d2a2.webp",
+            "priceCny": 1390,
+            "priceFen": 139000,
+            "quantity": 1,
+            "lineFen": 139000,
+            "originalPriceFen": 169000
+          }
+        ],
+        "totalFen": 457000,
+        "totalCny": 4570,
+        "originalTotalFen": 557000,
+        "originalTotalCny": 5570,
+        "address": {
+          "name": "林小姐",
+          "phone": "138****0000",
+          "province": "广东省",
+          "city": "广州市",
+          "district": "天河区",
+          "detail": "珠江新城 ×× 号"
+        },
+        "delivery": "express",
+        "deliveryLabel": "快递配送",
+        "giftNote": "愿每一刻都闪耀",
+        "remark": "请用礼盒包装，附祝福卡片",
+        "status": "completed",
+        "statusLabel": "已完成",
+        "statusHistory": [
+          {
+            "status": "pending_confirm",
+            "at": "2026-12-14T09:21:31.582Z",
+            "actorType": "user",
+            "actorId": "mpu-buyer1",
+            "actorName": "设计稿买家",
+            "note": "买家提交订单"
+          },
+          {
+            "status": "confirmed",
+            "at": "2026-12-14T09:21:31.614Z",
+            "actorType": "admin",
+            "actorId": "admin",
+            "actorName": "后台管理员",
+            "note": "已电话确认，周五发货"
+          },
+          {
+            "status": "shipped",
+            "at": "2026-12-14T09:21:31.618Z",
+            "actorType": "admin",
+            "actorId": "admin",
+            "actorName": "后台管理员",
+            "note": ""
+          },
+          {
+            "status": "completed",
+            "at": "2026-12-14T09:21:31.620Z",
+            "actorType": "admin",
+            "actorId": "admin",
+            "actorName": "后台管理员",
+            "note": ""
+          }
+        ],
+        "cancelledAt": null,
+        "cancelReason": "",
+        "createdAt": "2026-12-14T09:21:31.582Z",
+        "updatedAt": "2026-12-14T09:21:31.620Z",
+        "userId": "mpu-buyer1",
+        "buyer": {
+          "id": "mpu-buyer1",
+          "nickname": "设计稿买家",
+          "phone": "861****8001",
+          "phoneMasked": "+86****8001"
+        },
+        "adminRemarks": [
+          {
+            "at": "2026-12-14T09:21:31.614Z",
+            "by": "后台管理员",
+            "text": "已电话确认，周五发货"
+          }
+        ],
+        "adminNote": "已电话确认，周五发货",
+        "allowedNextStatuses": []
+      },
+      "ms": 2
+    },
+    {
+      "id": "A9",
+      "title": "终态再改应 422",
+      "request": {
+        "method": "PATCH",
+        "path": "/api/admin/shop-orders/shop-order-mxn2chxb-96480c",
+        "body": {
+          "status": "cancelled"
+        }
+      },
+      "status": 422,
+      "headers": {
+        "cache-control": "no-store",
+        "content-type": "application/json; charset=utf-8"
+      },
+      "response": {
+        "code": "SHOP_ORDER_STATUS_INVALID",
+        "error": "订单当前状态「已完成」不允许变更为「已取消」",
+        "allowedNextStatuses": []
+      },
+      "ms": 2
+    },
+    {
+      "id": "A10",
+      "title": "既无状态也无备注应 422",
+      "request": {
+        "method": "PATCH",
+        "path": "/api/admin/shop-orders/shop-order-mxn2chxb-96480c",
+        "body": {}
+      },
+      "status": 422,
+      "headers": {
+        "cache-control": "no-store",
+        "content-type": "application/json; charset=utf-8"
+      },
+      "response": {
+        "code": "SHOP_ORDER_NOTHING_TO_UPDATE",
+        "error": "请提供要变更的状态或后台备注"
+      },
+      "ms": 1
+    },
+    {
+      "id": "A11",
+      "title": "买家侧回看：已完成",
+      "request": {
+        "method": "GET",
+        "path": "/api/miniprogram/shop/orders/shop-order-mxn2chxb-96480c"
+      },
+      "status": 200,
+      "headers": {
+        "cache-control": "no-store",
+        "content-type": "application/json; charset=utf-8"
+      },
+      "response": {
+        "order": {
+          "id": "shop-order-mxn2chxb-96480c",
+          "orderNo": "SO202612140921312346",
+          "items": [
+            {
+              "productId": "shop-product-mxn2chvo-5cfddc",
+              "title": "方糖小绿表",
+              "coverImage": "./images/shop-e2e-mxn2chv4-13112a.webp",
+              "priceCny": 3180,
+              "priceFen": 318000,
+              "quantity": 1,
+              "lineFen": 318000,
+              "originalPriceFen": 388000
+            },
+            {
+              "productId": "shop-product-mxn2chvr-c0ee54",
+              "title": "常青藤项链耳钉套装",
+              "coverImage": "./images/shop-e2e-mxn2chmx-f1d2a2.webp",
+              "priceCny": 1390,
+              "priceFen": 139000,
+              "quantity": 1,
+              "lineFen": 139000,
+              "originalPriceFen": 169000
+            }
+          ],
+          "totalFen": 457000,
+          "totalCny": 4570,
+          "originalTotalFen": 557000,
+          "originalTotalCny": 5570,
+          "address": {
+            "name": "林小姐",
+            "phone": "138****0000",
+            "province": "广东省",
+            "city": "广州市",
+            "district": "天河区",
+            "detail": "珠江新城 ×× 号"
+          },
+          "delivery": "express",
+          "deliveryLabel": "快递配送",
+          "giftNote": "愿每一刻都闪耀",
+          "remark": "请用礼盒包装，附祝福卡片",
+          "status": "completed",
+          "statusLabel": "已完成",
+          "statusHistory": [
+            {
+              "status": "pending_confirm",
+              "at": "2026-12-14T09:21:31.582Z",
+              "actorType": "user",
+              "actorId": "mpu-buyer1",
+              "actorName": "设计稿买家",
+              "note": "买家提交订单"
+            },
+            {
+              "status": "confirmed",
+              "at": "2026-12-14T09:21:31.614Z",
+              "actorType": "admin",
+              "actorId": "admin",
+              "actorName": "后台管理员",
+              "note": "已电话确认，周五发货"
+            },
+            {
+              "status": "shipped",
+              "at": "2026-12-14T09:21:31.618Z",
+              "actorType": "admin",
+              "actorId": "admin",
+              "actorName": "后台管理员",
+              "note": ""
+            },
+            {
+              "status": "completed",
+              "at": "2026-12-14T09:21:31.620Z",
+              "actorType": "admin",
+              "actorId": "admin",
+              "actorName": "后台管理员",
+              "note": ""
+            }
+          ],
+          "cancelledAt": null,
+          "cancelReason": "",
+          "createdAt": "2026-12-14T09:21:31.582Z",
+          "updatedAt": "2026-12-14T09:21:31.620Z"
+        }
+      },
+      "ms": 2
+    },
+    {
+      "id": "A12",
+      "title": "买家列表 status=completed 应含该单",
+      "request": {
+        "method": "GET",
+        "path": "/api/miniprogram/shop/orders?status=completed"
+      },
+      "status": 200,
+      "headers": {
+        "cache-control": "no-store",
+        "content-type": "application/json; charset=utf-8"
+      },
+      "response": {
+        "items": [
+          {
+            "id": "shop-order-mxn2chxb-96480c",
+            "orderNo": "SO202612140921312346",
+            "items": [
+              {
+                "productId": "shop-product-mxn2chvo-5cfddc",
+                "title": "方糖小绿表",
+                "coverImage": "./images/shop-e2e-mxn2chv4-13112a.webp",
+                "priceCny": 3180,
+                "priceFen": 318000,
+                "quantity": 1,
+                "lineFen": 318000,
+                "originalPriceFen": 388000
+              },
+              {
+                "productId": "shop-product-mxn2chvr-c0ee54",
+                "title": "常青藤项链耳钉套装",
+                "coverImage": "./images/shop-e2e-mxn2chmx-f1d2a2.webp",
+                "priceCny": 1390,
+                "priceFen": 139000,
+                "quantity": 1,
+                "lineFen": 139000,
+                "originalPriceFen": 169000
+              }
+            ],
+            "totalFen": 457000,
+            "totalCny": 4570,
+            "originalTotalFen": 557000,
+            "originalTotalCny": 5570,
+            "address": {
+              "name": "林小姐",
+              "phone": "138****0000",
+              "province": "广东省",
+              "city": "广州市",
+              "district": "天河区",
+              "detail": "珠江新城 ×× 号"
+            },
+            "delivery": "express",
+            "deliveryLabel": "快递配送",
+            "giftNote": "愿每一刻都闪耀",
+            "remark": "请用礼盒包装，附祝福卡片",
+            "status": "completed",
+            "statusLabel": "已完成",
+            "statusHistory": [
+              {
+                "status": "pending_confirm",
+                "at": "2026-12-14T09:21:31.582Z",
+                "actorType": "user",
+                "actorId": "mpu-buyer1",
+                "actorName": "设计稿买家",
+                "note": "买家提交订单"
+              },
+              {
+                "status": "confirmed",
+                "at": "2026-12-14T09:21:31.614Z",
+                "actorType": "admin",
+                "actorId": "admin",
+                "actorName": "后台管理员",
+                "note": "已电话确认，周五发货"
+              },
+              {
+                "status": "shipped",
+                "at": "2026-12-14T09:21:31.618Z",
+                "actorType": "admin",
+                "actorId": "admin",
+                "actorName": "后台管理员",
+                "note": ""
+              },
+              {
+                "status": "completed",
+                "at": "2026-12-14T09:21:31.620Z",
+                "actorType": "admin",
+                "actorId": "admin",
+                "actorName": "后台管理员",
+                "note": ""
+              }
+            ],
+            "cancelledAt": null,
+            "cancelReason": "",
+            "createdAt": "2026-12-14T09:21:31.582Z",
+            "updatedAt": "2026-12-14T09:21:31.620Z"
+          }
+        ],
+        "total": 1,
+        "page": 1,
+        "pageSize": 10,
+        "status": "completed",
+        "hasMore": false
+      },
+      "ms": 2
+    },
+    {
+      "id": "A13",
+      "title": "后台订单接口无令牌应 401",
+      "request": {
+        "method": "GET",
+        "path": "/api/admin/shop-orders"
+      },
+      "status": 401,
+      "headers": {
+        "cache-control": "no-store",
+        "content-type": "application/json; charset=utf-8"
+      },
+      "response": {
+        "error": "未授权，请先登录后台"
+      },
+      "ms": 2
+    },
+    {
+      "id": "X0",
+      "title": "取消前库存",
+      "request": {
+        "method": "GET",
+        "path": "/api/miniprogram/shop/products/shop-product-mxn2chw2-c4293f"
+      },
+      "status": 200,
+      "headers": {
+        "cache-control": "no-store",
+        "content-type": "application/json; charset=utf-8"
+      },
+      "response": {
+        "product": {
+          "id": "shop-product-mxn2chw2-c4293f",
+          "title": "方糖小绿表 · 礼盒装",
+          "subtitle": "孔雀石腕表 · 品牌礼盒",
+          "priceCny": 3380,
+          "priceFen": 338000,
+          "originalPriceCny": 3980,
+          "originalPriceFen": 398000,
+          "coverImage": "./images/shop-e2e-mxn2chs2-27cd4b.webp",
+          "images": [
+            "./images/shop-e2e-mxn2chs2-27cd4b.webp"
+          ],
+          "categoryId": "shop-category-mxn2chvl-6b4761",
+          "stock": 4,
+          "inStock": true,
+          "detailSections": [
+            {
+              "image": "./images/shop-e2e-mxn2chs2-27cd4b.webp",
+              "html": "<p>方糖小绿表 · 礼盒装：孔雀石腕表 · 品牌礼盒。设计稿对照样本，仅本地临时实例。</p>"
+            },
+            {
+              "image": "",
+              "html": "<p>品牌直营 · 正品保障 · 顺丰包邮（服务承诺由前端固定文案，后端无字段）。</p>"
+            }
+          ],
+          "detailHtml": "<p>方糖小绿表 · 礼盒装：孔雀石腕表 · 品牌礼盒。设计稿对照样本，仅本地临时实例。</p><p>品牌直营 · 正品保障 · 顺丰包邮（服务承诺由前端固定文案，后端无字段）。</p>",
+          "sort": 60,
+          "createdAt": "2026-12-14T09:21:31.538Z",
+          "updatedAt": "2026-12-14T09:21:31.538Z"
+        }
+      },
+      "ms": 2
+    },
+    {
+      "id": "X1",
+      "title": "再下一单（用于取消回补）",
+      "request": {
+        "method": "POST",
+        "path": "/api/miniprogram/shop/orders",
+        "body": {
+          "items": [
+            {
+              "productId": "shop-product-mxn2chw2-c4293f",
+              "quantity": 2
+            }
+          ],
+          "address": {
+            "name": "林小姐",
+            "phone": "138****0000",
+            "province": "广东省",
+            "city": "广州市",
+            "district": "天河区",
+            "detail": "珠江新城 ×× 号"
+          }
+        }
+      },
+      "status": 201,
+      "headers": {
+        "cache-control": "no-store",
+        "content-type": "application/json; charset=utf-8"
+      },
+      "response": {
+        "order": {
+          "id": "shop-order-mxn2chyq-720dea",
+          "orderNo": "SO202612140921316022",
+          "items": [
+            {
+              "productId": "shop-product-mxn2chw2-c4293f",
+              "title": "方糖小绿表 · 礼盒装",
+              "coverImage": "./images/shop-e2e-mxn2chs2-27cd4b.webp",
+              "priceCny": 3380,
+              "priceFen": 338000,
+              "quantity": 2,
+              "lineFen": 676000,
+              "originalPriceFen": 398000
+            }
+          ],
+          "totalFen": 676000,
+          "totalCny": 6760,
+          "originalTotalFen": 796000,
+          "originalTotalCny": 7960,
+          "address": {
+            "name": "林小姐",
+            "phone": "138****0000",
+            "province": "广东省",
+            "city": "广州市",
+            "district": "天河区",
+            "detail": "珠江新城 ×× 号"
+          },
+          "delivery": "express",
+          "deliveryLabel": "快递配送",
+          "giftNote": "",
+          "remark": "",
+          "status": "pending_confirm",
+          "statusLabel": "待确认",
+          "statusHistory": [
+            {
+              "status": "pending_confirm",
+              "at": "2026-12-14T09:21:31.634Z",
+              "actorType": "user",
+              "actorId": "mpu-buyer1",
+              "actorName": "设计稿买家",
+              "note": "买家提交订单"
+            }
+          ],
+          "cancelledAt": null,
+          "cancelReason": "",
+          "createdAt": "2026-12-14T09:21:31.634Z",
+          "updatedAt": "2026-12-14T09:21:31.634Z"
+        }
+      },
+      "ms": 3
+    },
+    {
+      "id": "X2",
+      "title": "下单后库存",
+      "request": {
+        "method": "GET",
+        "path": "/api/miniprogram/shop/products/shop-product-mxn2chw2-c4293f"
+      },
+      "status": 200,
+      "headers": {
+        "cache-control": "no-store",
+        "content-type": "application/json; charset=utf-8"
+      },
+      "response": {
+        "product": {
+          "id": "shop-product-mxn2chw2-c4293f",
+          "title": "方糖小绿表 · 礼盒装",
+          "subtitle": "孔雀石腕表 · 品牌礼盒",
+          "priceCny": 3380,
+          "priceFen": 338000,
+          "originalPriceCny": 3980,
+          "originalPriceFen": 398000,
+          "coverImage": "./images/shop-e2e-mxn2chs2-27cd4b.webp",
+          "images": [
+            "./images/shop-e2e-mxn2chs2-27cd4b.webp"
+          ],
+          "categoryId": "shop-category-mxn2chvl-6b4761",
+          "stock": 2,
+          "inStock": true,
+          "detailSections": [
+            {
+              "image": "./images/shop-e2e-mxn2chs2-27cd4b.webp",
+              "html": "<p>方糖小绿表 · 礼盒装：孔雀石腕表 · 品牌礼盒。设计稿对照样本，仅本地临时实例。</p>"
+            },
+            {
+              "image": "",
+              "html": "<p>品牌直营 · 正品保障 · 顺丰包邮（服务承诺由前端固定文案，后端无字段）。</p>"
+            }
+          ],
+          "detailHtml": "<p>方糖小绿表 · 礼盒装：孔雀石腕表 · 品牌礼盒。设计稿对照样本，仅本地临时实例。</p><p>品牌直营 · 正品保障 · 顺丰包邮（服务承诺由前端固定文案，后端无字段）。</p>",
+          "sort": 60,
+          "createdAt": "2026-12-14T09:21:31.538Z",
+          "updatedAt": "2026-12-14T09:21:31.634Z"
+        }
+      },
+      "ms": 2
+    },
+    {
+      "id": "X3",
+      "title": "后台取消订单（带取消原因）",
+      "request": {
+        "method": "PATCH",
+        "path": "/api/admin/shop-orders/shop-order-mxn2chyq-720dea",
+        "body": {
+          "status": "cancelled",
+          "adminNote": "买家要求取消"
+        }
+      },
+      "status": 200,
+      "headers": {
+        "cache-control": "no-store",
+        "content-type": "application/json; charset=utf-8"
+      },
+      "response": {
+        "id": "shop-order-mxn2chyq-720dea",
+        "orderNo": "SO202612140921316022",
+        "items": [
+          {
+            "productId": "shop-product-mxn2chw2-c4293f",
+            "title": "方糖小绿表 · 礼盒装",
+            "coverImage": "./images/shop-e2e-mxn2chs2-27cd4b.webp",
+            "priceCny": 3380,
+            "priceFen": 338000,
+            "quantity": 2,
+            "lineFen": 676000,
+            "originalPriceFen": 398000
+          }
+        ],
+        "totalFen": 676000,
+        "totalCny": 6760,
+        "originalTotalFen": 796000,
+        "originalTotalCny": 7960,
+        "address": {
+          "name": "林小姐",
+          "phone": "138****0000",
+          "province": "广东省",
+          "city": "广州市",
+          "district": "天河区",
+          "detail": "珠江新城 ×× 号"
+        },
+        "delivery": "express",
+        "deliveryLabel": "快递配送",
+        "giftNote": "",
+        "remark": "",
+        "status": "cancelled",
+        "statusLabel": "已取消",
+        "statusHistory": [
+          {
+            "status": "pending_confirm",
+            "at": "2026-12-14T09:21:31.634Z",
+            "actorType": "user",
+            "actorId": "mpu-buyer1",
+            "actorName": "设计稿买家",
+            "note": "买家提交订单"
+          },
+          {
+            "status": "cancelled",
+            "at": "2026-12-14T09:21:31.639Z",
+            "actorType": "admin",
+            "actorId": "admin",
+            "actorName": "后台管理员",
+            "note": "买家要求取消"
+          }
+        ],
+        "cancelledAt": "2026-12-14T09:21:31.639Z",
+        "cancelReason": "买家要求取消",
+        "createdAt": "2026-12-14T09:21:31.634Z",
+        "updatedAt": "2026-12-14T09:21:31.639Z",
+        "userId": "mpu-buyer1",
+        "buyer": {
+          "id": "mpu-buyer1",
+          "nickname": "设计稿买家",
+          "phone": "861****8001",
+          "phoneMasked": "+86****8001"
+        },
+        "adminRemarks": [
+          {
+            "at": "2026-12-14T09:21:31.639Z",
+            "by": "后台管理员",
+            "text": "买家要求取消"
+          }
+        ],
+        "adminNote": "买家要求取消",
+        "allowedNextStatuses": []
+      },
+      "ms": 3
+    },
+    {
+      "id": "X4",
+      "title": "取消后库存应回补",
+      "request": {
+        "method": "GET",
+        "path": "/api/miniprogram/shop/products/shop-product-mxn2chw2-c4293f"
+      },
+      "status": 200,
+      "headers": {
+        "cache-control": "no-store",
+        "content-type": "application/json; charset=utf-8"
+      },
+      "response": {
+        "product": {
+          "id": "shop-product-mxn2chw2-c4293f",
+          "title": "方糖小绿表 · 礼盒装",
+          "subtitle": "孔雀石腕表 · 品牌礼盒",
+          "priceCny": 3380,
+          "priceFen": 338000,
+          "originalPriceCny": 3980,
+          "originalPriceFen": 398000,
+          "coverImage": "./images/shop-e2e-mxn2chs2-27cd4b.webp",
+          "images": [
+            "./images/shop-e2e-mxn2chs2-27cd4b.webp"
+          ],
+          "categoryId": "shop-category-mxn2chvl-6b4761",
+          "stock": 4,
+          "inStock": true,
+          "detailSections": [
+            {
+              "image": "./images/shop-e2e-mxn2chs2-27cd4b.webp",
+              "html": "<p>方糖小绿表 · 礼盒装：孔雀石腕表 · 品牌礼盒。设计稿对照样本，仅本地临时实例。</p>"
+            },
+            {
+              "image": "",
+              "html": "<p>品牌直营 · 正品保障 · 顺丰包邮（服务承诺由前端固定文案，后端无字段）。</p>"
+            }
+          ],
+          "detailHtml": "<p>方糖小绿表 · 礼盒装：孔雀石腕表 · 品牌礼盒。设计稿对照样本，仅本地临时实例。</p><p>品牌直营 · 正品保障 · 顺丰包邮（服务承诺由前端固定文案，后端无字段）。</p>",
+          "sort": 60,
+          "createdAt": "2026-12-14T09:21:31.538Z",
+          "updatedAt": "2026-12-14T09:21:31.639Z"
+        }
+      },
+      "ms": 1
+    },
+    {
+      "id": "X5",
+      "title": "买家侧回看：已取消",
+      "request": {
+        "method": "GET",
+        "path": "/api/miniprogram/shop/orders/shop-order-mxn2chyq-720dea"
+      },
+      "status": 200,
+      "headers": {
+        "cache-control": "no-store",
+        "content-type": "application/json; charset=utf-8"
+      },
+      "response": {
+        "order": {
+          "id": "shop-order-mxn2chyq-720dea",
+          "orderNo": "SO202612140921316022",
+          "items": [
+            {
+              "productId": "shop-product-mxn2chw2-c4293f",
+              "title": "方糖小绿表 · 礼盒装",
+              "coverImage": "./images/shop-e2e-mxn2chs2-27cd4b.webp",
+              "priceCny": 3380,
+              "priceFen": 338000,
+              "quantity": 2,
+              "lineFen": 676000,
+              "originalPriceFen": 398000
+            }
+          ],
+          "totalFen": 676000,
+          "totalCny": 6760,
+          "originalTotalFen": 796000,
+          "originalTotalCny": 7960,
+          "address": {
+            "name": "林小姐",
+            "phone": "138****0000",
+            "province": "广东省",
+            "city": "广州市",
+            "district": "天河区",
+            "detail": "珠江新城 ×× 号"
+          },
+          "delivery": "express",
+          "deliveryLabel": "快递配送",
+          "giftNote": "",
+          "remark": "",
+          "status": "cancelled",
+          "statusLabel": "已取消",
+          "statusHistory": [
+            {
+              "status": "pending_confirm",
+              "at": "2026-12-14T09:21:31.634Z",
+              "actorType": "user",
+              "actorId": "mpu-buyer1",
+              "actorName": "设计稿买家",
+              "note": "买家提交订单"
+            },
+            {
+              "status": "cancelled",
+              "at": "2026-12-14T09:21:31.639Z",
+              "actorType": "admin",
+              "actorId": "admin",
+              "actorName": "后台管理员",
+              "note": "买家要求取消"
+            }
+          ],
+          "cancelledAt": "2026-12-14T09:21:31.639Z",
+          "cancelReason": "买家要求取消",
+          "createdAt": "2026-12-14T09:21:31.634Z",
+          "updatedAt": "2026-12-14T09:21:31.639Z"
+        }
+      },
+      "ms": 2
+    },
+    {
+      "id": "Z1",
+      "title": "后台下架商品",
+      "request": {
+        "method": "PATCH",
+        "path": "/api/admin/shop-products/shop-product-mxn2chvu-9c6b6b",
+        "body": {
+          "status": "unpublished"
+        }
+      },
+      "status": 200,
+      "headers": {
+        "cache-control": "no-store",
+        "content-type": "application/json; charset=utf-8"
+      },
+      "response": {
+        "id": "shop-product-mxn2chvu-9c6b6b",
+        "title": "蝴蝶系列项链耳钉",
+        "subtitle": "母贝光泽 · 轻奢设计",
+        "priceCny": 1190,
+        "priceFen": 119000,
+        "originalPriceCny": null,
+        "images": [
+          "images/shop-e2e-mxn2chha-e7baed.webp"
+        ],
+        "coverImage": "images/shop-e2e-mxn2chha-e7baed.webp",
+        "categoryId": "shop-category-mxn2chvi-bcbc9f",
+        "stock": 5,
+        "inStock": true,
+        "detailSections": [
+          {
+            "image": "images/shop-e2e-mxn2chha-e7baed.webp",
+            "html": "<p>蝴蝶系列项链耳钉：母贝光泽 · 轻奢设计。设计稿对照样本，仅本地临时实例。</p>"
+          },
+          {
+            "image": "",
+            "html": "<p>品牌直营 · 正品保障 · 顺丰包邮（服务承诺由前端固定文案，后端无字段）。</p>"
+          }
+        ],
+        "status": "unpublished",
+        "sort": 30,
+        "createdAt": "2026-12-14T09:21:31.530Z",
+        "updatedAt": "2026-12-14T09:21:31.645Z"
+      },
+      "ms": 3
+    },
+    {
+      "id": "Z2",
+      "title": "下架后公开详情应 404",
+      "request": {
+        "method": "GET",
+        "path": "/api/miniprogram/shop/products/shop-product-mxn2chvu-9c6b6b"
+      },
+      "status": 404,
+      "headers": {
+        "cache-control": "no-store",
+        "content-type": "application/json; charset=utf-8"
+      },
+      "response": {
+        "code": "SHOP_PRODUCT_NOT_FOUND",
+        "error": "商品不存在或已下架"
+      },
+      "ms": 2
+    },
+    {
+      "id": "Z3",
+      "title": "下架后列表 total 应减 1",
+      "request": {
+        "method": "GET",
+        "path": "/api/miniprogram/shop/products?pageSize=50"
+      },
+      "status": 200,
+      "headers": {
+        "cache-control": "no-store",
+        "content-type": "application/json; charset=utf-8"
+      },
+      "response": {
+        "items": [
+          {
+            "id": "shop-product-mxn2chvo-5cfddc",
+            "title": "方糖小绿表",
+            "subtitle": "孔雀石表盘 · 金色钢带",
+            "priceCny": 3180,
+            "priceFen": 318000,
+            "originalPriceCny": 3880,
+            "originalPriceFen": 388000,
+            "coverImage": "./images/shop-e2e-mxn2chv4-13112a.webp",
+            "images": [
+              "./images/shop-e2e-mxn2chv4-13112a.webp",
+              "./images/shop-e2e-mxn2chmh-4e8e4b.webp"
+            ],
+            "categoryId": "shop-category-mxn2chvd-aba259",
+            "stock": 11,
+            "inStock": true,
+            "detailSections": [
+              {
+                "image": "./images/shop-e2e-mxn2chv4-13112a.webp",
+                "html": "<p>方糖小绿表：孔雀石表盘 · 金色钢带。设计稿对照样本，仅本地临时实例。</p>"
+              },
+              {
+                "image": "",
+                "html": "<p>品牌直营 · 正品保障 · 顺丰包邮（服务承诺由前端固定文案，后端无字段）。</p>"
+              }
+            ],
+            "detailHtml": "<p>方糖小绿表：孔雀石表盘 · 金色钢带。设计稿对照样本，仅本地临时实例。</p><p>品牌直营 · 正品保障 · 顺丰包邮（服务承诺由前端固定文案，后端无字段）。</p>",
+            "sort": 10,
+            "createdAt": "2026-12-14T09:21:31.524Z",
+            "updatedAt": "2026-12-14T09:21:31.583Z"
+          },
+          {
+            "id": "shop-product-mxn2chvr-c0ee54",
+            "title": "常青藤项链耳钉套装",
+            "subtitle": "复古绿 · 精致礼盒",
+            "priceCny": 1390,
+            "priceFen": 139000,
+            "originalPriceCny": 1690,
+            "originalPriceFen": 169000,
+            "coverImage": "./images/shop-e2e-mxn2chmx-f1d2a2.webp",
+            "images": [
+              "./images/shop-e2e-mxn2chmx-f1d2a2.webp"
+            ],
+            "categoryId": "shop-category-mxn2chvg-f678c2",
+            "stock": 7,
+            "inStock": true,
+            "detailSections": [
+              {
+                "image": "./images/shop-e2e-mxn2chmx-f1d2a2.webp",
+                "html": "<p>常青藤项链耳钉套装：复古绿 · 精致礼盒。设计稿对照样本，仅本地临时实例。</p>"
+              },
+              {
+                "image": "",
+                "html": "<p>品牌直营 · 正品保障 · 顺丰包邮（服务承诺由前端固定文案，后端无字段）。</p>"
+              }
+            ],
+            "detailHtml": "<p>常青藤项链耳钉套装：复古绿 · 精致礼盒。设计稿对照样本，仅本地临时实例。</p><p>品牌直营 · 正品保障 · 顺丰包邮（服务承诺由前端固定文案，后端无字段）。</p>",
+            "sort": 20,
+            "createdAt": "2026-12-14T09:21:31.527Z",
+            "updatedAt": "2026-12-14T09:21:31.583Z"
+          },
+          {
+            "id": "shop-product-mxn2chvx-ad94b1",
+            "title": "日心说星球项链",
+            "subtitle": "多彩宝石 · 节日礼物",
+            "priceCny": 1090,
+            "priceFen": 109000,
+            "originalPriceCny": null,
+            "originalPriceFen": null,
+            "coverImage": "./images/shop-e2e-mxn2chp4-77ccd1.webp",
+            "images": [
+              "./images/shop-e2e-mxn2chp4-77ccd1.webp"
+            ],
+            "categoryId": "shop-category-mxn2chvg-f678c2",
+            "stock": 0,
+            "inStock": false,
+            "detailSections": [
+              {
+                "image": "./images/shop-e2e-mxn2chp4-77ccd1.webp",
+                "html": "<p>日心说星球项链：多彩宝石 · 节日礼物。设计稿对照样本，仅本地临时实例。</p>"
+              },
+              {
+                "image": "",
+                "html": "<p>品牌直营 · 正品保障 · 顺丰包邮（服务承诺由前端固定文案，后端无字段）。</p>"
+              }
+            ],
+            "detailHtml": "<p>日心说星球项链：多彩宝石 · 节日礼物。设计稿对照样本，仅本地临时实例。</p><p>品牌直营 · 正品保障 · 顺丰包邮（服务承诺由前端固定文案，后端无字段）。</p>",
+            "sort": 40,
+            "createdAt": "2026-12-14T09:21:31.533Z",
+            "updatedAt": "2026-12-14T09:21:31.533Z"
+          },
+          {
+            "id": "shop-product-mxn2chvz-19f6f4",
+            "title": "LOLA ROSE 甄选礼遇礼盒",
+            "subtitle": "标准礼盒包装 · 可附祝福卡片",
+            "priceCny": 690,
+            "priceFen": 69000,
+            "originalPriceCny": null,
+            "originalPriceFen": null,
+            "coverImage": "./images/shop-e2e-mxn2chnk-74570f.webp",
+            "images": [
+              "./images/shop-e2e-mxn2chnk-74570f.webp"
+            ],
+            "categoryId": "shop-category-mxn2chva-e9e4b9",
+            "stock": 6,
+            "inStock": true,
+            "detailSections": [
+              {
+                "image": "./images/shop-e2e-mxn2chnk-74570f.webp",
+                "html": "<p>LOLA ROSE 甄选礼遇礼盒：标准礼盒包装 · 可附祝福卡片。设计稿对照样本，仅本地临时实例。</p>"
+              },
+              {
+                "image": "",
+                "html": "<p>品牌直营 · 正品保障 · 顺丰包邮（服务承诺由前端固定文案，后端无字段）。</p>"
+              }
+            ],
+            "detailHtml": "<p>LOLA ROSE 甄选礼遇礼盒：标准礼盒包装 · 可附祝福卡片。设计稿对照样本，仅本地临时实例。</p><p>品牌直营 · 正品保障 · 顺丰包邮（服务承诺由前端固定文案，后端无字段）。</p>",
+            "sort": 50,
+            "createdAt": "2026-12-14T09:21:31.535Z",
+            "updatedAt": "2026-12-14T09:21:31.535Z"
+          },
+          {
+            "id": "shop-product-mxn2chw2-c4293f",
+            "title": "方糖小绿表 · 礼盒装",
+            "subtitle": "孔雀石腕表 · 品牌礼盒",
+            "priceCny": 3380,
+            "priceFen": 338000,
+            "originalPriceCny": 3980,
+            "originalPriceFen": 398000,
+            "coverImage": "./images/shop-e2e-mxn2chs2-27cd4b.webp",
+            "images": [
+              "./images/shop-e2e-mxn2chs2-27cd4b.webp"
+            ],
+            "categoryId": "shop-category-mxn2chvl-6b4761",
+            "stock": 4,
+            "inStock": true,
+            "detailSections": [
+              {
+                "image": "./images/shop-e2e-mxn2chs2-27cd4b.webp",
+                "html": "<p>方糖小绿表 · 礼盒装：孔雀石腕表 · 品牌礼盒。设计稿对照样本，仅本地临时实例。</p>"
+              },
+              {
+                "image": "",
+                "html": "<p>品牌直营 · 正品保障 · 顺丰包邮（服务承诺由前端固定文案，后端无字段）。</p>"
+              }
+            ],
+            "detailHtml": "<p>方糖小绿表 · 礼盒装：孔雀石腕表 · 品牌礼盒。设计稿对照样本，仅本地临时实例。</p><p>品牌直营 · 正品保障 · 顺丰包邮（服务承诺由前端固定文案，后端无字段）。</p>",
+            "sort": 60,
+            "createdAt": "2026-12-14T09:21:31.538Z",
+            "updatedAt": "2026-12-14T09:21:31.639Z"
+          }
+        ],
+        "total": 5,
+        "page": 1,
+        "pageSize": 50,
+        "sort": "recommend",
+        "categoryId": "",
+        "hasMore": false
+      },
+      "ms": 2
+    },
+    {
+      "id": "Z4",
+      "title": "下架后分类 productCount 应减 1",
+      "request": {
+        "method": "GET",
+        "path": "/api/miniprogram/shop/categories"
+      },
+      "status": 200,
+      "headers": {
+        "cache-control": "no-store",
+        "content-type": "application/json; charset=utf-8"
+      },
+      "response": {
+        "items": [
+          {
+            "id": "shop-category-mxn2chva-e9e4b9",
+            "name": "精选",
+            "sort": 1,
+            "productCount": 1
+          },
+          {
+            "id": "shop-category-mxn2chvd-aba259",
+            "name": "腕表",
+            "sort": 2,
+            "productCount": 1
+          },
+          {
+            "id": "shop-category-mxn2chvg-f678c2",
+            "name": "项链",
+            "sort": 3,
+            "productCount": 2
+          },
+          {
+            "id": "shop-category-mxn2chvi-bcbc9f",
+            "name": "耳饰",
+            "sort": 4,
+            "productCount": 0
+          },
+          {
+            "id": "shop-category-mxn2chvl-6b4761",
+            "name": "礼盒",
+            "sort": 5,
+            "productCount": 1
+          }
+        ]
+      },
+      "ms": 1
+    }
+  ]
+}

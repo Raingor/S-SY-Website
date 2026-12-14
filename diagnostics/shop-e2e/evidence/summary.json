@@ -1,0 +1,451 @@
+{
+  "generatedAt": "2026-12-14T09:21:32.058Z",
+  "report": {
+    "uploadStrategy": "local(public/images)",
+    "localImageHead": {
+      "url": "/images/shop-e2e-mxn2chha-e7baed.webp",
+      "status": 200,
+      "contentType": "image/webp"
+    },
+    "priceFields": {
+      "方糖小绿表": {
+        "priceCny": 3180,
+        "priceFen": 318000
+      },
+      "常青藤项链耳钉套装": {
+        "priceCny": 1390,
+        "priceFen": 139000
+      },
+      "蝴蝶系列项链耳钉": {
+        "priceCny": 1190,
+        "priceFen": 119000
+      },
+      "日心说星球项链": {
+        "priceCny": 1090,
+        "priceFen": 109000
+      },
+      "LOLA ROSE 甄选礼遇礼盒": {
+        "priceCny": 690,
+        "priceFen": 69000
+      },
+      "方糖小绿表 · 礼盒装": {
+        "priceCny": 3380,
+        "priceFen": 338000
+      },
+      "草稿：尚未上架的测试商品": {
+        "priceCny": 999,
+        "priceFen": 99900
+      }
+    },
+    "listPagination": {
+      "total": 6,
+      "page": 1,
+      "pageSize": 4,
+      "hasMore": true,
+      "ids": [
+        "shop-product-mxn2chvo-5cfddc",
+        "shop-product-mxn2chvr-c0ee54",
+        "shop-product-mxn2chvu-9c6b6b",
+        "shop-product-mxn2chvx-ad94b1"
+      ]
+    },
+    "listPage2": {
+      "ids": [
+        "shop-product-mxn2chvz-19f6f4",
+        "shop-product-mxn2chw2-c4293f"
+      ],
+      "hasMore": false
+    },
+    "sorts": {
+      "recommend": [
+        {
+          "title": "方糖小绿表",
+          "priceCny": 3180,
+          "sort": 10
+        },
+        {
+          "title": "常青藤项链耳钉套装",
+          "priceCny": 1390,
+          "sort": 20
+        },
+        {
+          "title": "蝴蝶系列项链耳钉",
+          "priceCny": 1190,
+          "sort": 30
+        },
+        {
+          "title": "日心说星球项链",
+          "priceCny": 1090,
+          "sort": 40
+        },
+        {
+          "title": "LOLA ROSE 甄选礼遇礼盒",
+          "priceCny": 690,
+          "sort": 50
+        },
+        {
+          "title": "方糖小绿表 · 礼盒装",
+          "priceCny": 3380,
+          "sort": 60
+        }
+      ],
+      "newest": [
+        {
+          "title": "方糖小绿表 · 礼盒装",
+          "priceCny": 3380,
+          "sort": 60
+        },
+        {
+          "title": "LOLA ROSE 甄选礼遇礼盒",
+          "priceCny": 690,
+          "sort": 50
+        },
+        {
+          "title": "日心说星球项链",
+          "priceCny": 1090,
+          "sort": 40
+        },
+        {
+          "title": "蝴蝶系列项链耳钉",
+          "priceCny": 1190,
+          "sort": 30
+        },
+        {
+          "title": "常青藤项链耳钉套装",
+          "priceCny": 1390,
+          "sort": 20
+        },
+        {
+          "title": "方糖小绿表",
+          "priceCny": 3180,
+          "sort": 10
+        }
+      ],
+      "price-asc": [
+        {
+          "title": "LOLA ROSE 甄选礼遇礼盒",
+          "priceCny": 690,
+          "sort": 50
+        },
+        {
+          "title": "日心说星球项链",
+          "priceCny": 1090,
+          "sort": 40
+        },
+        {
+          "title": "蝴蝶系列项链耳钉",
+          "priceCny": 1190,
+          "sort": 30
+        },
+        {
+          "title": "常青藤项链耳钉套装",
+          "priceCny": 1390,
+          "sort": 20
+        },
+        {
+          "title": "方糖小绿表",
+          "priceCny": 3180,
+          "sort": 10
+        },
+        {
+          "title": "方糖小绿表 · 礼盒装",
+          "priceCny": 3380,
+          "sort": 60
+        }
+      ],
+      "price-desc": [
+        {
+          "title": "方糖小绿表 · 礼盒装",
+          "priceCny": 3380,
+          "sort": 60
+        },
+        {
+          "title": "方糖小绿表",
+          "priceCny": 3180,
+          "sort": 10
+        },
+        {
+          "title": "常青藤项链耳钉套装",
+          "priceCny": 1390,
+          "sort": 20
+        },
+        {
+          "title": "蝴蝶系列项链耳钉",
+          "priceCny": 1190,
+          "sort": 30
+        },
+        {
+          "title": "日心说星球项链",
+          "priceCny": 1090,
+          "sort": 40
+        },
+        {
+          "title": "LOLA ROSE 甄选礼遇礼盒",
+          "priceCny": 690,
+          "sort": 50
+        }
+      ]
+    },
+    "paramCoercion": {
+      "page": 1,
+      "pageSize": 50,
+      "sort": "recommend",
+      "hasMore": false,
+      "alphaPageSize": 10
+    },
+    "filter_精选": {
+      "total": 1,
+      "titles": [
+        "LOLA ROSE 甄选礼遇礼盒"
+      ]
+    },
+    "filter_腕表": {
+      "total": 1,
+      "titles": [
+        "方糖小绿表"
+      ]
+    },
+    "filter_项链": {
+      "total": 2,
+      "titles": [
+        "常青藤项链耳钉套装",
+        "日心说星球项链"
+      ]
+    },
+    "filter_耳饰": {
+      "total": 1,
+      "titles": [
+        "蝴蝶系列项链耳钉"
+      ]
+    },
+    "filter_礼盒": {
+      "total": 1,
+      "titles": [
+        "方糖小绿表 · 礼盒装"
+      ]
+    },
+    "categories": [
+      {
+        "id": "shop-category-mxn2chva-e9e4b9",
+        "name": "精选",
+        "sort": 1,
+        "productCount": 1
+      },
+      {
+        "id": "shop-category-mxn2chvd-aba259",
+        "name": "腕表",
+        "sort": 2,
+        "productCount": 1
+      },
+      {
+        "id": "shop-category-mxn2chvg-f678c2",
+        "name": "项链",
+        "sort": 3,
+        "productCount": 2
+      },
+      {
+        "id": "shop-category-mxn2chvi-bcbc9f",
+        "name": "耳饰",
+        "sort": 4,
+        "productCount": 1
+      },
+      {
+        "id": "shop-category-mxn2chvl-6b4761",
+        "name": "礼盒",
+        "sort": 5,
+        "productCount": 1
+      }
+    ],
+    "summary": {
+      "productCount": 6,
+      "categoryCount": 5
+    },
+    "detailKeys": [
+      "id",
+      "title",
+      "subtitle",
+      "priceCny",
+      "priceFen",
+      "originalPriceCny",
+      "originalPriceFen",
+      "coverImage",
+      "images",
+      "categoryId",
+      "stock",
+      "inStock",
+      "detailSections",
+      "detailHtml",
+      "sort",
+      "createdAt",
+      "updatedAt"
+    ],
+    "detailSample": {
+      "id": "shop-product-mxn2chvo-5cfddc",
+      "title": "方糖小绿表",
+      "subtitle": "孔雀石表盘 · 金色钢带",
+      "priceCny": 3180,
+      "priceFen": 318000,
+      "originalPriceCny": 3880,
+      "originalPriceFen": 388000,
+      "coverImage": "./images/shop-e2e-mxn2chv4-13112a.webp",
+      "images": [
+        "./images/shop-e2e-mxn2chv4-13112a.webp",
+        "./images/shop-e2e-mxn2chmh-4e8e4b.webp"
+      ],
+      "categoryId": "shop-category-mxn2chvd-aba259",
+      "stock": 12,
+      "inStock": true,
+      "detailSections": [
+        {
+          "image": "./images/shop-e2e-mxn2chv4-13112a.webp",
+          "html": "<p>方糖小绿表：孔雀石表盘 · 金色钢带。设计稿对照样本，仅本地临时实例。</p>"
+        },
+        {
+          "image": "",
+          "html": "<p>品牌直营 · 正品保障 · 顺丰包邮（服务承诺由前端固定文案，后端无字段）。</p>"
+        }
+      ],
+      "detailHtml": "<p>方糖小绿表：孔雀石表盘 · 金色钢带。设计稿对照样本，仅本地临时实例。</p><p>品牌直营 · 正品保障 · 顺丰包邮（服务承诺由前端固定文案，后端无字段）。</p>",
+      "sort": 10,
+      "createdAt": "2026-12-14T09:21:31.524Z",
+      "updatedAt": "2026-12-14T09:21:31.524Z"
+    },
+    "addressMasked": {
+      "name": "林小姐",
+      "phone": "138****0000",
+      "province": "广东省",
+      "city": "广州市",
+      "district": "天河区",
+      "detail": "珠江新城 ×× 号"
+    },
+    "order": {
+      "id": "shop-order-mxn2chxb-96480c",
+      "orderNo": "SO202612140921312346",
+      "totalFen": 457000,
+      "totalCny": 4570,
+      "originalTotalFen": 557000,
+      "status": "pending_confirm",
+      "items": [
+        {
+          "title": "方糖小绿表",
+          "priceCny": 3180,
+          "priceFen": 318000,
+          "quantity": 1,
+          "lineFen": 318000
+        },
+        {
+          "title": "常青藤项链耳钉套装",
+          "priceCny": 1390,
+          "priceFen": 139000,
+          "quantity": 1,
+          "lineFen": 139000
+        }
+      ],
+      "addressMasked": {
+        "name": "林小姐",
+        "phone": "138****0000",
+        "province": "广东省",
+        "city": "广州市",
+        "district": "天河区",
+        "detail": "珠江新城 ×× 号"
+      },
+      "delivery": "express",
+      "deliveryLabel": "快递配送",
+      "giftNote": "愿每一刻都闪耀",
+      "remark": "请用礼盒包装，附祝福卡片",
+      "statusLabel": "待确认",
+      "statusHistory": [
+        {
+          "status": "pending_confirm",
+          "actorType": "user",
+          "actorName": "设计稿买家",
+          "note": "买家提交订单"
+        }
+      ],
+      "hasOpenid": false
+    },
+    "stock": {
+      "before": 12,
+      "after": 11,
+      "deducted": 1
+    },
+    "adminCounts": {
+      "all": 1,
+      "pending_confirm": 1,
+      "confirmed": 0,
+      "shipped": 0,
+      "completed": 0,
+      "cancelled": 0
+    },
+    "adminBuyer": {
+      "id": "mpu-buyer1",
+      "nickname": "设计稿买家",
+      "phoneMasked": "+86****8001",
+      "hasPhoneFull": true
+    },
+    "adminAllowedNext": [
+      "confirmed",
+      "cancelled"
+    ],
+    "buyerStatusHistory": [
+      {
+        "status": "pending_confirm",
+        "actorType": "user",
+        "note": "买家提交订单"
+      },
+      {
+        "status": "confirmed",
+        "actorType": "admin",
+        "note": "已电话确认，周五发货"
+      }
+    ],
+    "buyerPayloadHasAdminRemarks": false,
+    "cancelReason": "买家要求取消",
+    "restock": {
+      "before": 4,
+      "afterOrder": 2,
+      "afterCancel": 4,
+      "restored": true
+    },
+    "categoriesAfterUnpublish": [
+      {
+        "id": "shop-category-mxn2chva-e9e4b9",
+        "name": "精选",
+        "sort": 1,
+        "productCount": 1
+      },
+      {
+        "id": "shop-category-mxn2chvd-aba259",
+        "name": "腕表",
+        "sort": 2,
+        "productCount": 1
+      },
+      {
+        "id": "shop-category-mxn2chvg-f678c2",
+        "name": "项链",
+        "sort": 3,
+        "productCount": 2
+      },
+      {
+        "id": "shop-category-mxn2chvi-bcbc9f",
+        "name": "耳饰",
+        "sort": 4,
+        "productCount": 0
+      },
+      {
+        "id": "shop-category-mxn2chvl-6b4761",
+        "name": "礼盒",
+        "sort": 5,
+        "productCount": 1
+      }
+    ],
+    "persisted": {
+      "products": 7,
+      "categories": 5,
+      "orders": 2
+    },
+    "tempDir": "/var/folders/6m/0rdwr_dj3mx0k24r6bwmvx040000gn/T/sy-shop-e2e-xQYQW2",
+    "serverLogTail": "Greece Travel Butler server: http://127.0.0.1:63453/ (console: /manage-9f3k7)\n"
+  },
+  "failures": []
+}
