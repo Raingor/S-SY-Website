@@ -182,6 +182,15 @@ POST /api/miniprogram/shop/orders   Authorization: Bearer mpv1.<买家>
 
 库存 1 件 + **5 单真并发**：`statuses:[201,422,422,422,422]`，`codes:[ok, STOCK_INSUFFICIENT ×4]`，成功后 `stock:1→0`。**与契约承诺完全一致。**
 
+### 2.12 仓库自带回归脚本（顺带验证）
+
+| 脚本 | 结果 |
+| --- | --- |
+| `npm run test:shop-api` | **exit 0** — `shop API contract PASS` |
+| `npm run test:shop-order` | **exit 0** — 状态流转/备注留痕/筛选分页全绿（`counts={all:4,pending_confirm:2,completed:1,cancelled:1}`） |
+
+⚠️ **但这两个脚本在「仓库里没有 `node_modules`」时会以 `server not ready` 失败**（exit 1），且错误信息完全不提原因：它们把 `join(root,'node_modules')` 直接 symlink 到临时目录，目标不存在时 server 起不来。本次复现：先在无 `node_modules` 的 worktree 里跑 → 2 个脚本都 `server not ready`；把主 checkout 的 `node_modules` symlink 过来后 → 2 个都 exit 0。**属测试卫生问题，不是产品回归**（详见 §5-12）。
+
 ---
 
 ## 3. 设计稿 ↔ 后端字段缺口清单（主交付物）
@@ -317,7 +326,9 @@ POST /api/miniprogram/shop/orders   Authorization: Bearer mpv1.<买家>
 8. **素材数量不足**：设计稿详情页轮播「1 / 5」，7 张素材按款分摊后每款只有 1–2 张；缺的是**素材**不是字段。
 9. **「礼遇」角标是否在图片里**：首页第 2 排「礼遇」标签可能是素材图自带（视觉分析无法 100% 区分叠层），未核实。
 10. **`settings` 里没有店铺品牌字段这一点**，是基于 `grep 店铺|门店` 只命中注释 + 通读 `publicHome/publicSettings` 得出的，没有穷举所有 settings 键。
-11. 系统里另有 `sy-shop-api-*` / `sy-shop-order-*` 临时目录（属仓库既有回归脚本的历史残留，非本次产生），未清理。
+11. 系统里另有 `sy-shop-api-*` / `sy-shop-order-*` 临时目录（属仓库既有回归脚本的历史残留，非本次产生），已一并清理；这些脚本**不自清理且不校验 `node_modules` 是否存在**。
+12. **回归脚本的 `node_modules` 陷阱（已复现并定位）**：`scripts/test-shop-api.mjs` / `test-shop-order.mjs` 里 `symlink(join(root,'node_modules'), …)` 在仓库没有 `node_modules` 时（新 clone / 新 worktree）会链接到一个不存在的目标，server 起不来，报错只有 `server not ready: ` + 空日志，看不出原因。本次先把主 checkout 的 `node_modules` symlink 到 worktree（`.gitignore` 已忽略）后两个脚本才能跑出 exit 0。建议：脚本加 `existsSync` 预检并报明确错误，或在 `before` 里 `npm ci`。
+13. **`docs/shop-commerce.md` 未列出的状态**：'cancelled' 之后能否重新下单、退款怎么处理，文档写「取消后线下重下」，但口头/线下流程未落地到接口，属流程缺口不是代码缺陷。
 
 ---
 
