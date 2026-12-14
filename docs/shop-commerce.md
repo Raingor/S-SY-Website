@@ -1,433 +1,227 @@
-# 商品售卖（小程序店铺）后台与只读接口契约
+# 商品售卖唯一契约（SKU / 店铺配置 v2）
 
-第一期范围：**后台维护 + 小程序只读接口**。第二期范围：**订单入库 + 后台订单管理（不含在线支付）**。
-付款由客服 / 线下确认，因此没有 `pending-payment` / `refunded` 之类的状态，也不接微信支付、退款与物流接口。
-前台形态参考小红书店铺（店铺卡片 → 商品网格 → 商品详情 → 提交订单），由小程序端另行实现。
+冻结日期：2026-12-14。本文件取代此前不含 SKU 的商品契约，是后续购物车与礼遇卡批次的唯一接口依据。
+本批：商品 SKU、人工展示字段、店铺及配送配置、订单 SKU 快照和库存。
+状态仍为线下确认订单，不接支付。本次未部署，线上行为不因文档冻结而自动改变。
 
-- 后台入口：`/manage-9f3k7` → 侧栏「商品与售卖」
-- 后台维护项：「商品管理」`shopProducts`、「商品订单」`shopOrders`、「商品分类」`shopCategories`
-- 对外只读前缀：`/api/miniprogram/shop/...`
-- 回归脚本：`npm run test:shop-api`（`scripts/test-shop-api.mjs`）、`npm run test:shop-order`（`scripts/test-shop-order.mjs`）
+## 1. 通用约定与兼容
 
-## 数据模型
+- 后台入口：/manage-9f3k7 → 商品与售卖 → 商品管理；新增「店铺与服务配置」按钮。Vue 2 实际入口为 src/admin-vue/AdminApp.vue（仓库没有 App.vue）。
+- 公开 GET 无需登录；统一 Cache-Control: no-store。商品只按自身 status=published 公开。分类下架仅隐藏分类 tab，不自动下架其商品（保留原有行为）。
+- 后台接口需 Authorization: Bearer <admin token>；缺失/伪造均 401，响应 {error:"未授权，请先登录后台"}，没有业务 code。
+- 下单/我的订单需小程序 Bearer mpv1 token；缺失/无效统一 401 MINIPROGRAM_LOGIN_REQUIRED。
+- 金额源为元字段，由服务端四舍五入到分；所有计算用整数分，输出元=分/100。客户端提交派生金额无效。
+- 图片提交使用 HTTPS/HTTP URL 或 images/file.webp、./images/file.webp（同现有商品通道）；/images/file.webp 不是商品字段的入库格式。上传响应含 path、url、storage；存 path，公开接口统一用既有优化器转换为 ./images/... 或绝对 OSS URL。无图片 SKU 用空字符串，由客户端回退商品封面。
+- 价格/库存聚合规则、SKU 必填规则是 v2 有意变更，后续批次不得改回「有 SKU 也用商品总库存」。
 
-### 商品 `shopProducts[]`
+## 2. 商品与规格（购物车必须遵守）
 
-| 字段 | 类型 | 说明 |
+### 2.1 商品 shopProducts[] 字段
+
+| 字段 | 类型 / 默认 | 含义 |
 | --- | --- | --- |
-| `id` | string | 新建时由服务端生成（`shop-product-<base36>-<hex>`） |
-| `title` | string | 必填，≤120 字 |
-| `subtitle` | string | 副标题 / 一句话卖点，≤200 字 |
-| `priceCny` | number | **售价，单位「元」**，两位小数，≥0，必填 |
-| `priceFen` | number | 派生：`Math.round(priceCny*100)`，服务端写入，勿手工维护 |
-| `originalPriceCny` | number \| null | 划线价（元）。**仅当大于 `priceCny` 时保存**，否则为 `null` |
-| `images` | string[] | 主图，最多 9 张、自动去重；`images[0]` 即封面 |
-| `coverImage` | string | 派生：`images[0]` |
-| `categoryId` | string | 关联 `shopCategories[].id`，可为空（小程序归入「全部」） |
-| `stock` | number | 库存件数，整数 ≥0；`0` 表示缺货 |
-| `inStock` | boolean | 派生：`stock > 0` |
-| `detailSections` | `{ image, html }[]` | 详情图文块，按顺序展示；最多 40 块 |
-| `status` | `'published' \| 'unpublished'` | 上架 / 下架；新建默认 `unpublished` |
-| `sort` | number | 排序权重，数字小的在前 |
-| `createdAt` / `updatedAt` | ISO string | 服务端维护 |
+| id | string | 新建允许指定，缺省服务端生成；PATCH 不可改 ID |
+| title | string | 必填，保存最多 120 字 |
+| subtitle | string / 空 | 卡片副标题，最多 200 字 |
+| priceCny / priceFen | number | 基础售价元/派生分；0–1000000 元。即使有 SKU 也保留基础价，禁止用它为 SKU 订单计价 |
+| originalPriceCny / originalPriceFen | number 或 null | 划线价，只有大于对应售价才保留；公开接口同时返回分 |
+| images / coverImage | string[] / string | 最多 9 张去重主图，至少一张；封面=第一张 |
+| categoryId | string / 空 | 分类关联；空归入全部 |
+| stock | integer / 0 | 基础库存桶。无 SKU 才用于销售；有 SKU 时保留原值，不等于 SKU 库存之和 |
+| badge | enum / 空 | 仅空字符串、hot（热卖）、classic（经典）、gift（礼遇）。单个角标，非 tags 数组 |
+| salesCount | integer / 0 | 0–1000000000，人工维护的展示销量，可渲染「已售 N+」；不是成交统计，创建/取消订单均不修改 |
+| specSchema | object[] / [] | 见 2.2，唯一规格显示顺序 |
+| skus | object[] / [] | 见 2.3，实际可售组合，不自动生成笛卡尔积 |
+| priceFromFen | integer | 任意 SKU 最低价，含缺货 SKU；无 SKU 时等于基础 priceFen。列表、详情均返回 |
+| inStock | boolean | 有 SKU：任一个 SKU.stock>0；无 SKU：基础 stock>0 |
+| detailSections | {image,html}[] / [] | 最多 40 块，空白块丢弃；公开 HTML 经现有富文本净化 |
+| detailHtml | string | 公开接口合并详情块 HTML |
+| status | published / unpublished | 默认下架 |
+| sort | number / 0 | 数字小的先展示 |
+| createdAt / updatedAt | ISO string | 新建/编辑由服务端维护，启动归一化保留原时间 |
 
-价格口径说明：与现有内容商品保持一致，仓储值是「元」的十进制数
-（同 `cities.priceCny`、`settings.miniprogramKnowledge.products.price`）；
-订单表历史上用「分」记账（`amountTotal`），所以对外接口同时下发 `priceFen` /
-`originalPriceFen`，**小程序端不需要自行换算，也不得写死任何金额**。
+基础价/库存必须保留是为旧消费者兼容，不是 SKU 商品的备用销售通道。卡片以 priceFromFen 展示起价，选定 SKU 后使用该 SKU 的 priceFen。
 
-### 分类 `shopCategories[]`
+### 2.2 specSchema 的顺序与约束
 
-| 字段 | 类型 | 说明 |
+形状：[{name:"表带",options:["金色钢带","银色钢带"]},{name:"表盘",options:["孔雀石表盘","白色表盘"]}]。
+数组顺序是唯一显示顺序，options 顺序是选择器选项顺序。最多 6 个维度、每维度 1–30 个选项；维度名与值为去除首尾空白后不超过 40 字的非空字符串；同名维度/同维度重复值禁止，维度名禁用 __proto__、constructor、prototype。
+
+specs 保持对象 {"表带":"金色钢带","表盘":"孔雀石表盘"}。服务端按 specSchema 顺序构造；客户端必须遍历 specSchema 映射 specs[name]，不可依赖 JSON 对象键顺序（数字形式键在 JS 中尤其不能依赖）。
+无 SKU 时可先保留 schema 草稿；skus 非空必须有 schema，每 SKU 恰好覆盖全部维度，不接受额外键、缺维度或非选项值。
+
+### 2.3 skus[] 字段
+
+| 字段 | 类型 | 约束 |
 | --- | --- | --- |
-| `id` | string | 服务端生成（`shop-category-...`） |
-| `name` | string | 必填，≤40 字，不允许同名 |
-| `sort` | number | 数字小的在前 |
-| `status` | `'published' \| 'unpublished'` | 只有上架分类下发小程序 |
-| `createdAt` / `updatedAt` | ISO string | 服务端维护 |
+| id | string | 必填，商品内唯一；1–100 位字母数字、下划线或横线；编辑时保留稳定 ID。不同商品可用同一个 SKU ID |
+| name | string | 必填，≤120 字；用于订单快照；组合描述可为「金色钢带 / 孔雀石表盘」 |
+| specs | object | 按 2.2；同一商品内规格组合唯一，名称可以自定义 |
+| priceCny / priceFen | number | 元必填，0–1000000；分服务端派生，忽略提交的分 |
+| originalPriceCny / originalPriceFen | number 或 null | 划线元价选填，只有大于 SKU 售价才保留，分派生 |
+| stock | integer | 必填，0–1000000000；每 SKU 独立扣减/回补 |
+| image | string / 空 | 图片地址；公开同商品图片转换 |
 
-## 公开只读接口
+最多 100 个 SKU。后台 POST/PATCH 对合并后的完整对象校验；skus/specSchema 为整数组替换，未传字段保留。删除 SKU 用 PATCH 提交剩余数组，清空用 []。空或非法维度、重复 ID/组合、负库存/小数库存、非法金额不静默修正，而是 422。
+SKU 仍被 pending_confirm/confirmed 订单引用时，不能删除、改 ID 或改变 specs；返回 SHOP_SKU_IN_USE。可修改名称/售价/图片，也可有意调整绝对库存。整个商品删除受同一保护。已完成/已取消等无需回补订单只保留快照，不阻止删除。
 
-所有接口 `GET`，无需登录，返回 `Cache-Control: no-store`。
-**只返回 `status === 'published'` 的数据。** 图片字段：
+## 3. 店铺 shopProfile（购物车与礼遇卡共用）
 
-- 上传到 OSS 的图片：原样返回绝对地址 `https://sy-mpapp.oss-cn-shenzhen.aliyuncs.com/...`
-- 历史本地图片：返回相对路径 `./images/<name>`（可能已是 `.opt.webp`）
+存储在根对象 shopProfile，独立于旅行站 settings、home、homeBanners。
 
-### 1. 商品列表
-
-```
-GET /api/miniprogram/shop/products?page=1&pageSize=10&categoryId=cat-perfume&sort=recommend
-```
-
-| 参数 | 缺省 | 说明 |
+| 字段 | 类型 / 默认 | 约束 / 语义 |
 | --- | --- | --- |
-| `page` | 1 | 最小 1；非法/小于 1 收敛为 1 |
-| `pageSize` | 10 | 范围 1–50；0 或非法回落为 10；>50 收敛为 50 |
-| `categoryId` | 空 | 精确匹配商品 `categoryId`；空表示全部 |
-| `sort` | `recommend` | `recommend`（`sort` 升序，同权重按创建时间倒序）/ `newest` / `price-asc` / `price-desc`；其他值回落 `recommend` |
+| name | string / 空 | ≤120 字，店铺名；不从旅行站站名继承 |
+| logo | string / 空 | 商品图片同通道格式 |
+| announcement | string / 空 | ≤500 字，店铺公告 |
+| followerCount | integer / 0 | 0–1000000000，人工展示数，无关注功能 |
+| servicePhone | string / 空 | ≤40 字，公开客服电话 |
+| serviceWechat | string / 空 | ≤80 字，公开客服微信 |
+| promises | string[3] / ["","",""] | 恰好三条，每条≤100字；运营可填品牌直营/正品保障/顺丰包邮；允许空以兼容未配置状态 |
+| shippingLabel | string / 顺丰快递 | ≤80 字，配送承运说明，不关联物流查询 |
+| shippingNote | string / 预计 48 小时内发出 | ≤200 字，发货展示说明 |
+| freeShipping | boolean / true | true：快递固定免运费 |
+| shippingFeeCny | number / 0 | 0–1000000 元，保留配置；仅 express 且 freeShipping=false 时收取每单固定费用；pickup 永远 0 |
 
-响应：
+默认空店名、空承诺，不注入设计稿品牌/销量等运营数据。配送两个默认值按本批指定；不代表已核验实际服务承诺。
+GET /api/miniprogram/shop/profile → 200 {profile:{...上述全字段}}，匿名公开。
+GET /api/admin/shop-profile → 200 单对象（原入库图片路径）；PATCH 同路径合并局部更新并返回单对象。POST/DELETE 等 405；读写均需后台鉴权。
+后台字段类型严格校验，不把字符串 false 当布尔值。配置属于公开内容，请勿填秘密。
 
-```json
-{
-  "items": [
-    {
-      "id": "shop-product-mxmshkle-425d8e",
-      "title": "爱琴海手工香氛蜡烛",
-      "subtitle": "希腊手工浇注 · 200g",
-      "priceCny": 259.5,
-      "priceFen": 25950,
-      "originalPriceCny": 399,
-      "originalPriceFen": 39900,
-      "coverImage": "https://sy-mpapp.oss-cn-shenzhen.aliyuncs.com/public/images/shop-ui-smoke.opt.webp",
-      "images": ["https://sy-mpapp.oss-cn-shenzhen.aliyuncs.com/public/images/shop-ui-smoke.opt.webp"],
-      "categoryId": "",
-      "stock": 7,
-      "inStock": true,
-      "detailSections": [{ "image": "", "html": "<p>橄榄木香调，手工浇注。</p>" }],
-      "detailHtml": "<p>橄榄木香调，手工浇注。</p>",
-      "sort": 5,
-      "createdAt": "2026-12-14T04:45:32.162Z",
-      "updatedAt": "2026-12-14T05:29:32.982Z"
-    }
-  ],
-  "total": 1,
-  "page": 1,
-  "pageSize": 10,
-  "sort": "recommend",
-  "categoryId": "",
-  "hasMore": false
-}
-```
+## 4. 公开与后台商品接口
 
-`total` 是**过滤后**（已上架、分类筛选之后）的条数，用于分页器；`hasMore` 便于上拉加载。
-
-### 2. 商品详情
-
-```
-GET /api/miniprogram/shop/products/:id
-```
-
-- 已上架：`200 { "product": { …同上单条… } }`
-- 下架或不存在：`404 { "code": "SHOP_PRODUCT_NOT_FOUND", "error": "商品不存在或已下架" }`（不回传草稿内容）
-
-### 3. 分类列表
-
-```
-GET /api/miniprogram/shop/categories
-```
-
-```json
-{ "items": [{ "id": "cat-perfume", "name": "香氛", "sort": 1, "productCount": 3 }] }
-```
-
-`productCount` 只统计**已上架**商品，便于小红书式「N 件商品」文案。
-
-### 4. 店铺汇总（店铺卡片用）
-
-```
-GET /api/miniprogram/shop/summary
-```
-
-```json
-{ "productCount": 1, "categoryCount": 0, "categories": [] }
-```
-
-## 后台接口（需 `Authorization: Bearer <admin token>`）
-
-未带或伪造令牌一律 `401 { "error": "未授权，请先登录后台" }`。
-
-| 方法 | 路径 | 说明 |
+| 方法 | 路径 | 响应 |
 | --- | --- | --- |
-| GET | `/api/admin/shop-products` | 全部商品（含下架），按 `sort` 升序 |
-| POST | `/api/admin/shop-products` | 新建；校验失败 `422`，ID 冲突 `409` |
-| PATCH | `/api/admin/shop-products/:id` | 局部更新（未提交字段保持原值），上下架 / 排序都走这里 |
-| DELETE | `/api/admin/shop-products/:id` | 删除，成功 `204` |
-| GET | `/api/admin/shop-categories` | 全部分类 |
-| POST | `/api/admin/shop-categories` | 新建；名称重复 `422` |
-| PATCH | `/api/admin/shop-categories/:id` | 局部更新 |
-| DELETE | `/api/admin/shop-categories/:id` | 仍被商品引用时 `409 SHOP_CATEGORY_IN_USE` |
+| GET | /api/miniprogram/shop/products | {items,total,page,pageSize,sort,categoryId,hasMore} |
+| GET | /api/miniprogram/shop/products/:id | {product}；不存在/下架 404 SHOP_PRODUCT_NOT_FOUND |
+| GET | /api/miniprogram/shop/categories | {items:[{id,name,sort,productCount}]}，仅已发布分类 |
+| GET | /api/miniprogram/shop/summary | {productCount,categoryCount,categories}；店铺内容另取 profile |
+| GET | /api/admin/shop-products | 全部商品数组，含未发布，按 sort 升序 |
+| POST | /api/admin/shop-products | 完整新建，201 单对象；ID 冲突 409 DUPLICATE_ID |
+| PATCH | /api/admin/shop-products/:id | 局部合并，200 单对象；SKU/schema 提交时整数组替换 |
+| DELETE | /api/admin/shop-products/:id | 成功 204；仍可取消订单占用时 422 SHOP_SKU_IN_USE |
+| GET/POST/PATCH/DELETE | /api/admin/shop-categories[/:id] | 沿用分类 CRUD，见下 |
 
-校验规则（新建与局部更新后统一校验）：
+列表分页保留既有实现：page 缺省 1；pageSize 缺省 10、最大50；0/非数字回落10，负数收敛1，小数截断。sort：recommend（sort 升序、同权重创建时间倒序）、newest、price-asc、price-desc；非法值回落 recommend。价格排序改用 priceFromFen。categoryId 精确匹配；全部/分类筛选都仍可包含已下架分类的已上架商品。
+列表与详情商品字段一致，均含 badge、salesCount、skus、specSchema、priceFromFen、inStock。公开列表保留详情块兼容旧客户端；100 SKU 的最大商品可能较大，后续不能默默裁掉字段，若要瘦身另升契约。
 
-- `title` 非空；`priceCny` 为 ≥0 的数字且 ≤1,000,000；`images` 至少 1 张
-- `originalPriceCny` 不大于售价时自动置 `null`
-- `detailSections` 中空白块（无图片且无文字）自动丢弃
+分类字段：id、name（必填≤40字、不可同名）、sort、status、createdAt、updatedAt。后台 GET 返回数组；POST 201；PATCH 200；DELETE 204；仍被商品引用 409 SHOP_CATEGORY_IN_USE。商品 categoryId 保留原有行为：不验证分类存在，也不级联上下架。
 
-## 图片上传
+## 5. 下单与快照（两后续批次必读）
 
-商品主图与详情配图复用既有通道 `POST /api/admin/upload-image`
-（`{ data: <base64 dataURL>, prefix, updateSettings: false }`），
-返回 `{ path, url, storage }`；已配置 OSS 时图片落到 OSS
-（失败返回 `502 OSS_PUBLIC_IMAGE_SYNC_FAILED`，不回退成本地长期保存）。
-未配置 OSS 的本地环境才会退回 `images/<file>` 本地副本。
+POST /api/miniprogram/shop/orders，需要买家令牌。
+请求：{items:[{productId,skuId?,quantity}],address:{name,phone,province,city,district,detail},delivery:"express",giftNote:"",remark:""}。
 
-## 订单 `shopOrders[]`（第二期）
+- items 非空，合并前最多20行（纠正文档原「20种」），每行 quantity 转数字后必须为1–99整数，小数拒绝；相同 (productId,skuId) 合并，合并后每组合也最多99件。
+- productId 关联已上架商品；有 SKU 商品缺 skuId → 422 SHOP_SKU_REQUIRED，传错误/其他商品 SKU → 422 SHOP_SKU_NOT_FOUND。
+- 仅 skus=[] 的老商品可以省略 skuId，取基础售价和库存。给老商品传虚构 skuId 也拒绝。
+- SKU 按所属商品查找，不跨商品匹配；客户端价格、库存、specs、name、运费、优惠和总额均不被信任。
+- 姓名、有效电话、详细地址必填；姓名最多40字，电话去掉空格/标点后匹配 ^\+?\d{6,20}$，详细地址最多200字；省市区各40字选填。长文本与此前一致截断保存。
+- delivery 仅 express/pickup；缺省/非法回落 express。giftNote 最多200字，remark 最多500字。当前仍是一次性地址快照，无地址簿。
+- 库存/身份/商品校验失败不生成订单、不扣任何行库存。成功201 {order:{...}}；读取自己的订单200，其他买家或不存在404 SHOP_ORDER_NOT_FOUND。
 
-> 服务端集合名 `shopOrders`；`server.mjs` 里的读写入口分别是
-> `POST/GET /api/miniprogram/shop/orders` 与 `/api/admin/shop-orders`。
+### 5.1 订单 items[] 快照
 
-| 字段 | 类型 | 说明 |
-| --- | --- | --- |
-| `id` | string | 服务端生成（`shop-order-<base36>-<hex>`） |
-| `orderNo` | string | 人可读、唯一的订单号，格式 `SO` + `yyyyMMddHHmmss` + 4 位随机数（共 20 位） |
-| `userId` / `openid` | string | 关联 `miniprogramUsers[]`；`openid` 只在库里，**不会**下发小程序 |
-| `items[]` | object[] | `{ productId, title, coverImage, priceCny, priceFen, quantity, lineFen, originalPriceFen }` |
-| `totalFen` / `totalCny` | number | 应收合计（分 / 元），服务端按商品现价重算 |
-| `originalTotalFen` / `originalTotalCny` | number | 划线价合计；无划线价的商品按售价计 |
-| `address` | object | 收货信息快照 `{ name, phone, province, city, district, detail }` |
-| `delivery` | `'express' \| 'pickup'` | 配送方式：`express` 快递配送、`pickup` 到店自提；缺省 / 非法值收敛为 `express` |
-| `deliveryLabel` | string | 派生中文：`快递配送` / `到店自提` |
-| `giftNote` | string | 礼盒赠言，≤200 字 |
-| `remark` | string | 买家备注，≤500 字 |
-| `status` | `'pending_confirm' \| 'confirmed' \| 'shipped' \| 'completed' \| 'cancelled'` | 新建固定 `pending_confirm`（待确认） |
-| `statusLabel` | string | 派生中文标签 |
-| `statusHistory[]` | object[] | 流转记录 `{ status, at, actorType, actorId, actorName, note }`；`actorType` 为 `user` / `admin` |
-| `adminRemarks[]` | object[] | 后台备注 `{ at, by, text }`（仅后台下发） |
-| `cancelledAt` / `cancelReason` | string | 取消时间与取消原因（取消时写入） |
-| `createdAt` / `updatedAt` | ISO string | 服务端维护 |
-
-**价格口径**：订单金额**只**从服务端 `shopProducts[].priceCny` 取值并重算成
-`priceFen`，前端提交的任何 `priceFen` / `totalFen` / `priceCny` 都会被忽略。
-下单后即使商品调价，历史订单金额也保持不变（`items[]` 已快照）。
-
-### 状态机
-
-```
-pending_confirm（待确认） ──► confirmed（已确认） ──► shipped（已发货） ──► completed（已完成）
-        │                          │
-        └────────► cancelled（已取消） ◄────────┘
-```
-
-- 只允许上图里的流转；`completed` / `cancelled` 是终态，任何进一步变更都返回 `422 SHOP_ORDER_STATUS_INVALID`。
-- **取消会回补库存**（`items[].quantity` 加回 `shopProducts[].stock`），且只回补一次；
-  `shipped` / `completed` 不回补。
-- 货不对板、需要退款的场景本期不处理，请取消后线下重下。
-
-### 库存与并发
-
-- `POST` 下单时在同一段同步代码内完成「校验库存 → 扣减库存 → 写订单」，
-  且整个写操作排进进程内的同一条 promise 链（`withShopOrderLock`）串行执行，
-  所以同一个 Node 进程内不会超卖：库存 1 件时并发 5 单，只有 1 单 `201`，其余 4 单 `422 SHOP_ORDER_STOCK_INSUFFICIENT`。
-- 该保证的边界是**单进程**（当前部署就是单个 `sy-greece.service` 进程）。
-  如果将来改成多进程 / 多实例（例如 PM2 cluster、多台机器共用一个 MariaDB），
-  这把锁不再覆盖跨进程并发，需要改成数据库行锁或原子扣减。
-
-## 小程序端订单接口
-
-三个接口都需要小程序登录令牌（`Authorization: Bearer mpv1.…`，与其它 `/api/miniprogram/*` 一致）。
-**未登录或令牌无效一律返回** `401 { "code": "MINIPROGRAM_LOGIN_REQUIRED", "error": "请先微信登录" }`，
-与 `/api/miniprogram/profile`、`/travelers`、`/coupons` 等现有接口完全一致。
-返回 `Cache-Control: no-store`（由 `json()` 统一设置）。
-
-### 1. 创建订单
-
-```
-POST /api/miniprogram/shop/orders
-```
-
-```json
-{
-  "items": [
-    { "productId": "shop-product-mxmshkle-425d8e", "quantity": 2 },
-    { "productId": "prod-soap", "quantity": 1 }
-  ],
-  "address": {
-    "name": "李四",
-    "phone": "13900139000",
-    "province": "上海市",
-    "city": "上海市",
-    "district": "浦东新区",
-    "detail": "世纪大道 100 号 A 座 1001"
-  },
-  "delivery": "express",
-  "giftNote": "生日快乐",
-  "remark": "请用礼盒包装"
-}
-```
-
-| 入参 | 必填 | 说明 |
-| --- | --- | --- |
-| `items[]` | 是 | 每项只需 `productId` + `quantity`；同 `productId` 重复提交会合并数量；最多 20 种、每种 1–99 件 |
-| `address.name` | 是 | ≤40 字 |
-| `address.phone` | 是 | 服务端会去掉空格与 `-`，需匹配 `^\+?\d{6,20}$` |
-| `address.detail` | 是 | ≤200 字；省 / 市 / 区选填 |
-| `delivery` | 否 | `express`（默认）/ `pickup` |
-| `giftNote` | 否 | ≤200 字 |
-| `remark` | 否 | ≤500 字 |
-
-> 前端**不要**传价格字段；即便传了也会被服务端丢弃。
-
-成功 `201`：
-
-```json
-{
-  "order": {
-    "id": "shop-order-mxk2p9a1-7f3c2b",
-    "orderNo": "SO202612140731416675",
-    "items": [
-      {
-        "productId": "prod-candle",
-        "title": "爱琴海手工香氛蜡烛",
-        "coverImage": "https://sy-mpapp.oss-cn-shenzhen.aliyuncs.com/public/images/candle.opt.webp",
-        "priceCny": 259.5,
-        "priceFen": 25950,
-        "quantity": 2,
-        "lineFen": 51900,
-        "originalPriceFen": 39900
-      }
-    ],
-    "totalFen": 51900,
-    "totalCny": 519,
-    "originalTotalFen": 79800,
-    "originalTotalCny": 798,
-    "address": { "name": "李四", "phone": "13900139000", "province": "上海市", "city": "上海市", "district": "浦东新区", "detail": "世纪大道 100 号 A 座 1001" },
-    "delivery": "express",
-    "deliveryLabel": "快递配送",
-    "giftNote": "生日快乐",
-    "remark": "请用礼盒包装",
-    "status": "pending_confirm",
-    "statusLabel": "待确认",
-    "statusHistory": [
-      { "status": "pending_confirm", "at": "2026-12-14T07:31:41.675Z", "actorType": "user", "actorId": "mpu-buyer1", "actorName": "实测买家", "note": "买家提交订单" }
-    ],
-    "cancelledAt": null,
-    "cancelReason": "",
-    "createdAt": "2026-12-14T07:31:41.675Z",
-    "updatedAt": "2026-12-14T07:31:41.675Z"
-  }
-}
-```
-
-错误码（全部 `422`，`code` + 中文 `error`）：
-
-| `code` | 触发条件 | 额外字段 |
-| --- | --- | --- |
-| `SHOP_ORDER_EMPTY` | `items` 为空 | — |
-| `SHOP_ORDER_TOO_MANY_ITEMS` | 超过 20 种商品 | — |
-| `SHOP_ORDER_INVALID_ITEM` | 某一项缺 `productId` | — |
-| `SHOP_ORDER_INVALID_QUANTITY` | 数量非 1–99 整数（含合并后超限） | `productId`（如可定位） |
-| `SHOP_ORDER_INVALID_ADDRESS` | 姓名 / 手机号 / 详细地址缺失或格式不对 | — |
-| `SHOP_PRODUCT_NOT_FOUND` | 商品不存在或 `status !== 'published'` | `productId` |
-| `SHOP_PRODUCT_PRICE_UNAVAILABLE` | 商品价格异常（负数等脏数据） | `productId` |
-| `SHOP_ORDER_STOCK_INSUFFICIENT` | 库存不够（含并发的最后一个名额被别人抢走） | `productId`、`available` |
-
-> 任何一次失败都**不会**扣库存、也**不会**留下订单记录。
-
-### 2. 我的订单列表
-
-```
-GET /api/miniprogram/shop/orders?page=1&pageSize=10&status=pending_confirm
-```
-
-| 参数 | 缺省 | 说明 |
-| --- | --- | --- |
-| `page` | 1 | 最小 1 |
-| `pageSize` | 10 | 1–50，超范围收敛 |
-| `status` | 空 | 精确匹配；非法值按「全部」处理 |
-
-只返回 `userId` 等于当前登录用户的订单，按 `createdAt` 倒序。
-
-```json
-{ "items": [], "total": 2, "page": 1, "pageSize": 10, "status": "", "hasMore": false }
-```
-
-### 3. 订单详情
-
-```
-GET /api/miniprogram/shop/orders/:id
-```
-
-- 自己的订单：`200 { "order": { …同上单条… } }`
-- 别人的订单 / 不存在：`404 { "code": "SHOP_ORDER_NOT_FOUND", "error": "订单不存在" }`
-  （**两种情况响应完全一致**，不泄露订单是否存在）
-
-## 后台订单接口（需 `Authorization: Bearer <admin token>`）
-
-未带或伪造令牌一律 `401 { "error": "未授权，请先登录后台" }`。
-
-| 方法 | 路径 | 说明 |
-| --- | --- | --- |
-| GET | `/api/admin/shop-orders` | 订单列表（分页 + 筛选），返回 `{ items, total, page, pageSize, status, q, counts, hasMore }` |
-| GET | `/api/admin/shop-orders/:id` | 订单详情（单条对象，不是数组） |
-| PATCH | `/api/admin/shop-orders/:id` | 状态流转 + 后台备注，返回更新后的单条详情 |
-
-### 列表筛选参数
-
-| 参数 | 缺省 | 说明 |
-| --- | --- | --- |
-| `page` / `pageSize` | 1 / 20 | `pageSize` 1–100 |
-| `status` | 空 | 精确匹配五种状态之一；非法值按「全部」 |
-| `from` / `to` | 空 | 按 `createdAt` 过滤，`yyyy-MM-dd` 或 ISO 时间；`to` 只填日期时按当天 23:59:59.999 计 |
-| `q` | 空 | 关键字，忽略大小写，匹配**订单号 / 收货人手机号 / 收货人姓名 / 账号手机号 / 账号昵称** |
-
-`counts` 是**全量**（不受筛选影响）的状态计数，供后台顶部状态胶囊使用：
-
-```json
-{ "all": 4, "pending_confirm": 2, "confirmed": 0, "shipped": 0, "completed": 1, "cancelled": 1 }
-```
-
-`items` 每条在单条详情的基础上多出：
-
-| 字段 | 说明 |
+| 字段 | 语义 |
 | --- | --- |
-| `buyer` | `{ id, nickname, phone, phoneMasked }`；`phone` 是**完整**号码，后台联系买家要用 |
-| `adminRemarks[]` | 后台备注历史 |
-| `adminNote` | 最后一条后台备注（便于列表直接显示） |
-| `allowedNextStatuses` | 当前状态允许的下一步数组；终态为空数组 |
+| productId / title / coverImage | 商品身份与下单时标题；SKU 有图片优先用 SKU 图，否则商品封面 |
+| skuId / skuName | 对应 SKU 身份与下单名称；老商品均空字符串 |
+| specs | 选定规格对象快照，老商品 {} |
+| specSchema | 下单时完整规格 schema 快照，老商品 []；订单显示顺序用此快照，不用当前商品 schema |
+| priceFen / priceCny | SKU 当前售价（或老商品基础价），整数分/对应元 |
+| quantity | 合并后的整数数量 |
+| lineFen / lineCny | priceFen*quantity / 对应元，两字段均入库及返回 |
+| originalPriceFen | 对应 SKU 划线价分（或老商品基础划线价），无则 null |
 
-### 状态流转 / 备注
+商品之后调价/改名称/改 schema，不修改历史快照。历史订单缺少新增字段时公开映射补 skuId/skuName 空、specs={}、specSchema=[]、lineCny=lineFen/100，无需重写原历史订单。
 
-```
-PATCH /api/admin/shop-orders/:id
-```
+### 5.2 店铺与费用快照
 
-```json
-{ "status": "confirmed", "adminNote": "已电话确认，周五发货" }
-```
+订单新增 shopSnapshot:{name,shippingLabel,shippingNote,freeShipping}，均来自下单时 profile；旧订单为 null（不可用今天店名伪造历史）。
+订单新增 feeBreakdown:{goodsFen,goodsCny,shippingFen,shippingCny,discountFen,discountCny,payableFen,payableCny}。
 
-| 字段 | 必填 | 说明 |
-| --- | --- | --- |
-| `status` | 否 | 目标状态；必须是 `allowedNextStatuses` 之一 |
-| `adminNote` | 条件 | ≤500 字。只传 `adminNote` 时仅追加备注、不改状态；与 `status` 一起传时同时作为该次流转的 `note`（取消时即 `cancelReason`） |
+- goodsFen = 所有 lineFen 总和。
+- shippingFen = express 且 freeShipping=false 时 Math.round(shippingFeeCny*100)，其他情况0。
+- discountFen = 0，为费用结构保留，不接受客户端折扣，本批未实现店铺优惠/优惠券。
+- payableFen = goodsFen+shippingFen-discountFen。
+- totalFen/totalCny = 应付合计，与 payable 字段相等；不再保证等于商品金额（新增非免邮配置时有所不同）。
+- originalTotalFen/originalTotalCny 仍是商品划线金额合计，不含运费；没有划线价的行按售价算。
+- 旧订单没有 feeBreakdown 时回读派生 goods=payable=旧total，shipping=discount=0，符合旧接口没有运费的事实；不写回历史。
 
-两个字段都不传 → `422 SHOP_ORDER_NOTHING_TO_UPDATE`。
+店铺或运费改配置不会更改已入库订单。前端下单前取 profile 作预览，提交后以服务端订单快照为准；本批没有报价确认/价格锁定 API，尚无价格变动确认握手。
 
-错误：
+## 6. 库存、并发与归一化
 
-| 状态码 | `code` | 说明 |
-| --- | --- | --- |
-| `404` | `SHOP_ORDER_NOT_FOUND` | 订单不存在 |
-| `422` | `SHOP_ORDER_STATUS_INVALID` | 不允许的流转（终态、跳步、同状态），响应带 `allowedNextStatuses` |
-| `422` | `SHOP_ORDER_NOTHING_TO_UPDATE` | 既没给状态也没给备注 |
+- 无 SKU：扣/回补 product.stock；有 SKU：扣/回补 product.skus[skuId].stock。只按 item.skuId 选库存桶，不可将 SKU 数量加到基础库存。
+- 下单、取消、后台商品/分类/配置操作进入同一 withShopOrderLock Promise 链。库存写入前在锁内重新读取当前商品；同 Node 进程内校验→扣减→写订单串行，两个 SKU 不相互挤占。后台手工库存为绝对盘点数，运营主动加库存不属于超卖保护的外部库存保证。
+- 取消只允许 pending_confirm/confirmed，回补原桶一次；状态机锁内重验，因此并发重复取消只成功一次。SKU 删除/规格身份变更的引用保护见2.3。
+- 跨进程/多实例不保证：当前数据缓存+整个 payload 落库，不是数据库 SKU 行锁；上多实例前必须换数据库原子扣减/事务。
+- 存储系统保留原 saveData 行为；本批未改造全站持久化失败回滚或 MariaDB saveQueue 失败恢复，不把 HTTP 用例当故障注入验收。
+- server.mjs/start() 既有商品启动归一化 normalizeShopProduct 扩展补 badge=''、salesCount=0、skus=[]、specSchema=[]，派生 priceFromFen/inStock；normalizeShopProfile 补店铺默认值。缺 shopProducts 集合补[]。保留历史 createdAt/updatedAt，不编辑仓库 seed。
+- 对历史无 SKU 结构无需离线迁移。重复启动归一化幂等；按照既有启动逻辑持久化运行中的 JSON/MariaDB payload（SY_SKIP_STARTUP_SAVE=1 时仅内存补齐），不导入测试 fixture、不更改数据库表结构。
 
-留痕规则：
+## 7. 订单查询、后台状态与鉴权
 
-- 每次状态变更都往 `statusHistory` 追加一条 `{ status, at, actorType: 'admin', actorName: '后台管理员', note }`；
-- 只写备注时也追加一条 `statusHistory`（`status` 保持当前状态，`note` 前缀「后台备注：」），
-  同时写入 `adminRemarks`，保证「谁在什么时候改了什么」不会漏。
+订单根字段保留：id、orderNo（SO+14位日期+4随机数，冲突耗尽后有随机后缀兜底）、userId/openid（openid仅存储不公开）、items、金额字段、address、delivery/deliveryLabel、giftNote、remark、status/statusLabel、statusHistory、adminRemarks、cancelledAt/cancelReason、createdAt/updatedAt。
 
-## 尚未实现（本期不做）
+- GET /api/miniprogram/shop/orders?page=1&pageSize=10&status=pending_confirm → {items,total,page,pageSize,status,hasMore}，仅当前用户，创建时间倒序；pageSize上限50，非法status按全部。
+- GET /api/miniprogram/shop/orders/:id → {order}，别人订单404，同不存在。
+- GET /api/admin/shop-orders → {items,total,page,pageSize,status,q,counts,hasMore}；pageSize默认20、上限100。
+- 后台筛选 status、q（订单号/收货姓名电话/账号电话昵称）、from/to（创建时间；仅日期to取当天结束）。counts 是全量状态计数，不受筛选影响。
+- GET /api/admin/shop-orders/:id → 单对象，额外 buyer:{id,nickname,phone,phoneMasked}、adminRemarks、adminNote、allowedNextStatuses；后台有完整电话权限，公开接口无 adminRemarks。
+- PATCH 同路径 {status?,adminNote?}，200 单对象。状态与备注均缺失返回422 SHOP_ORDER_NOTHING_TO_UPDATE；备注最多500字。
 
-- 在线支付 / 微信支付、退款、发票
-- 物流单号与物流查询（「已发货」只是状态，不带运单号）
-- 买家自助取消 / 自助改地址（当前只能由后台取消）
-- 商品 SKU / 规格、优惠券、运费计算、多仓发货
-- 店铺级品牌信息（店名、Logo、公告）
-- 小程序端页面
+状态：pending_confirm → confirmed → shipped → completed；pending_confirm、confirmed 可转 cancelled；completed/cancelled 终态；重复或跳步422 SHOP_ORDER_STATUS_INVALID，附 allowedNextStatuses。
+每次状态变更追加 statusHistory（status,at,actorType,actorId,actorName,note）。只写 adminNote 也追加历史，note 前缀后台备注，并保存 adminRemarks。取消理由使用该次备注。
+买家暂时不能自行取消/改地址，没有支付、退款或运单查询。
 
-## 回归覆盖
+## 8. 完整错误码
 
-`npm run test:shop-api` 使用真实 `server.mjs`（临时目录 + `SY_STORAGE=json`），覆盖：
-上架过滤、分页与参数收敛、排序、分类筛选与 `productCount`、
-价格/分（`priceCny` ↔ `priceFen`）、划线价抑制、`inStock` 派生、
-下架商品详情 404、后台写接口 401（无令牌/伪造令牌都不会写入）、
-商品与分类 CRUD、占用中分类不可删。
+业务错误形状 {code,error,...}；下列未特别标记均 HTTP422。
 
-`npm run test:shop-order` 同样起真实 `server.mjs`，覆盖订单链路：
-金额服务端自算（前端传 `totalFen=1` 不生效）、未登录 / 伪造令牌、
-下架商品与不存在商品、库存不足、数量非法、空车、地址缺失都不下单且不扣库存、
-**库存 1 件 + 5 单并发只成功 1 单**、取消回补库存且不二次回补、
-只能看自己的订单（别人的 404）、后台鉴权、后台列表的状态 / 时间 / 订单号 / 手机号筛选与分页、
-状态流转顺序校验、后台备注留痕。
+| code | 触发 / 附加信息 |
+| --- | --- |
+| SHOP_BADGE_INVALID | badge 非四个允许枚举（包括显式null） |
+| SHOP_SALES_COUNT_INVALID | 展示销量非范围内整数 |
+| SHOP_SPEC_SCHEMA_INVALID | schema非数组/超限、维度或选项非法、有SKU无schema |
+| SHOP_SKU_INVALID | skus非数组/超100、SKU ID无效或重复、名称/金额/库存/图片非法 |
+| SHOP_SKU_SPECS_INVALID | specs形状、维度或选项不符、规格组合重复 |
+| SHOP_SKU_IN_USE | 删除商品或删除/更换仍可取消订单引用的SKU规格身份 |
+| SHOP_SKU_REQUIRED | SKU商品漏传skuId；附productId |
+| SHOP_SKU_NOT_FOUND | skuId不存在或不属于该商品（同一响应，不跨商品泄露）；附productId、skuId |
+| SHOP_PROFILE_INVALID | 店铺配置字段类型/长度/范围/三条承诺不符 |
+| INVALID_SHOP_PRODUCT | 标题/基础售价/主图基本校验失败 |
+| INVALID_SHOP_CATEGORY | 分类缺名称/重复 |
+| DUPLICATE_ID | HTTP409，新建ID冲突 |
+| SHOP_CATEGORY_IN_USE | HTTP409，分类仍被商品引用 |
+| SHOP_ORDER_EMPTY | 空items |
+| SHOP_ORDER_TOO_MANY_ITEMS | 合并前超过20行 |
+| SHOP_ORDER_INVALID_ITEM | 缺productId |
+| SHOP_ORDER_INVALID_QUANTITY | 数量非1–99整数，或同商品SKU合并超99 |
+| SHOP_ORDER_INVALID_ADDRESS | 姓名/电话/详细地址不符 |
+| SHOP_PRODUCT_NOT_FOUND | 下单422，详情404；不存在/下架，附productId（下单可定位时） |
+| SHOP_PRODUCT_PRICE_UNAVAILABLE | 对应基础或SKU售价无法计价，附productId |
+| SHOP_ORDER_STOCK_INSUFFICIENT | 对应库存桶不足；附productId、available；SKU分支另附skuId |
+| SHOP_ORDER_NOT_FOUND | HTTP404，订单不存在/非本人 |
+| SHOP_ORDER_STATUS_INVALID | 非法流转，附allowedNextStatuses |
+| SHOP_ORDER_NOTHING_TO_UPDATE | 后台更新未给状态/备注 |
+| MINIPROGRAM_LOGIN_REQUIRED | HTTP401，买家令牌无效或缺失 |
+| OSS_PUBLIC_IMAGE_SYNC_FAILED | HTTP502，配置OSS但同步失败，不自动回退成本地长期保存 |
+
+后台商品单条不存在仍为404 {error:"not found"}；未实现方法405 {error:"method not allowed"}。后台商品GET保持原列表行为，不另承诺单品GET路由。schema/skus多处同时非法时仅报告首个错误。
+
+## 9. 后续批次接入冻结点
+
+**购物车 + 收藏批次必须按第1、2、3、5、6、8节实现**：购物车身份键为(productId,skuId)，禁止仅按productId合并；SKU商品必须选择完整规格，不在加购时扣库存；用实时SKU价格/库存显示、提交时由订单接口重验；收藏可按productId，不将展示salesCount/followerCount写成实时关系计数。商品删除/下架/SKU消失与422处理不得吞掉。第5.2节统一费用口径，不能继续认为total恒等于商品金额。
+
+**礼遇卡批次必须按第1、3、5.1、5.2、7、8节扩展**：现有badge=gift只是角标，giftNote只是200字文本，都不是礼遇卡权益/余额/礼盒规格。新增礼遇实体/订单字段须另补契约和错误码，不能改写SKU specs、现有金额快照或状态机来冒充支付；保留服务端计价与库存边界。涉及折扣时须明确修改discountFen的来源与校验，不能接收客户端数值。
+
+冻结结构如需变动，先更新本文对应节和验收，再通知上下游，不能仅改实现。
+
+## 10. 本批未做与验证
+
+未做：服务端购物车、收藏、礼遇卡/礼盒类型、支付、退款、物流查询、优惠券、评分评价、地址簿、小程序页面/小程序仓修改。
+指定profile形状未增加独立店铺banner/按钮CTA、品牌英文名/口号、商品「品牌礼盒」胶囊或包装说明字段；这些设计稿缺口仍需后续裁定，不能把gift角标当礼盒类型或品牌全部对齐。
+
+验证：npm run test:shop-api、npm run test:shop-order 保留原回归；新增 npm run test:shop-sku 走真实HTTP合成实例，覆盖SKU CRUD/落盘/本地图上传、价格差/422/聚合/兼容、并发SKU扣减与取消、鉴权配置与启动幂等。npm run build 编译后台；node --check server.mjs；git diff --check。
+用例在临时目录启动真实server，环境白名单、合成买家令牌，仓库seed SHA256前后相同；并非真实微信OAuth或生产MariaDB验收。完成后停止进程并清理新脚本临时目录。
