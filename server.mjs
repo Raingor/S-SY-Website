@@ -1943,10 +1943,20 @@ function publicShopProduct(item) {
     updatedAt: item.updatedAt,
   }
 }
+// 商品可见性继承分类可见性：商品自己对公开可见的前提是「已上架」且「所属分类也可见」
+// （categoryId 留空 = 归入「全部」，始终可见；指向已下架或不存在的分类 = 视为不可见）。
+// 否则顾客会在「全部」列表里看到商品、却在分类 tab 里找不到（孤儿商品）。
+// 后台接口不经过这里，仍按原始数据看与管理下架分类里的商品。
+function shopVisibleCategories(data) {
+  return (data.shopCategories || []).filter((item) => item.status === 'published')
+}
+function publicShopProducts(data) {
+  const visibleCategories = new Set(shopVisibleCategories(data).map((item) => item.id))
+  return (data.shopProducts || []).filter((item) => item.status === 'published' && (!item.categoryId || visibleCategories.has(item.categoryId)))
+}
 function publicShopCategories(data) {
-  const published = (data.shopProducts || []).filter((item) => item.status === 'published')
-  return (data.shopCategories || [])
-    .filter((item) => item.status === 'published')
+  const published = publicShopProducts(data)
+  return shopVisibleCategories(data)
     .sort((a, b) => Number(a.sort || 0) - Number(b.sort || 0) || String(a.name || '').localeCompare(String(b.name || ''), 'zh-CN'))
     .map((item) => ({ id: item.id, name: item.name, sort: item.sort, productCount: published.filter((product) => product.categoryId === item.id).length }))
 }
@@ -1954,10 +1964,29 @@ function shopSortProducts(rows, sortKey) {
   const list = [...rows]
   const sortValue = (item) => (Number.isFinite(Number(item.sort)) ? Number(item.sort) : Number.MAX_SAFE_INTEGER)
   const createdValue = (item) => Date.parse(item.createdAt || '') || 0
-  if (sortKey === 'newest') return list.sort((a, b) => createdValue(b) - createdValue(a))
-  if (sortKey === 'price-asc') return list.sort((a, b) => Number(a.priceCny || 0) - Number(b.priceCny || 0) || sortValue(a) - sortValue(b))
-  if (sortKey === 'price-desc') return list.sort((a, b) => Number(b.priceCny || 0) - Number(a.priceCny || 0) || sortValue(a) - sortValue(b))
-  return list.sort((a, b) => sortValue(a) - sortValue(b) || createdValue(b) - createdValue(a))
+  // createdAt 只有毫秒精度、排序权重也可能相同：再用 id 兜底，保证同一份数据的顺序可重复
+  // （否则同毫秒创建的商品在分页边界会时有时无）。
+  const byId = (a, b) => String(a.id || '').localeCompare(String(b.id || ''))
+  if (sortKey === 'newest') return list.sort((a, b) => createdValue(b) - createdValue(a) || sortValue(a) - sortValue(b) || byId(a, b))
+  if (sortKey === 'price-asc') return list.sort((a, b) => Number(a.priceCny || 0) - Number(b.priceCny || 0) || sortValue(a) - sortValue(b) || byId(a, b))
+  if (sortKey === 'price-desc') return list.sort((a, b) => Number(b.priceCny || 0) - Number(a.priceCny || 0) || sortValue(a) - sortValue(b) || byId(a, b))
+  return list.sort((a, b) => sortValue(a) - sortValue(b) || createdValue(b) - createdValue(a) || byId(a, b))
+}
+// 分页参数收敛：只接受「整数」文本，非整数 / 非数字 / 空值一律回落默认值，绝不静默截断
+// （截断会把 pageSize=-5 变成 1、2.9 变成 2，和契约写的「非法回落 10」相反）。
+function shopIntegerParam(value) {
+  if (value == null) return null
+  const text = String(value).trim()
+  if (!text) return null
+  const number = Number(text)
+  return Number.isFinite(number) && Number.isInteger(number) ? number : null
+}
+function shopPagination(searchParams, { defaultSize, maxSize }) {
+  const pageValue = shopIntegerParam(searchParams.get('page'))
+  const sizeValue = shopIntegerParam(searchParams.get('pageSize'))
+  const page = pageValue != null && pageValue >= 1 ? pageValue : 1
+  const pageSize = sizeValue != null && sizeValue >= 1 ? Math.min(maxSize, sizeValue) : defaultSize
+  return { page, pageSize }
 }
 // ---- 商品订单（订单入库 + 后台订单管理；不含在线支付）----
 // 付款由客服 / 线下确认，因此状态机从「待确认」开始，不出现 pending-payment / 退款态。
@@ -1974,7 +2003,10 @@ const SHOP_ORDER_TRANSITIONS = {
 }
 const SHOP_DELIVERY_METHODS = ['express', 'pickup']
 const SHOP_DELIVERY_LABELS = { express: '快递配送', pickup: '到店自提' }
-const SHOP_ORDER_MAX_LINES = 20
+// 「种类」与「行数」是两个不同的上限：种类先按 productId 合并再判（≤20 种），
+// 行数只作为防滥用上限（更宽，≤100 行），两者错误码与文案各自独立，不能混用。
+const SHOP_ORDER_MAX_KINDS = 20
+const SHOP_ORDER_MAX_LINES = 100
 const SHOP_ORDER_MAX_QUANTITY = 99
 
 // 同一个 Node 进程内的订单写锁：下单 / 取消都排进同一条 promise 链串行执行，
@@ -2015,25 +2047,37 @@ function shopOrderAddressError(address = {}) {
   if (!address.detail) return '请填写详细收货地址'
   return ''
 }
+// 数量必须是正整数：不做 Math.trunc（1.9 曾被静默按 1 件成交、扣 1 件库存）。
+// 数字须为整数；字符串只接受纯数字文本（"3"）；布尔 / null / 对象等脏值一律非法。
+function shopOrderQuantity(value) {
+  if (typeof value === 'number') return Number.isInteger(value) ? value : NaN
+  if (typeof value === 'string') {
+    const text = value.trim()
+    return /^\d+$/.test(text) ? Number(text) : NaN
+  }
+  return NaN
+}
 // 前端只提交 productId + quantity；标题、封面、单价全部取服务端商品当前值。
 function shopOrderLines(data, rawItems) {
   const list = Array.isArray(rawItems) ? rawItems : []
   if (!list.length) return { error: 'SHOP_ORDER_EMPTY', message: '请至少选择一件商品' }
-  if (list.length > SHOP_ORDER_MAX_LINES) return { error: 'SHOP_ORDER_TOO_MANY_ITEMS', message: `一次最多下 ${SHOP_ORDER_MAX_LINES} 种商品` }
+  if (list.length > SHOP_ORDER_MAX_LINES) return { error: 'SHOP_ORDER_TOO_MANY_LINES', message: `一次最多提交 ${SHOP_ORDER_MAX_LINES} 行商品明细，同类商品请合并为一行` }
   const merged = new Map()
   for (const entry of list) {
     const productId = String(entry?.productId ?? '').trim()
-    const quantity = Math.trunc(Number(entry?.quantity))
+    const quantity = shopOrderQuantity(entry?.quantity)
     if (!productId) return { error: 'SHOP_ORDER_INVALID_ITEM', message: '商品 ID 不能为空' }
-    if (!Number.isFinite(quantity) || quantity < 1 || quantity > SHOP_ORDER_MAX_QUANTITY) return { error: 'SHOP_ORDER_INVALID_QUANTITY', message: `商品数量需在 1–${SHOP_ORDER_MAX_QUANTITY} 之间` }
+    if (!Number.isInteger(quantity) || quantity < 1 || quantity > SHOP_ORDER_MAX_QUANTITY) return { error: 'SHOP_ORDER_INVALID_QUANTITY', message: `商品数量需为 1–${SHOP_ORDER_MAX_QUANTITY} 的整数`, productId }
     merged.set(productId, (merged.get(productId) || 0) + quantity)
   }
-  const products = Array.isArray(data.shopProducts) ? data.shopProducts : []
+  // 先按 productId 合并数量，再判「种类数」：21 行但只有 2 种商品是合法的。
+  if (merged.size > SHOP_ORDER_MAX_KINDS) return { error: 'SHOP_ORDER_TOO_MANY_ITEMS', message: `一次最多下 ${SHOP_ORDER_MAX_KINDS} 种商品（同一商品可提交多行，数量会合并）` }
+  const products = publicShopProducts(data)
   const lines = []
   for (const [productId, quantity] of merged) {
     const product = products.find((item) => item.id === productId)
-    if (!product || product.status !== 'published') return { error: 'SHOP_PRODUCT_NOT_FOUND', message: '商品不存在或已下架', productId }
-    if (quantity > SHOP_ORDER_MAX_QUANTITY) return { error: 'SHOP_ORDER_INVALID_QUANTITY', message: `商品数量需在 1–${SHOP_ORDER_MAX_QUANTITY} 之间`, productId }
+    if (!product) return { error: 'SHOP_PRODUCT_NOT_FOUND', message: '商品不存在或已下架', productId }
+    if (quantity > SHOP_ORDER_MAX_QUANTITY) return { error: 'SHOP_ORDER_INVALID_QUANTITY', message: `同一商品合计数量不能超过 ${SHOP_ORDER_MAX_QUANTITY} 件`, productId }
     const priceFen = Math.round(Number(product.priceCny) * 100)
     if (!Number.isFinite(priceFen) || priceFen < 0) return { error: 'SHOP_PRODUCT_PRICE_UNAVAILABLE', message: '商品价格异常，暂时无法下单', productId }
     const stock = Math.max(0, Math.trunc(Number(product.stock) || 0))
@@ -2052,6 +2096,7 @@ function shopOrderFromLines(user, lines, meta = {}) {
     priceFen,
     quantity,
     lineFen: priceFen * quantity,
+    lineCny: Math.round(priceFen * quantity) / 100,
     originalPriceFen: product.originalPriceCny != null && Math.round(Number(product.originalPriceCny) * 100) > priceFen ? Math.round(Number(product.originalPriceCny) * 100) : null,
   }))
   const totalFen = items.reduce((sum, item) => sum + item.lineFen, 0)
@@ -2090,6 +2135,7 @@ function publicShopOrder(order) {
       priceFen: item.priceFen,
       quantity: item.quantity,
       lineFen: item.lineFen,
+      lineCny: Math.round(Number(item.lineFen) || 0) / 100,
       originalPriceFen: item.originalPriceFen ?? null,
     })),
     totalFen: order.totalFen,
@@ -2614,7 +2660,7 @@ const server = http.createServer(async (req, res) => {
     // ---- 商品售卖公开接口：只读、只返回已上架数据 ----
     if (method === 'GET' && (url.pathname === '/api/miniprogram/shop/categories' || url.pathname === '/api/miniprogram/shop/summary' || /^\/api\/miniprogram\/shop\/products(?:\/[^/]+)?$/.test(url.pathname))) {
       const data = readData()
-      const published = (data.shopProducts || []).filter((item) => item.status === 'published')
+      const published = publicShopProducts(data)
       if (url.pathname === '/api/miniprogram/shop/categories') return json(res, 200, { items: publicShopCategories(data) })
       if (url.pathname === '/api/miniprogram/shop/summary') {
         const categories = publicShopCategories(data)
@@ -2627,8 +2673,7 @@ const server = http.createServer(async (req, res) => {
         if (!product) return json(res, 404, { code: 'SHOP_PRODUCT_NOT_FOUND', error: '商品不存在或已下架' })
         return json(res, 200, { product: publicShopProduct(product) })
       }
-      const page = Math.max(1, Math.trunc(Number(url.searchParams.get('page') || 1)) || 1)
-      const pageSize = Math.min(50, Math.max(1, Math.trunc(Number(url.searchParams.get('pageSize') || 10)) || 10))
+      const { page, pageSize } = shopPagination(url.searchParams, { defaultSize: 10, maxSize: 50 })
       const categoryId = String(url.searchParams.get('categoryId') || '').trim()
       const requestedSort = String(url.searchParams.get('sort') || '').trim()
       const sortKey = ['recommend', 'newest', 'price-asc', 'price-desc'].includes(requestedSort) ? requestedSort : 'recommend'
@@ -2680,8 +2725,7 @@ const server = http.createServer(async (req, res) => {
       const data = readData()
       const user = miniProgramUserFromRequest(req, data)
       if (!user) return json(res, 401, { code: 'MINIPROGRAM_LOGIN_REQUIRED', error: '请先微信登录' })
-      const page = Math.max(1, Math.trunc(Number(url.searchParams.get('page') || 1)) || 1)
-      const pageSize = Math.min(50, Math.max(1, Math.trunc(Number(url.searchParams.get('pageSize') || 10)) || 10))
+      const { page, pageSize } = shopPagination(url.searchParams, { defaultSize: 10, maxSize: 50 })
       const requestedStatus = String(url.searchParams.get('status') || '').trim()
       const status = SHOP_ORDER_STATUSES.includes(requestedStatus) ? requestedStatus : ''
       const mine = (Array.isArray(data.shopOrders) ? data.shopOrders : [])
@@ -3780,8 +3824,7 @@ const server = http.createServer(async (req, res) => {
         const orderId = shopOrderAdminMatch[1] ? decodeURIComponent(shopOrderAdminMatch[1]) : ''
         const newestFirst = (a, b) => String(b.createdAt || '').localeCompare(String(a.createdAt || ''))
         if (method === 'GET' && !orderId) {
-          const page = Math.max(1, Math.trunc(Number(url.searchParams.get('page') || 1)) || 1)
-          const pageSize = Math.min(100, Math.max(1, Math.trunc(Number(url.searchParams.get('pageSize') || 20)) || 20))
+          const { page, pageSize } = shopPagination(url.searchParams, { defaultSize: 20, maxSize: 100 })
           const requestedStatus = String(url.searchParams.get('status') || '').trim()
           const status = SHOP_ORDER_STATUSES.includes(requestedStatus) ? requestedStatus : ''
           const from = Date.parse(String(url.searchParams.get('from') || ''))
