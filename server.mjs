@@ -1829,6 +1829,136 @@ function normalizeServiceFlowFees(value) {
   if (!Array.isArray(value) || value.length !== defaults.length || value.some((fee) => !Number.isSafeInteger(fee) || fee <= 0)) return defaults
   return value
 }
+// ---- 商品售卖（小程序店铺）----
+// 价格口径沿用现有内容商品：以「元」存十进制数字（同 cities.priceCny、
+// settings.miniprogramKnowledge.products.price），对外接口额外下发整数分（priceFen），
+// 这样小程序端不需要自行换算，也不会把金额写死在前端。
+const SHOP_STATUSES = new Set(['published', 'unpublished'])
+const SHOP_MAX_IMAGES = 9
+function shopPrice(value) {
+  const number = Number(value)
+  if (!Number.isFinite(number) || number < 0) return null
+  return Math.round(number * 100) / 100
+}
+function shopImageValue(value) {
+  if (typeof value !== 'string') return ''
+  const trimmed = value.trim()
+  if (/^https?:\/\//i.test(trimmed)) return trimmed
+  return /^(?:\.\/)?(?:images\/)?[\w.-]+\.(?:png|jpe?g|webp|gif|svg)$/i.test(trimmed) ? trimmed : ''
+}
+function shopImageList(value) {
+  const list = Array.isArray(value) ? value : (typeof value === 'string' ? [value] : [])
+  const seen = new Set()
+  const images = []
+  for (const entry of list) {
+    const image = shopImageValue(entry)
+    if (!image || seen.has(image)) continue
+    seen.add(image)
+    images.push(image)
+    if (images.length >= SHOP_MAX_IMAGES) break
+  }
+  return images
+}
+function shopStatus(value, fallback = 'unpublished') {
+  const text = String(value || '').trim()
+  return SHOP_STATUSES.has(text) ? text : fallback
+}
+function normalizeShopCategory(input = {}, existing = null) {
+  const now = new Date().toISOString()
+  const sortRaw = Number(input.sort ?? existing?.sort ?? 0)
+  return {
+    id: String(input.id || existing?.id || id('shop-category')).trim(),
+    name: String(input.name ?? existing?.name ?? '').trim().slice(0, 40),
+    sort: Number.isFinite(sortRaw) ? Math.max(0, Math.trunc(sortRaw)) : 0,
+    status: shopStatus(input.status, existing ? shopStatus(existing.status) : 'unpublished'),
+    createdAt: existing?.createdAt || input.createdAt || now,
+    updatedAt: existing?.updatedAt && existing === input ? existing.updatedAt : now,
+  }
+}
+function normalizeShopProduct(input = {}, existing = null) {
+  const now = new Date().toISOString()
+  const priceCny = shopPrice(input.priceCny ?? existing?.priceCny) ?? 0
+  const originalPrice = shopPrice(input.originalPriceCny ?? existing?.originalPriceCny)
+  const images = shopImageList(input.images ?? existing?.images)
+  const stockRaw = Number(input.stock ?? existing?.stock ?? 0)
+  const stock = Number.isFinite(stockRaw) ? Math.max(0, Math.trunc(stockRaw)) : 0
+  const rawSections = Array.isArray(input.detailSections) ? input.detailSections : (Array.isArray(existing?.detailSections) ? existing.detailSections : [])
+  const detailSections = rawSections.slice(0, 40)
+    .map((section) => ({ image: shopImageValue(section?.image), html: String(section?.html ?? '').slice(0, 20000) }))
+    .filter((section) => section.image || section.html.trim())
+  const sortRaw = Number(input.sort ?? existing?.sort ?? 0)
+  return {
+    id: String(input.id || existing?.id || id('shop-product')).trim(),
+    title: String(input.title ?? existing?.title ?? '').trim().slice(0, 120),
+    subtitle: String(input.subtitle ?? existing?.subtitle ?? '').trim().slice(0, 200),
+    priceCny,
+    priceFen: Math.round(priceCny * 100),
+    originalPriceCny: originalPrice != null && originalPrice > priceCny ? originalPrice : null,
+    images,
+    coverImage: images[0] || '',
+    categoryId: String(input.categoryId ?? existing?.categoryId ?? '').trim(),
+    stock,
+    inStock: stock > 0,
+    detailSections,
+    status: shopStatus(input.status, existing ? shopStatus(existing.status) : 'unpublished'),
+    sort: Number.isFinite(sortRaw) ? Math.max(0, Math.trunc(sortRaw)) : 0,
+    createdAt: existing?.createdAt || input.createdAt || now,
+    updatedAt: existing?.updatedAt && existing === input ? existing.updatedAt : now,
+  }
+}
+function shopProductValidationError(input = {}) {
+  if (!String(input.title ?? '').trim()) return '请填写商品标题'
+  const price = Number(input.priceCny)
+  if (!Number.isFinite(price) || price < 0) return '商品价格必须是不小于 0 的数字（单位：元）'
+  if (price > 1000000) return '商品价格不能超过 1000000 元'
+  if (!shopImageList(input.images).length) return '请至少上传一张商品主图'
+  return ''
+}
+function shopCategoryValidationError(input = {}, rows = [], existingId = '') {
+  const name = String(input.name ?? '').trim()
+  if (!name) return '请填写分类名称'
+  if (rows.some((row) => row.id !== existingId && String(row.name || '').trim() === name)) return '已存在同名分类'
+  return ''
+}
+function publicShopProduct(item) {
+  const imageUrl = optimizedPublicImageUrl
+  const sections = (item.detailSections || []).map((section) => ({ image: imageUrl(section.image) || '', html: sanitizeRichText(section.html || '').html }))
+  return {
+    id: item.id,
+    title: item.title,
+    subtitle: item.subtitle,
+    priceCny: item.priceCny,
+    priceFen: item.priceFen,
+    originalPriceCny: item.originalPriceCny ?? null,
+    originalPriceFen: item.originalPriceCny == null ? null : Math.round(item.originalPriceCny * 100),
+    coverImage: imageUrl(item.coverImage) || '',
+    images: (item.images || []).map((image) => imageUrl(image) || '').filter(Boolean),
+    categoryId: item.categoryId,
+    stock: item.stock,
+    inStock: item.inStock === true,
+    detailSections: sections,
+    detailHtml: sections.map((section) => section.html).join(''),
+    sort: item.sort,
+    createdAt: item.createdAt,
+    updatedAt: item.updatedAt,
+  }
+}
+function publicShopCategories(data) {
+  const published = (data.shopProducts || []).filter((item) => item.status === 'published')
+  return (data.shopCategories || [])
+    .filter((item) => item.status === 'published')
+    .sort((a, b) => Number(a.sort || 0) - Number(b.sort || 0) || String(a.name || '').localeCompare(String(b.name || ''), 'zh-CN'))
+    .map((item) => ({ id: item.id, name: item.name, sort: item.sort, productCount: published.filter((product) => product.categoryId === item.id).length }))
+}
+function shopSortProducts(rows, sortKey) {
+  const list = [...rows]
+  const sortValue = (item) => (Number.isFinite(Number(item.sort)) ? Number(item.sort) : Number.MAX_SAFE_INTEGER)
+  const createdValue = (item) => Date.parse(item.createdAt || '') || 0
+  if (sortKey === 'newest') return list.sort((a, b) => createdValue(b) - createdValue(a))
+  if (sortKey === 'price-asc') return list.sort((a, b) => Number(a.priceCny || 0) - Number(b.priceCny || 0) || sortValue(a) - sortValue(b))
+  if (sortKey === 'price-desc') return list.sort((a, b) => Number(b.priceCny || 0) - Number(a.priceCny || 0) || sortValue(a) - sortValue(b))
+  return list.sort((a, b) => sortValue(a) - sortValue(b) || createdValue(b) - createdValue(a))
+}
 function publicContent(data, countryId = 'greece', { includeAttractionDetails = true } = {}) {
   const imageUrl = optimizedPublicImageUrl
   const countries = (data.countries || []).filter((item) => item.enabled !== false).sort((a, b) => Number(a.sort || 0) - Number(b.sort || 0))
@@ -2281,6 +2411,33 @@ const server = http.createServer(async (req, res) => {
     if (method === 'OPTIONS' && url.pathname.startsWith('/api/')) return res.writeHead(204, corsHeaders()).end()
     if (url.pathname === '/api/health') return json(res, 200, { ok: true, service: 'sy-greece-admin', time: new Date().toISOString() })
     if (url.pathname === '/api/miniprogram/home' && method === 'GET') { const data = readData(); return json(res, 200, { home: publicHome(data) }) }
+    // ---- 商品售卖公开接口：只读、只返回已上架数据 ----
+    if (method === 'GET' && (url.pathname === '/api/miniprogram/shop/categories' || url.pathname === '/api/miniprogram/shop/summary' || /^\/api\/miniprogram\/shop\/products(?:\/[^/]+)?$/.test(url.pathname))) {
+      const data = readData()
+      const published = (data.shopProducts || []).filter((item) => item.status === 'published')
+      if (url.pathname === '/api/miniprogram/shop/categories') return json(res, 200, { items: publicShopCategories(data) })
+      if (url.pathname === '/api/miniprogram/shop/summary') {
+        const categories = publicShopCategories(data)
+        return json(res, 200, { productCount: published.length, categoryCount: categories.length, categories })
+      }
+      const detailMatch = url.pathname.match(/^\/api\/miniprogram\/shop\/products\/([^/]+)$/)
+      if (detailMatch) {
+        const productId = decodeURIComponent(detailMatch[1])
+        const product = published.find((item) => item.id === productId)
+        if (!product) return json(res, 404, { code: 'SHOP_PRODUCT_NOT_FOUND', error: '商品不存在或已下架' })
+        return json(res, 200, { product: publicShopProduct(product) })
+      }
+      const page = Math.max(1, Math.trunc(Number(url.searchParams.get('page') || 1)) || 1)
+      const pageSize = Math.min(50, Math.max(1, Math.trunc(Number(url.searchParams.get('pageSize') || 10)) || 10))
+      const categoryId = String(url.searchParams.get('categoryId') || '').trim()
+      const requestedSort = String(url.searchParams.get('sort') || '').trim()
+      const sortKey = ['recommend', 'newest', 'price-asc', 'price-desc'].includes(requestedSort) ? requestedSort : 'recommend'
+      const scoped = categoryId ? published.filter((item) => item.categoryId === categoryId) : published
+      const sorted = shopSortProducts(scoped, sortKey)
+      const start = (page - 1) * pageSize
+      const items = sorted.slice(start, start + pageSize).map(publicShopProduct)
+      return json(res, 200, { items, total: sorted.length, page, pageSize, sort: sortKey, categoryId, hasMore: start + items.length < sorted.length })
+    }
     if (url.pathname === '/api/readiness' && method === 'GET') { const result = readiness(readData()); return json(res, result.ok ? 200 : 503, result) }
     if (url.pathname === '/robots.txt' && method === 'GET') { const data = readData(); const base = siteBase(data, req); return text(res, 200, `User-agent: *\nAllow: /\nDisallow: /manage-9f3k7\nDisallow: /api/\nSitemap: ${base}/sitemap.xml\n`, 'text/plain; charset=utf-8') }
     if (url.pathname === '/sitemap.xml' && method === 'GET') return text(res, 200, sitemap(readData(), req), 'application/xml; charset=utf-8')
@@ -3350,6 +3507,52 @@ const server = http.createServer(async (req, res) => {
         if (result.status === 204) return res.writeHead(204).end()
         return json(res, result.status, result.body)
       }
+      // ---- 商品售卖后台接口（商品 / 分类）----
+      const shopAdminMatch = url.pathname.match(/^\/api\/admin\/(shop-products|shop-categories)(?:\/([^/]+))?$/)
+      if (shopAdminMatch) {
+        const data = readData()
+        const isProduct = shopAdminMatch[1] === 'shop-products'
+        const collection = isProduct ? 'shopProducts' : 'shopCategories'
+        if (!Array.isArray(data[collection])) data[collection] = []
+        const rows = data[collection]
+        const itemId = shopAdminMatch[2] ? decodeURIComponent(shopAdminMatch[2]) : ''
+        const bySort = (a, b) => Number(a.sort || 0) - Number(b.sort || 0) || String(a.name || a.title || '').localeCompare(String(b.name || b.title || ''), 'zh-CN')
+        if (method === 'GET') return json(res, 200, [...rows].sort(bySort))
+        const normalize = isProduct ? normalizeShopProduct : normalizeShopCategory
+        const validate = (payload, existingId) => (isProduct ? shopProductValidationError(payload) : shopCategoryValidationError(payload, rows, existingId))
+        if (method === 'POST') {
+          const input = await body(req)
+          const validationError = validate(input, '')
+          if (validationError) return json(res, 422, { code: isProduct ? 'INVALID_SHOP_PRODUCT' : 'INVALID_SHOP_CATEGORY', error: validationError })
+          const item = normalize(input, null)
+          if (rows.some((row) => row.id === item.id)) return json(res, 409, { code: 'DUPLICATE_ID', error: 'ID 已存在' })
+          rows.push(item)
+          await saveData(data)
+          return json(res, 201, item)
+        }
+        if (!itemId) return json(res, 405, { error: 'method not allowed' })
+        const index = rows.findIndex((row) => row.id === itemId)
+        if (index < 0) return json(res, 404, { error: 'not found' })
+        if (method === 'DELETE') {
+          if (!isProduct) {
+            const used = (data.shopProducts || []).filter((product) => product.categoryId === itemId)
+            if (used.length) return json(res, 409, { code: 'SHOP_CATEGORY_IN_USE', error: `仍有 ${used.length} 个商品使用此分类，请先重新分配` })
+          }
+          rows.splice(index, 1)
+          await saveData(data)
+          return res.writeHead(204).end()
+        }
+        if (method === 'PATCH') {
+          const input = await body(req)
+          const payload = { ...rows[index], ...input }
+          const validationError = validate(payload, itemId)
+          if (validationError) return json(res, 422, { code: isProduct ? 'INVALID_SHOP_PRODUCT' : 'INVALID_SHOP_CATEGORY', error: validationError })
+          rows[index] = normalize(payload, rows[index])
+          await saveData(data)
+          return json(res, 200, rows[index])
+        }
+        return json(res, 405, { error: 'method not allowed' })
+      }
       return json(res, 404, { error: 'api route not found' })
     }
 
@@ -3470,6 +3673,11 @@ async function start() {
     if (!data.travelGuide || typeof data.travelGuide !== 'object' || Array.isArray(data.travelGuide)) data.travelGuide = defaultTravelGuide()
     if (!Array.isArray(data.guideVideos)) data.guideVideos = []
     if (!Array.isArray(data.guideVideoAlbums)) data.guideVideoAlbums = []
+    if (!Array.isArray(data.shopCategories)) data.shopCategories = []
+    if (!Array.isArray(data.shopProducts)) data.shopProducts = []
+    // 启动归一化：缺字段/旧结构补齐，但保留原有 createdAt/updatedAt，避免每次启动都改动时间戳。
+    data.shopCategories = data.shopCategories.map((item) => normalizeShopCategory(item, item))
+    data.shopProducts = data.shopProducts.map((item) => normalizeShopProduct(item, item))
     if (!data.attractionDetailPage || typeof data.attractionDetailPage !== 'object' || Array.isArray(data.attractionDetailPage)) {
       if (!demoContent) throw new Error('seed/content-demo.json is required for the first attraction-detail-page migration')
       data.attractionDetailPage = normalizeAttractionDetailPage(defaultAttractionDetailPage())
