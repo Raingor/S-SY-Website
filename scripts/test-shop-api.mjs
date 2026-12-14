@@ -3,7 +3,7 @@
 // 覆盖：上架过滤、分页、详情取不到下架商品、后台写接口鉴权，以及价格/库存/分类派生字段。
 import assert from 'node:assert/strict'
 import { spawn } from 'node:child_process'
-import { cp, mkdir, mkdtemp, symlink, writeFile } from 'node:fs/promises'
+import { access, cp, mkdir, mkdtemp, symlink, writeFile } from 'node:fs/promises'
 import net from 'node:net'
 import { tmpdir } from 'node:os'
 import { join, resolve } from 'node:path'
@@ -11,6 +11,16 @@ import { setTimeout as sleep } from 'node:timers/promises'
 import { syntheticContentFixture } from './helpers/synthetic-content-fixture.mjs'
 
 const root = resolve(new URL('..', import.meta.url).pathname)
+// 依赖预检：新 clone / worktree 里往往没有 node_modules，symlink 到不存在的目标后
+// server 起不来，只剩下看不出原因的「server not ready」。这里直接给出可操作的错误并退出。
+// 不自动安装依赖，也不提交 node_modules。
+try {
+  await access(join(root, 'node_modules'))
+} catch {
+  console.error(`✗ 缺少依赖目录：${join(root, 'node_modules')}`)
+  console.error('  请先在仓库根目录执行 `npm install` 后重跑本脚本（脚本不会自动安装依赖）。')
+  process.exit(1)
+}
 const temp = await mkdtemp(join(tmpdir(), 'sy-shop-api-'))
 const listener = net.createServer()
 await new Promise((r) => listener.listen(0, '127.0.0.1', r))
@@ -29,12 +39,14 @@ fixture.shopCategories = [
   { id: 'cat-hidden', name: '停售分类', sort: 2, status: 'unpublished', createdAt: stamp.replace('{n}', '2'), updatedAt: stamp.replace('{n}', '2') },
 ]
 // 5 上架 + 2 下架：分页与上架过滤都要能从这份数据上区分出来。
+// prod-d 属于「已下架分类」 cat-hidden：商品本身上架，但按「商品可见性继承分类可见性」不公开。
+// prod-c / prod-e 特意共用同一个 sort 与同一个 createdAt，用来验证排序有可重复的次级排序键。
 fixture.shopProducts = [
   { id: 'prod-a', title: '商品 A', subtitle: '副标题 A', priceCny: 129, originalPriceCny: 199, images: ['images/prod-a.webp', 'images/prod-a-2.webp'], categoryId: 'cat-perfume', stock: 3, status: 'published', sort: 1, detailSections: [{ image: '', html: '<p>详情 A</p>' }], createdAt: stamp.replace('{n}', '1'), updatedAt: stamp.replace('{n}', '1') },
   { id: 'prod-b', title: '商品 B', priceCny: 59.9, originalPriceCny: 39.9, images: ['images/prod-b.webp'], categoryId: 'cat-perfume', stock: 0, status: 'published', sort: 2, detailSections: [], createdAt: stamp.replace('{n}', '2'), updatedAt: stamp.replace('{n}', '2') },
   { id: 'prod-c', title: '商品 C', priceCny: 388, images: ['images/prod-c.webp'], categoryId: '', stock: 10, status: 'published', sort: 3, detailSections: [], createdAt: stamp.replace('{n}', '3'), updatedAt: stamp.replace('{n}', '3') },
   { id: 'prod-d', title: '商品 D', priceCny: 10, images: ['images/prod-d.webp'], categoryId: 'cat-hidden', stock: 1, status: 'published', sort: 4, detailSections: [], createdAt: stamp.replace('{n}', '4'), updatedAt: stamp.replace('{n}', '4') },
-  { id: 'prod-e', title: '商品 E', priceCny: 1168, images: ['images/prod-e.webp'], categoryId: 'cat-perfume', stock: 2, status: 'published', sort: 5, detailSections: [], createdAt: stamp.replace('{n}', '5'), updatedAt: stamp.replace('{n}', '5') },
+  { id: 'prod-e', title: '商品 E', priceCny: 1168, images: ['images/prod-e.webp'], categoryId: 'cat-perfume', stock: 2, status: 'published', sort: 3, detailSections: [], createdAt: stamp.replace('{n}', '3'), updatedAt: stamp.replace('{n}', '3') },
   { id: 'prod-draft', title: '下架商品', priceCny: 88, images: ['images/prod-draft.webp'], categoryId: 'cat-perfume', stock: 5, status: 'unpublished', sort: 6, detailSections: [], createdAt: stamp.replace('{n}', '6'), updatedAt: stamp.replace('{n}', '6') },
   { id: 'prod-draft-2', title: '另一个下架商品', priceCny: 99, images: ['images/prod-draft-2.webp'], categoryId: '', stock: 0, status: 'unpublished', sort: 7, detailSections: [], createdAt: stamp.replace('{n}', '7'), updatedAt: stamp.replace('{n}', '7') },
 ]
@@ -84,13 +96,13 @@ try {
   assert.equal(await json('/api/miniprogram/shop/products/prod-a').then((r) => r.status), 200, '401 的 PATCH 不得把商品下架')
 
   // ── 后台列表：包含草稿，按 sort 升序。
-  assert.deepEqual(afterAuthProbe.body.map((item) => item.id), ['prod-a', 'prod-b', 'prod-c', 'prod-d', 'prod-e', 'prod-draft', 'prod-draft-2'])
+  assert.deepEqual(afterAuthProbe.body.map((item) => item.id), ['prod-a', 'prod-b', 'prod-c', 'prod-e', 'prod-d', 'prod-draft', 'prod-draft-2'])
 
   // ── 1) 上架过滤：公开列表与详情都只见已上架商品。
   const list = await json('/api/miniprogram/shop/products')
   assert.equal(list.status, 200)
-  assert.equal(list.body.total, 5, '只统计已上架商品')
-  assert.deepEqual(list.body.items.map((item) => item.id), ['prod-a', 'prod-b', 'prod-c', 'prod-d', 'prod-e'])
+  assert.equal(list.body.total, 4, '只统计已上架且分类可见的商品（prod-d 属于已下架分类，不下发）')
+  assert.deepEqual(list.body.items.map((item) => item.id), ['prod-a', 'prod-b', 'prod-c', 'prod-e'])
   assert.equal(list.body.items.some((item) => item.status === 'unpublished' || item.id.startsWith('prod-draft')), false)
   assert.equal(list.body.page, 1)
   assert.equal(list.body.pageSize, 10)
@@ -119,40 +131,62 @@ try {
   assert.equal(second.originalPriceFen, null)
   assert.equal(second.inStock, false, '库存 0 即缺货，但仍可上架展示')
 
-  // ── 2) 分页：page / pageSize / total / hasMore，越界参数被收敛。
+  // ── 2) 分页：page / pageSize / total / hasMore，越界参数被收敛（不截断）。
   const page1 = await json('/api/miniprogram/shop/products?page=1&pageSize=2')
   assert.deepEqual(page1.body.items.map((item) => item.id), ['prod-a', 'prod-b'])
-  assert.equal(page1.body.total, 5)
+  assert.equal(page1.body.total, 4)
   assert.equal(page1.body.pageSize, 2)
   assert.equal(page1.body.hasMore, true)
-  const page3 = await json('/api/miniprogram/shop/products?page=3&pageSize=2')
-  assert.deepEqual(page3.body.items.map((item) => item.id), ['prod-e'])
-  assert.equal(page3.body.hasMore, false)
+  const page2 = await json('/api/miniprogram/shop/products?page=2&pageSize=2')
+  assert.deepEqual(page2.body.items.map((item) => item.id), ['prod-c', 'prod-e'])
+  assert.equal(page2.body.hasMore, false)
   const pageBeyond = await json('/api/miniprogram/shop/products?page=99&pageSize=2')
   assert.deepEqual(pageBeyond.body.items, [])
-  assert.equal(pageBeyond.body.total, 5)
+  assert.equal(pageBeyond.body.total, 4)
   const clampedLow = await json('/api/miniprogram/shop/products?page=0&pageSize=0')
   assert.equal(clampedLow.body.page, 1, 'page=0 收敛为第 1 页')
   assert.equal(clampedLow.body.pageSize, 10, 'pageSize=0 回落为默认 10')
   const clampedHigh = await json('/api/miniprogram/shop/products?pageSize=999')
   assert.equal(clampedHigh.body.pageSize, 50)
 
+  // 非法分页参数不截断：非整数、负数一律回落默认值（不是 Math.trunc 后的 1 / 2）。
+  for (const [label, query, expectedPage, expectedSize] of [
+    ['pageSize=-5', 'pageSize=-5', 1, 10],
+    ['pageSize=2.9', 'pageSize=2.9', 1, 10],
+    ['pageSize=abc', 'pageSize=abc', 1, 10],
+    ['pageSize=', 'pageSize=', 1, 10],
+    ['page=2.9', 'page=2.9', 1, 10],
+    ['page=-3', 'page=-3', 1, 10],
+    ['page=abc&pageSize=3', 'page=abc&pageSize=3', 1, 3],
+  ]) {
+    const result = await json(`/api/miniprogram/shop/products?${query}`)
+    assert.equal(result.status, 200, `${label} 应正常 200`)
+    assert.equal(result.body.page, expectedPage, `${label} 的 page 应收敛为 ${expectedPage}，实际 ${result.body.page}`)
+    assert.equal(result.body.pageSize, expectedSize, `${label} 的 pageSize 应收敛为 ${expectedSize}，实际 ${result.body.pageSize}`)
+  }
+
   // 排序参数：非法值回落到 recommend。
   const priceAsc = await json('/api/miniprogram/shop/products?sort=price-asc&pageSize=5')
-  assert.deepEqual(priceAsc.body.items.map((item) => item.id), ['prod-d', 'prod-b', 'prod-a', 'prod-c', 'prod-e'])
+  assert.deepEqual(priceAsc.body.items.map((item) => item.id), ['prod-b', 'prod-a', 'prod-c', 'prod-e'])
   const priceDesc = await json('/api/miniprogram/shop/products?sort=price-desc&pageSize=5')
-  assert.deepEqual(priceDesc.body.items.map((item) => item.id), ['prod-e', 'prod-c', 'prod-a', 'prod-b', 'prod-d'])
+  assert.deepEqual(priceDesc.body.items.map((item) => item.id), ['prod-e', 'prod-c', 'prod-a', 'prod-b'])
+  // prod-c / prod-e 的 createdAt 与 sort 完全相同：默认与 newest 都必须给出可重复的顺序（同级按 id 升序）。
   const newest = await json('/api/miniprogram/shop/products?sort=newest&pageSize=2')
-  assert.deepEqual(newest.body.items.map((item) => item.id), ['prod-e', 'prod-d'])
+  assert.deepEqual(newest.body.items.map((item) => item.id), ['prod-c', 'prod-e'], '同毫秒/同权重时按 id 升序稳定排序')
+  const newestAgain = await json('/api/miniprogram/shop/products?sort=newest&pageSize=2')
+  assert.deepEqual(newestAgain.body.items.map((item) => item.id), newest.body.items.map((item) => item.id), '同一份数据两次请求的顺序必须一致')
+  const tieBreak = await json('/api/miniprogram/shop/products?sort=recommend&pageSize=50')
+  const tieOrder = tieBreak.body.items.filter((item) => ['prod-c', 'prod-e'].includes(item.id)).map((item) => item.id)
+  assert.deepEqual(tieOrder, ['prod-c', 'prod-e'], '排序权重与 createdAt 都相同时按 id 升序')
   const bogusSort = await json('/api/miniprogram/shop/products?sort=cheapest')
   assert.equal(bogusSort.body.sort, 'recommend')
 
-  // 分类筛选：只筛选已上架商品，且下架分类不会出现在分类列表。
+  // 分类筛选：只筛选可见商品，且下架分类不会出现在分类列表，其商品也不再公开。
   const byCategory = await json('/api/miniprogram/shop/products?categoryId=cat-perfume')
   assert.deepEqual(byCategory.body.items.map((item) => item.id), ['prod-a', 'prod-b', 'prod-e'])
   assert.equal(byCategory.body.categoryId, 'cat-perfume')
   const hiddenCategory = await json('/api/miniprogram/shop/products?categoryId=cat-hidden')
-  assert.equal(hiddenCategory.body.total, 1, '商品所属分类下架不影响商品本身是否上架')
+  assert.equal(hiddenCategory.body.total, 0, '分类下架后，其商品不出现在任何公开列表，也不能用隐藏的 categoryId 筛出来')
 
   const categories = await json('/api/miniprogram/shop/categories')
   assert.equal(categories.status, 200)
@@ -162,14 +196,21 @@ try {
 
   const summary = await json('/api/miniprogram/shop/summary')
   assert.equal(summary.status, 200)
-  assert.equal(summary.body.productCount, 5)
+  assert.equal(summary.body.productCount, 4, 'summary.productCount 与分类 tab 合计一致：不含下架分类里的商品')
   assert.equal(summary.body.categoryCount, 1)
+  // 无分类商品（prod-c）归「全部」，不进任何 tab，所以分类合计 = 有分类的可见商品数。
+  assert.equal(summary.body.categories.reduce((sum, item) => sum + item.productCount, 0), 3, '分类 productCount 不含下架分类里的商品')
 
   // ── 3) 详情：已上架可取；下架/不存在都 404，且不泄露草稿内容。
   const detail = await json('/api/miniprogram/shop/products/prod-a')
   assert.equal(detail.status, 200)
   assert.equal(detail.body.product.id, 'prod-a')
   assert.equal(detail.body.product.priceFen, 12900)
+  // 分类下架 ⇒ 其商品详情也不公开（避免「列表有、tab 找不到」的孤儿商品）。
+  const orphanDetail = await json('/api/miniprogram/shop/products/prod-d')
+  assert.equal(orphanDetail.status, 404, '所属分类已下架的商品详情必须 404')
+  assert.equal(orphanDetail.body.code, 'SHOP_PRODUCT_NOT_FOUND')
+  assert.equal(JSON.stringify(orphanDetail.body).includes('商品 D'), false, '404 不能回传商品标题')
   const draftDetail = await json('/api/miniprogram/shop/products/prod-draft')
   assert.equal(draftDetail.status, 404, '下架商品详情必须 404')
   assert.equal(draftDetail.body.code, 'SHOP_PRODUCT_NOT_FOUND')
@@ -180,7 +221,9 @@ try {
   const writeProbe = await json('/api/miniprogram/shop/products', { method: 'POST', body: JSON.stringify({ title: '偷偷新增' }) })
   assert.notEqual(writeProbe.status, 201, '公开接口不得接受写入')
   assert.equal((await json('/api/admin/shop-products', {}, token)).body.length, 7, '公开接口的 POST 不会写入商品')
-  assert.equal((await json('/api/miniprogram/shop/products')).body.total, 5)
+  assert.equal((await json('/api/miniprogram/shop/products')).body.total, 4)
+  // 后台仍能看与管：下架分类里的商品在后台列表里照旧存在（只是不公开）。
+  assert.equal((await json('/api/admin/shop-products', {}, token)).body.some((item) => item.id === 'prod-d'), true, '后台仍可看到下架分类里的商品')
 
   // ── 后台 CRUD：新增（自动 id）→ 局部编辑 → 上下架切换 → 删除。
   const missingTitle = await json('/api/admin/shop-products', { method: 'POST', body: JSON.stringify({ priceCny: 10, images: ['images/x.webp'] }) }, token)
@@ -204,7 +247,7 @@ try {
   const newId = created.body.id
 
   // 下架商品不出现在公开列表。
-  assert.equal((await json('/api/miniprogram/shop/products')).body.total, 5)
+  assert.equal((await json('/api/miniprogram/shop/products')).body.total, 4)
   assert.equal((await json(`/api/miniprogram/shop/products/${newId}`)).status, 404)
 
   // 上架后立即可见；局部 PATCH 不清空未提交的字段。
@@ -213,7 +256,7 @@ try {
   assert.equal(published.body.title, '新商品', '局部 PATCH 保留标题')
   assert.equal(published.body.priceCny, 259.5)
   assert.equal(published.body.createdAt, created.body.createdAt, 'createdAt 不变')
-  assert.equal((await json('/api/miniprogram/shop/products')).body.total, 6)
+  assert.equal((await json('/api/miniprogram/shop/products')).body.total, 5)
   assert.equal((await json(`/api/miniprogram/shop/products/${newId}`)).status, 200)
 
   // 排序权重可单独改（后台列表行内排序）。
@@ -223,13 +266,22 @@ try {
   const reordered = await json('/api/miniprogram/shop/products')
   assert.equal(reordered.body.items[0].id, newId, 'sort 最小者排在前面')
 
-  // ── 分类：同名冲突、占用中的分类不能删。
+  // ── 分类：同名冲突、占用中的分类不能删；分类下架会连带隐藏其商品（改回上架即恢复）。
   const duplicateCategory = await json('/api/admin/shop-categories', { method: 'POST', body: JSON.stringify({ name: '香氛' }) }, token)
   assert.equal(duplicateCategory.status, 422)
   assert.match(duplicateCategory.body.error, /同名分类/)
   const inUse = await json('/api/admin/shop-categories/cat-perfume', { method: 'DELETE' }, token)
   assert.equal(inUse.status, 409)
   assert.equal(inUse.body.code, 'SHOP_CATEGORY_IN_USE')
+  // 分类下架 ⇒ 该分类下 3 个已上架商品全部退出公开接口；重新上架 ⇒ 恢复。
+  await json('/api/admin/shop-categories/cat-perfume', { method: 'PATCH', body: JSON.stringify({ status: 'unpublished' }) }, token)
+  const afterCategoryOff = await json('/api/miniprogram/shop/products?pageSize=50')
+  assert.deepEqual(afterCategoryOff.body.items.map((item) => item.id), ['prod-c'], '分类下架后只剩无分类商品公开')
+  assert.equal((await json('/api/miniprogram/shop/categories')).body.items.length, 0)
+  assert.equal((await json('/api/miniprogram/shop/summary')).body.productCount, 1)
+  assert.equal((await json('/api/miniprogram/shop/products/prod-a')).status, 404, '分类下架后商品详情也必须 404')
+  await json('/api/admin/shop-categories/cat-perfume', { method: 'PATCH', body: JSON.stringify({ status: 'published' }) }, token)
+  assert.equal((await json('/api/miniprogram/shop/products?pageSize=50')).body.items.length, 5, '分类重新上架后商品恢复公开')
   const createdCategory = await json('/api/admin/shop-categories', { method: 'POST', body: JSON.stringify({ name: '礼盒', sort: 9, status: 'published' }) }, token)
   assert.equal(createdCategory.status, 201)
   assert.equal(createdCategory.body.id.startsWith('shop-category-'), true)
@@ -239,7 +291,7 @@ try {
   // ── 删除商品：公开列表随之减少。
   assert.equal((await json(`/api/admin/shop-products/${newId}`, { method: 'DELETE' }, token)).status, 204)
   assert.equal((await json('/api/admin/shop-products', {}, token)).body.length, 7)
-  assert.equal((await json('/api/miniprogram/shop/products')).body.total, 5)
+  assert.equal((await json('/api/miniprogram/shop/products')).body.total, 4)
 
   console.log('shop API contract PASS')
 } finally {

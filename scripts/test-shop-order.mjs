@@ -4,13 +4,15 @@
 //   1. 金额服务端自算（前端传错价、传错总额都不生效）
 //   2. 未登录 / 伪造令牌（小程序与后台两套鉴权）
 //   3. 下架商品、不存在商品、库存不足、数量非法、地址缺失都不能下单，且不扣库存
+//      —— 数量必须是正整数（1.9 不静默截断）；「最多 20 种」先合并再判种类，行数上限另算；
+//         分类下架后其商品同样不可下单。
 //   4. 并发下单不超卖（库存 1 件，5 单并发只允许 1 单成功）
 //   5. 取消回补库存，且只回补一次（终态不可再改）
 //   6. 只能看自己的订单（别人的订单返回 404，不出现在列表里）
 //   7. 后台列表筛选（状态 / 时间 / 订单号 / 手机号）、分页、详情、状态流转留痕、后台备注
 import assert from 'node:assert/strict'
 import { spawn } from 'node:child_process'
-import { cp, mkdir, mkdtemp, symlink, writeFile } from 'node:fs/promises'
+import { access, cp, mkdir, mkdtemp, symlink, writeFile } from 'node:fs/promises'
 import { createHmac } from 'node:crypto'
 import net from 'node:net'
 import { tmpdir } from 'node:os'
@@ -19,6 +21,16 @@ import { setTimeout as sleep } from 'node:timers/promises'
 import { syntheticContentFixture } from './helpers/synthetic-content-fixture.mjs'
 
 const root = resolve(new URL('..', import.meta.url).pathname)
+// 依赖预检：新 clone / worktree 里往往没有 node_modules，symlink 到不存在的目标后
+// server 起不来，只剩下看不出原因的「server not ready」。这里直接给出可操作的错误并退出。
+// 不自动安装依赖，也不提交 node_modules。
+try {
+  await access(join(root, 'node_modules'))
+} catch {
+  console.error(`✗ 缺少依赖目录：${join(root, 'node_modules')}`)
+  console.error('  请先在仓库根目录执行 `npm install` 后重跑本脚本（脚本不会自动安装依赖）。')
+  process.exit(1)
+}
 const temp = await mkdtemp(join(tmpdir(), 'sy-shop-order-'))
 const listener = net.createServer()
 await new Promise((r) => listener.listen(0, '127.0.0.1', r))
@@ -35,7 +47,10 @@ await symlink(join(root, 'node_modules'), join(temp, 'node_modules'), 'dir')
 const fixture = syntheticContentFixture()
 const stamp = '2026-01-01T00:00:00.000Z'
 const product = (id, extra) => ({ id, title: `商品 ${id}`, subtitle: '', priceCny: 10, originalPriceCny: null, images: [`images/${id}.webp`], categoryId: '', stock: 5, status: 'published', sort: 1, detailSections: [], createdAt: stamp, updatedAt: stamp, ...extra })
-fixture.shopCategories = []
+fixture.shopCategories = [
+  // 已下架分类：用来验证「商品可见性继承分类可见性」（其商品既不公开也不可下单）。
+  { id: 'cat-off', name: '下架分类', sort: 1, status: 'unpublished', createdAt: stamp, updatedAt: stamp },
+]
 fixture.shopProducts = [
   // 用于并发下单：库存只有 1 件。
   product('prod-stock1', { title: '限量一件', priceCny: 88, stock: 1 }),
@@ -47,6 +62,10 @@ fixture.shopProducts = [
   product('prod-zero', { title: '缺货商品', priceCny: 20, stock: 0 }),
   // 已下架。
   product('prod-draft', { title: '下架商品', priceCny: 99, stock: 10, status: 'unpublished' }),
+  // 属于已下架分类：商品本身上架，但不公开也不可下单。
+  product('prod-off-cat', { title: '下架分类里的商品', priceCny: 30, categoryId: 'cat-off' }),
+  // 用于「种类上限」：21 种不同商品才能构成超限。
+  ...Array.from({ length: 21 }, (_, i) => product(`prod-kind-${i + 1}`, { title: `种类 ${i + 1}`, priceCny: 1, stock: 20, sort: 10 + i })),
 ]
 fixture.shopOrders = []
 fixture.miniprogramUsers = [
@@ -147,6 +166,50 @@ try {
   assert.equal(stockedAfterFailures.inStock, true)
   pass('下架 / 不存在 / 缺货 / 库存不足 / 数量非法 / 空车 / 地址缺失均被拒绝', '7+1 个用例全为 422 且库存未变')
 
+  // ── 3b) 数量必须是正整数：非整数 / 脏字符串 / 布尔一律 422（不静默截断，也不扣库存）──
+  const fractional = await createOrder(buyer1, [{ productId: 'prod-price', quantity: 1.9 }])
+  assert.equal(fractional.status, 422, `quantity:1.9 必须 422（不能截断成 1 件），实际 ${fractional.status} ${JSON.stringify(fractional.body)}`)
+  assert.equal(fractional.body.code, 'SHOP_ORDER_INVALID_QUANTITY')
+  assert.equal(fractional.body.productId, 'prod-price', '数量非法时应回带 productId 便于前端定位')
+  for (const [label, value] of [['2.5', 2.5], ['"2abc"', '2abc'], ['"1.9"', '1.9'], ['true', true], ['null', null]]) {
+    const dirty = await createOrder(buyer1, [{ productId: 'prod-price', quantity: value }])
+    assert.equal(dirty.status, 422, `quantity=${label} 必须 422，实际 ${dirty.status} ${JSON.stringify(dirty.body)}`)
+    assert.equal(dirty.body.code, 'SHOP_ORDER_INVALID_QUANTITY', `quantity=${label} 的错误码`)
+  }
+  const stockAfterBadQuantity = (await json('/api/miniprogram/shop/products/prod-price')).body.product.stock
+  assert.equal(stockAfterBadQuantity, 5, '被拒绝的数量不得扣库存（也不能按截断后的值扣）')
+  // 纯数字字符串是合法的（小程序表单容易传 "3"），并严格按 3 件计价。
+  const stringQuantity = await createOrder(buyer1, [{ productId: 'prod-kind-1', quantity: '3' }])
+  assert.equal(stringQuantity.status, 201, `quantity:"3" 应被接受，实际 ${stringQuantity.status} ${JSON.stringify(stringQuantity.body)}`)
+  assert.equal(stringQuantity.body.order.items[0].quantity, 3)
+  assert.equal(stringQuantity.body.order.items[0].lineFen, 300)
+  assert.equal(stringQuantity.body.order.items[0].lineCny, 3, '行小计要同时给分与元（三口径对齐）')
+  pass('数量必须是正整数', '1.9 / 2.5 / "2abc" / "1.9" / true / null 全 422 且库存不变；"3" 按 3 件成交')
+
+  // ── 3c) 「最多 20 种」：先按 productId 合并，再判种类数；行数上限另有限制与独立错误码 ──
+  const mergedLines = await createOrder(buyer1, Array.from({ length: 21 }, (_, i) => ({ productId: i % 2 ? 'prod-kind-1' : 'prod-kind-2', quantity: 1 })))
+  assert.equal(mergedLines.status, 201, `21 行但只有 2 种商品必须 201，实际 ${mergedLines.status} ${JSON.stringify(mergedLines.body)}`)
+  assert.equal(mergedLines.body.order.items.length, 2, '同一商品的多行必须合并成一条明细')
+  assert.deepEqual(mergedLines.body.order.items.map((item) => item.productId), ['prod-kind-2', 'prod-kind-1'])
+  assert.deepEqual(mergedLines.body.order.items.map((item) => item.quantity), [11, 10], '合并后数量应是 11 与 10')
+  assert.equal(mergedLines.body.order.totalFen, 21 * 100, '合并后金额按总件数计算')
+  const tooManyKinds = await createOrder(buyer1, Array.from({ length: 21 }, (_, i) => ({ productId: `prod-kind-${i + 1}`, quantity: 1 })))
+  assert.equal(tooManyKinds.status, 422, '21 种不同商品必须 422')
+  assert.equal(tooManyKinds.body.code, 'SHOP_ORDER_TOO_MANY_ITEMS')
+  assert.match(tooManyKinds.body.error, /20 种商品/, '文案必须写「种」（与判定一致），不能写「行」')
+  const tooManyLines = await createOrder(buyer1, Array.from({ length: 120 }, (_, i) => ({ productId: i % 2 ? 'prod-kind-1' : 'prod-kind-2', quantity: 1 })))
+  assert.equal(tooManyLines.status, 422, '120 行明细必须 422')
+  assert.equal(tooManyLines.body.code, 'SHOP_ORDER_TOO_MANY_LINES', '行数上限必须有自己的错误码，不能复用「种类」的')
+  assert.match(tooManyLines.body.error, /100 行/, '行数上限的文案要说清是「行」')
+  pass('「20 种」按种类判、行数另有上限', '21 行/2 种→201 合并为 11+10；21 种→422 种类；120 行→422 行数')
+
+  // ── 3d) 分类下架 ⇒ 其商品不可下单（否则会出现顾客看不到却能提交的孤儿商品）──
+  const orphanOrder = await createOrder(buyer1, [{ productId: 'prod-off-cat', quantity: 1 }])
+  assert.equal(orphanOrder.status, 422, '所属分类已下架的商品不能下单')
+  assert.equal(orphanOrder.body.code, 'SHOP_PRODUCT_NOT_FOUND')
+  assert.equal(orphanOrder.body.productId, 'prod-off-cat')
+  pass('分类下架的商品不可下单', '422 SHOP_PRODUCT_NOT_FOUND，与下架商品一致')
+
   // ── 1) 金额一律服务端自算 ────────────────────────────────────────────────
   const priceOrder = await createOrder(buyer1, [{ productId: 'prod-price', quantity: 2 }], {
     // 故意塞入伪造金额字段：必须全部被忽略。
@@ -208,7 +271,16 @@ try {
   assert.equal(paged.body.items.length, 1)
   assert.ok(paged.body.total >= 2, '买家一号应有多张订单')
   assert.equal(paged.body.hasMore, true)
-  pass('我的订单分页', `total=${paged.body.total}, pageSize=1, hasMore=${paged.body.hasMore}`)
+  // 订单列表与商品列表用同一套参数收敛规则：非整数 / 负数回落默认 10，不截断。
+  for (const [label, query] of [['pageSize=-5', 'pageSize=-5'], ['pageSize=2.9', 'pageSize=2.9'], ['pageSize=abc', 'pageSize=abc'], ['page=-3', 'page=-3'], ['page=2.9', 'page=2.9']]) {
+    const odd = await json(`/api/miniprogram/shop/orders?${query}`, {}, buyer1)
+    assert.equal(odd.status, 200, `${label} 应正常 200`)
+    assert.equal(odd.body.pageSize, 10, `${label} 的 pageSize 应回落为 10，实际 ${odd.body.pageSize}`)
+    assert.equal(odd.body.page, 1, `${label} 的 page 应收敛为 1，实际 ${odd.body.page}`)
+  }
+  const oversized = await json('/api/miniprogram/shop/orders?pageSize=999', {}, buyer1)
+  assert.equal(oversized.body.pageSize, 50, 'pageSize 超过上限收敛为 50')
+  pass('我的订单分页', `total=${paged.body.total}, pageSize=1, hasMore=${paged.body.hasMore}；非法 pageSize 回落 10`)
 
   // ── 5) 取消回补库存 ─────────────────────────────────────────────────────
   const restockOrder = await createOrder(buyer1, [{ productId: 'prod-restock', quantity: 2 }])
