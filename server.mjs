@@ -1959,6 +1959,206 @@ function shopSortProducts(rows, sortKey) {
   if (sortKey === 'price-desc') return list.sort((a, b) => Number(b.priceCny || 0) - Number(a.priceCny || 0) || sortValue(a) - sortValue(b))
   return list.sort((a, b) => sortValue(a) - sortValue(b) || createdValue(b) - createdValue(a))
 }
+// ---- 商品订单（订单入库 + 后台订单管理；不含在线支付）----
+// 付款由客服 / 线下确认，因此状态机从「待确认」开始，不出现 pending-payment / 退款态。
+// 金额一律由服务端按 shopProducts 当前售价重算，前端提交的任何价格字段都不会被采信。
+const SHOP_ORDER_STATUSES = ['pending_confirm', 'confirmed', 'shipped', 'completed', 'cancelled']
+const SHOP_ORDER_STATUS_LABELS = { pending_confirm: '待确认', confirmed: '已确认', shipped: '已发货', completed: '已完成', cancelled: '已取消' }
+// completed / cancelled 是终态；取消只在前两步允许，此时才回补库存。
+const SHOP_ORDER_TRANSITIONS = {
+  pending_confirm: ['confirmed', 'cancelled'],
+  confirmed: ['shipped', 'cancelled'],
+  shipped: ['completed'],
+  completed: [],
+  cancelled: [],
+}
+const SHOP_DELIVERY_METHODS = ['express', 'pickup']
+const SHOP_DELIVERY_LABELS = { express: '快递配送', pickup: '到店自提' }
+const SHOP_ORDER_MAX_LINES = 20
+const SHOP_ORDER_MAX_QUANTITY = 99
+
+// 同一个 Node 进程内的订单写锁：下单 / 取消都排进同一条 promise 链串行执行，
+// 所以「校验库存 → 扣减库存 → 落库」之间不会插入另一笔订单，不会超卖。
+// 单进程部署（本服务即单个 systemd 进程）下这个保证是完整的。
+let shopOrderWriteChain = Promise.resolve()
+function withShopOrderLock(task) {
+  const run = shopOrderWriteChain.then(task, task)
+  shopOrderWriteChain = run.then(() => {}, () => {})
+  return run
+}
+function shopDeliveryMethod(value) {
+  const text = String(value || '').trim()
+  return SHOP_DELIVERY_METHODS.includes(text) ? text : 'express'
+}
+function shopOrderNumber(existing = new Set()) {
+  for (let attempt = 0; attempt < 20; attempt += 1) {
+    const stamp = new Date().toISOString().replace(/[-:TZ.]/g, '').slice(0, 14)
+    const candidate = `SO${stamp}${crypto.randomInt(1000, 10000)}`
+    if (!existing.has(candidate)) return candidate
+  }
+  return `SO${Date.now()}${crypto.randomBytes(3).toString('hex').toUpperCase()}`
+}
+function shopOrderAddress(input = {}) {
+  const text = (value, max) => String(value ?? '').trim().slice(0, max)
+  return {
+    name: text(input.name, 40),
+    phone: String(input.phone ?? '').replace(/[^\d+]/g, '').slice(0, 24),
+    province: text(input.province, 40),
+    city: text(input.city, 40),
+    district: text(input.district, 40),
+    detail: text(input.detail, 200),
+  }
+}
+function shopOrderAddressError(address = {}) {
+  if (!address.name) return '请填写收货人姓名'
+  if (!/^\+?\d{6,20}$/.test(String(address.phone || ''))) return '请填写有效的收货人手机号'
+  if (!address.detail) return '请填写详细收货地址'
+  return ''
+}
+// 前端只提交 productId + quantity；标题、封面、单价全部取服务端商品当前值。
+function shopOrderLines(data, rawItems) {
+  const list = Array.isArray(rawItems) ? rawItems : []
+  if (!list.length) return { error: 'SHOP_ORDER_EMPTY', message: '请至少选择一件商品' }
+  if (list.length > SHOP_ORDER_MAX_LINES) return { error: 'SHOP_ORDER_TOO_MANY_ITEMS', message: `一次最多下 ${SHOP_ORDER_MAX_LINES} 种商品` }
+  const merged = new Map()
+  for (const entry of list) {
+    const productId = String(entry?.productId ?? '').trim()
+    const quantity = Math.trunc(Number(entry?.quantity))
+    if (!productId) return { error: 'SHOP_ORDER_INVALID_ITEM', message: '商品 ID 不能为空' }
+    if (!Number.isFinite(quantity) || quantity < 1 || quantity > SHOP_ORDER_MAX_QUANTITY) return { error: 'SHOP_ORDER_INVALID_QUANTITY', message: `商品数量需在 1–${SHOP_ORDER_MAX_QUANTITY} 之间` }
+    merged.set(productId, (merged.get(productId) || 0) + quantity)
+  }
+  const products = Array.isArray(data.shopProducts) ? data.shopProducts : []
+  const lines = []
+  for (const [productId, quantity] of merged) {
+    const product = products.find((item) => item.id === productId)
+    if (!product || product.status !== 'published') return { error: 'SHOP_PRODUCT_NOT_FOUND', message: '商品不存在或已下架', productId }
+    if (quantity > SHOP_ORDER_MAX_QUANTITY) return { error: 'SHOP_ORDER_INVALID_QUANTITY', message: `商品数量需在 1–${SHOP_ORDER_MAX_QUANTITY} 之间`, productId }
+    const priceFen = Math.round(Number(product.priceCny) * 100)
+    if (!Number.isFinite(priceFen) || priceFen < 0) return { error: 'SHOP_PRODUCT_PRICE_UNAVAILABLE', message: '商品价格异常，暂时无法下单', productId }
+    const stock = Math.max(0, Math.trunc(Number(product.stock) || 0))
+    if (quantity > stock) return { error: 'SHOP_ORDER_STOCK_INSUFFICIENT', message: `${product.title || '商品'}库存不足（剩余 ${stock} 件）`, productId, available: stock }
+    lines.push({ product, quantity, priceFen })
+  }
+  return { lines }
+}
+function shopOrderFromLines(user, lines, meta = {}) {
+  const now = new Date().toISOString()
+  const items = lines.map(({ product, quantity, priceFen }) => ({
+    productId: product.id,
+    title: product.title,
+    coverImage: product.coverImage || '',
+    priceCny: Number(product.priceCny) || 0,
+    priceFen,
+    quantity,
+    lineFen: priceFen * quantity,
+    originalPriceFen: product.originalPriceCny != null && Math.round(Number(product.originalPriceCny) * 100) > priceFen ? Math.round(Number(product.originalPriceCny) * 100) : null,
+  }))
+  const totalFen = items.reduce((sum, item) => sum + item.lineFen, 0)
+  const originalTotalFen = items.reduce((sum, item) => sum + (item.originalPriceFen ?? item.priceFen) * item.quantity, 0)
+  return {
+    id: id('shop-order'),
+    orderNo: meta.orderNo || '',
+    userId: user.id,
+    openid: user.openid || '',
+    items,
+    totalFen,
+    totalCny: Math.round(totalFen) / 100,
+    originalTotalFen,
+    originalTotalCny: Math.round(originalTotalFen) / 100,
+    address: meta.address || shopOrderAddress({}),
+    delivery: meta.delivery || 'express',
+    giftNote: String(meta.giftNote || '').slice(0, 200),
+    remark: String(meta.remark || '').slice(0, 500),
+    status: 'pending_confirm',
+    statusHistory: [{ status: 'pending_confirm', at: now, actorType: 'user', actorId: user.id, actorName: user.nickname || user.id, note: '买家提交订单' }],
+    adminRemarks: [],
+    createdAt: now,
+    updatedAt: now,
+  }
+}
+function publicShopOrder(order) {
+  const imageUrl = optimizedPublicImageUrl
+  return {
+    id: order.id,
+    orderNo: order.orderNo || '',
+    items: (order.items || []).map((item) => ({
+      productId: item.productId,
+      title: item.title,
+      coverImage: imageUrl(item.coverImage) || '',
+      priceCny: item.priceCny,
+      priceFen: item.priceFen,
+      quantity: item.quantity,
+      lineFen: item.lineFen,
+      originalPriceFen: item.originalPriceFen ?? null,
+    })),
+    totalFen: order.totalFen,
+    totalCny: order.totalCny,
+    originalTotalFen: order.originalTotalFen,
+    originalTotalCny: order.originalTotalCny,
+    address: order.address,
+    delivery: order.delivery,
+    deliveryLabel: SHOP_DELIVERY_LABELS[order.delivery] || order.delivery,
+    giftNote: order.giftNote || '',
+    remark: order.remark || '',
+    status: order.status,
+    statusLabel: SHOP_ORDER_STATUS_LABELS[order.status] || order.status,
+    statusHistory: order.statusHistory || [],
+    cancelledAt: order.cancelledAt || null,
+    cancelReason: order.cancelReason || '',
+    createdAt: order.createdAt,
+    updatedAt: order.updatedAt,
+  }
+}
+function adminShopOrder(data, order) {
+  const user = (data.miniprogramUsers || []).find((item) => item.id === order.userId)
+  const phone = String(user?.phone || order.address?.phone || '')
+  const remarks = Array.isArray(order.adminRemarks) ? order.adminRemarks : []
+  return {
+    ...publicShopOrder(order),
+    userId: order.userId || '',
+    buyer: {
+      id: order.userId || '',
+      nickname: user?.nickname || order.address?.name || '未知用户',
+      phone,
+      phoneMasked: phone ? maskPhone(phone) : '',
+    },
+    adminRemarks: remarks,
+    adminNote: remarks.length ? String(remarks[remarks.length - 1].text || '') : '',
+    allowedNextStatuses: SHOP_ORDER_TRANSITIONS[order.status] || [],
+  }
+}
+function shopOrderStatusError(order, next) {
+  if (!SHOP_ORDER_STATUSES.includes(next)) return '未知的订单状态'
+  if (next === order.status) return '订单已处于该状态'
+  const allowed = SHOP_ORDER_TRANSITIONS[order.status] || []
+  if (!allowed.includes(next)) return `订单当前状态「${SHOP_ORDER_STATUS_LABELS[order.status] || order.status}」不允许变更为「${SHOP_ORDER_STATUS_LABELS[next] || next}」`
+  return ''
+}
+// 取消是唯一会动库存的流转：回补一次；shipped / completed 不回补。
+function applyShopOrderStatus(data, order, next, actor = {}, note = '') {
+  const now = new Date().toISOString()
+  const reason = String(note || '').trim().slice(0, 200)
+  if (next === 'cancelled') {
+    const products = Array.isArray(data.shopProducts) ? data.shopProducts : []
+    for (const item of order.items || []) {
+      const product = products.find((row) => row.id === item.productId)
+      if (!product) continue
+      const quantity = Math.max(0, Math.trunc(Number(item.quantity) || 0))
+      const stock = Math.max(0, Math.trunc(Number(product.stock) || 0)) + quantity
+      product.stock = stock
+      product.inStock = stock > 0
+      product.updatedAt = now
+    }
+    order.cancelledAt = now
+    order.cancelReason = reason
+  }
+  order.status = next
+  order.updatedAt = now
+  if (!Array.isArray(order.statusHistory)) order.statusHistory = []
+  order.statusHistory.push({ status: next, at: now, actorType: actor.type || 'admin', actorId: actor.id || '', actorName: actor.name || '', note: reason })
+  return order
+}
 function publicContent(data, countryId = 'greece', { includeAttractionDetails = true } = {}) {
   const imageUrl = optimizedPublicImageUrl
   const countries = (data.countries || []).filter((item) => item.enabled !== false).sort((a, b) => Number(a.sort || 0) - Number(b.sort || 0))
@@ -2437,6 +2637,70 @@ const server = http.createServer(async (req, res) => {
       const start = (page - 1) * pageSize
       const items = sorted.slice(start, start + pageSize).map(publicShopProduct)
       return json(res, 200, { items, total: sorted.length, page, pageSize, sort: sortKey, categoryId, hasMore: start + items.length < sorted.length })
+    }
+    // ---- 商品订单（小程序侧）：复用现有小程序身份（miniProgramUserFromRequest）----
+    // 未登录错误码与其它 miniprogram 接口保持一致：401 MINIPROGRAM_LOGIN_REQUIRED。
+    if (url.pathname === '/api/miniprogram/shop/orders' && method === 'POST') {
+      const input = await body(req)
+      const outcome = await withShopOrderLock(async () => {
+        const data = readData()
+        const user = miniProgramUserFromRequest(req, data)
+        if (!user) return { status: 401, body: { code: 'MINIPROGRAM_LOGIN_REQUIRED', error: '请先微信登录' } }
+        const address = shopOrderAddress(input.address || {})
+        const addressError = shopOrderAddressError(address)
+        if (addressError) return { status: 422, body: { code: 'SHOP_ORDER_INVALID_ADDRESS', error: addressError } }
+        const picked = shopOrderLines(data, input.items)
+        if (picked.error) {
+          return { status: 422, body: { code: picked.error, error: picked.message, ...(picked.productId ? { productId: picked.productId } : {}), ...(picked.available != null ? { available: picked.available } : {}) } }
+        }
+        const orders = Array.isArray(data.shopOrders) ? data.shopOrders : (data.shopOrders = [])
+        const orderNo = shopOrderNumber(new Set(orders.map((row) => String(row.orderNo || '')).filter(Boolean)))
+        const order = shopOrderFromLines(user, picked.lines, {
+          orderNo,
+          address,
+          delivery: shopDeliveryMethod(input.delivery),
+          giftNote: String(input.giftNote ?? '').trim(),
+          remark: String(input.remark ?? '').trim(),
+        })
+        // 校验已在 shopOrderLines 完成；这里同步扣减，再和其它写入一起落库。
+        const now = new Date().toISOString()
+        for (const line of picked.lines) {
+          const stock = Math.max(0, Math.trunc(Number(line.product.stock) || 0) - line.quantity)
+          line.product.stock = stock
+          line.product.inStock = stock > 0
+          line.product.updatedAt = now
+        }
+        orders.push(order)
+        await saveData(data)
+        return { status: 201, body: { order: publicShopOrder(order) } }
+      })
+      return json(res, outcome.status, outcome.body)
+    }
+    if (url.pathname === '/api/miniprogram/shop/orders' && method === 'GET') {
+      const data = readData()
+      const user = miniProgramUserFromRequest(req, data)
+      if (!user) return json(res, 401, { code: 'MINIPROGRAM_LOGIN_REQUIRED', error: '请先微信登录' })
+      const page = Math.max(1, Math.trunc(Number(url.searchParams.get('page') || 1)) || 1)
+      const pageSize = Math.min(50, Math.max(1, Math.trunc(Number(url.searchParams.get('pageSize') || 10)) || 10))
+      const requestedStatus = String(url.searchParams.get('status') || '').trim()
+      const status = SHOP_ORDER_STATUSES.includes(requestedStatus) ? requestedStatus : ''
+      const mine = (Array.isArray(data.shopOrders) ? data.shopOrders : [])
+        .filter((order) => order.userId === user.id && (!status || order.status === status))
+        .sort((a, b) => String(b.createdAt || '').localeCompare(String(a.createdAt || '')))
+      const start = (page - 1) * pageSize
+      const items = mine.slice(start, start + pageSize).map(publicShopOrder)
+      return json(res, 200, { items, total: mine.length, page, pageSize, status, hasMore: start + items.length < mine.length })
+    }
+    const miniShopOrderMatch = url.pathname.match(/^\/api\/miniprogram\/shop\/orders\/([^/]+)$/)
+    if (miniShopOrderMatch && method === 'GET') {
+      const data = readData()
+      const user = miniProgramUserFromRequest(req, data)
+      if (!user) return json(res, 401, { code: 'MINIPROGRAM_LOGIN_REQUIRED', error: '请先微信登录' })
+      const orderId = decodeURIComponent(miniShopOrderMatch[1])
+      const order = (Array.isArray(data.shopOrders) ? data.shopOrders : []).find((row) => row.id === orderId)
+      // 别人的订单与不存在的订单同样返回 404，避免泄露订单是否存在。
+      if (!order || order.userId !== user.id) return json(res, 404, { code: 'SHOP_ORDER_NOT_FOUND', error: '订单不存在' })
+      return json(res, 200, { order: publicShopOrder(order) })
     }
     if (url.pathname === '/api/readiness' && method === 'GET') { const result = readiness(readData()); return json(res, result.ok ? 200 : 503, result) }
     if (url.pathname === '/robots.txt' && method === 'GET') { const data = readData(); const base = siteBase(data, req); return text(res, 200, `User-agent: *\nAllow: /\nDisallow: /manage-9f3k7\nDisallow: /api/\nSitemap: ${base}/sitemap.xml\n`, 'text/plain; charset=utf-8') }
@@ -3506,6 +3770,87 @@ const server = http.createServer(async (req, res) => {
         const result = await collectionHandler(data, collection, method, match[2] ? `/api/admin/${collection}/${match[2]}` : url.pathname, payload)
         if (result.status === 204) return res.writeHead(204).end()
         return json(res, result.status, result.body)
+      }
+      // ---- 商品订单后台接口（列表 / 详情 / 状态流转 + 后台备注）----
+      const shopOrderAdminMatch = url.pathname.match(/^\/api\/admin\/shop-orders(?:\/([^/]+))?$/)
+      if (shopOrderAdminMatch) {
+        const data = readData()
+        if (!Array.isArray(data.shopOrders)) data.shopOrders = []
+        const orders = data.shopOrders
+        const orderId = shopOrderAdminMatch[1] ? decodeURIComponent(shopOrderAdminMatch[1]) : ''
+        const newestFirst = (a, b) => String(b.createdAt || '').localeCompare(String(a.createdAt || ''))
+        if (method === 'GET' && !orderId) {
+          const page = Math.max(1, Math.trunc(Number(url.searchParams.get('page') || 1)) || 1)
+          const pageSize = Math.min(100, Math.max(1, Math.trunc(Number(url.searchParams.get('pageSize') || 20)) || 20))
+          const requestedStatus = String(url.searchParams.get('status') || '').trim()
+          const status = SHOP_ORDER_STATUSES.includes(requestedStatus) ? requestedStatus : ''
+          const from = Date.parse(String(url.searchParams.get('from') || ''))
+          const to = Date.parse(String(url.searchParams.get('to') || ''))
+          const keyword = String(url.searchParams.get('q') || '').trim().toLowerCase()
+          const fromTime = Number.isFinite(from) ? from : null
+          // 「到」日期按天计：给只填日期的 to 补到当天 23:59:59.999，避免漏掉当天下午的订单。
+          const toTime = Number.isFinite(to) ? (/^\d{4}-\d{2}-\d{2}$/.test(String(url.searchParams.get('to') || '').trim()) ? to + 86399999 : to) : null
+          const scoped = orders
+            .filter((order) => !status || order.status === status)
+            .filter((order) => {
+              const created = Date.parse(order.createdAt || '')
+              if (!Number.isFinite(created)) return fromTime == null && toTime == null
+              if (fromTime != null && created < fromTime) return false
+              if (toTime != null && created > toTime) return false
+              return true
+            })
+            .filter((order) => {
+              if (!keyword) return true
+              const buyer = (data.miniprogramUsers || []).find((user) => user.id === order.userId)
+              const haystack = [order.orderNo, order.address?.phone, order.address?.name, buyer?.phone, buyer?.nickname].map((value) => String(value || '')).join(' ').toLowerCase()
+              return haystack.includes(keyword)
+            })
+            .sort(newestFirst)
+          const counts = { all: 0 }
+          for (const key of SHOP_ORDER_STATUSES) counts[key] = 0
+          for (const order of orders) { counts.all += 1; if (counts[order.status] != null) counts[order.status] += 1 }
+          const start = (page - 1) * pageSize
+          const items = scoped.slice(start, start + pageSize).map((order) => adminShopOrder(data, order))
+          return json(res, 200, { items, total: scoped.length, page, pageSize, status, q: keyword, counts, hasMore: start + items.length < scoped.length })
+        }
+        if (orderId) {
+          const index = orders.findIndex((order) => order.id === orderId)
+          if (index < 0) return json(res, 404, { code: 'SHOP_ORDER_NOT_FOUND', error: '订单不存在' })
+          if (method === 'GET') return json(res, 200, adminShopOrder(data, orders[index]))
+          if (method !== 'PATCH') return json(res, 405, { error: 'method not allowed' })
+          const input = await body(req)
+          const order = orders[index]
+          const remarkText = String(input.adminNote ?? '').trim().slice(0, 500)
+          const nextStatus = input.status == null ? '' : String(input.status).trim()
+          const statusError = nextStatus ? shopOrderStatusError(order, nextStatus) : ''
+          if (statusError) return json(res, 422, { code: 'SHOP_ORDER_STATUS_INVALID', error: statusError, allowedNextStatuses: SHOP_ORDER_TRANSITIONS[order.status] || [] })
+          if (!nextStatus && !remarkText) return json(res, 422, { code: 'SHOP_ORDER_NOTHING_TO_UPDATE', error: '请提供要变更的状态或后台备注' })
+          const actor = { type: 'admin', id: 'admin', name: '后台管理员' }
+          const outcome = await withShopOrderLock(async () => {
+            // 锁内重新定位，避免在等锁期间订单已被另一请求改变状态；状态校验也重做一次。
+            const data2 = readData()
+            const fresh = (data2.shopOrders || []).find((row) => row.id === orderId)
+            if (!fresh) return { status: 404, body: { code: 'SHOP_ORDER_NOT_FOUND', error: '订单不存在' } }
+            const freshError = nextStatus ? shopOrderStatusError(fresh, nextStatus) : ''
+            if (freshError) return { status: 422, body: { code: 'SHOP_ORDER_STATUS_INVALID', error: freshError, allowedNextStatuses: SHOP_ORDER_TRANSITIONS[fresh.status] || [] } }
+            const now = new Date().toISOString()
+            if (remarkText) {
+              if (!Array.isArray(fresh.adminRemarks)) fresh.adminRemarks = []
+              fresh.adminRemarks.push({ at: now, by: actor.name, text: remarkText })
+              // 备注也要进流转记录，否则后台「谁在什么时候改了什么」会漏掉备注。
+              if (!nextStatus) {
+                if (!Array.isArray(fresh.statusHistory)) fresh.statusHistory = []
+                fresh.statusHistory.push({ status: fresh.status, at: now, actorType: actor.type, actorId: actor.id, actorName: actor.name, note: `后台备注：${remarkText}` })
+              }
+            }
+            if (nextStatus) applyShopOrderStatus(data2, fresh, nextStatus, actor, remarkText)
+            fresh.updatedAt = now
+            await saveData(data2)
+            return { status: 200, body: adminShopOrder(data2, fresh) }
+          })
+          return json(res, outcome.status, outcome.body)
+        }
+        return json(res, 405, { error: 'method not allowed' })
       }
       // ---- 商品售卖后台接口（商品 / 分类）----
       const shopAdminMatch = url.pathname.match(/^\/api\/admin\/(shop-products|shop-categories)(?:\/([^/]+))?$/)
