@@ -3034,7 +3034,18 @@ const server = http.createServer(async (req, res) => {
         lead.vehicleNeed = lead.vehicleNeed || [lead.vehicleType, lead.duration, lead.route].filter(Boolean).join(' · ')
         lead.travelers = lead.travelers || lead.people || ''
       }
-      if (miniProgramUser) { lead.userId = miniProgramUser.id; lead.contact = miniProgramUser.phone; lead.contactType = 'phone' }
+      if (miniProgramUser) {
+        lead.userId = miniProgramUser.id
+        const submittedContact = String(input.contact || '').trim()
+        const appointmentLeadTypes = new Set(['guide-booking', 'business-travel', 'vehicle-consultation', 'customization', 'live-booking', 'mini-program-booking'])
+        if (appointmentLeadTypes.has(lead.leadType) && submittedContact) {
+          lead.contact = submittedContact
+          lead.contactType = input.contactType === 'wechat' ? 'wechat' : 'phone'
+        } else {
+          lead.contact = miniProgramUser.phone
+          lead.contactType = 'phone'
+        }
+      }
       data.leads.unshift(lead); await saveData(data); void sendLeadNotification(lead)
       return json(res, 201, lead)
     }
