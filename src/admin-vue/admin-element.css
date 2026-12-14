@@ -355,3 +355,26 @@
 /* 目的地列表行内排序：位置徽标（与小程序首页瓷贴顺序一致） */
 .sort-inline-cell { display: flex; align-items: center; gap: 6px; }
 .sort-rank-badge { flex: none; min-width: 28px; text-align: center; padding: 1px 6px; border-radius: 10px; background: #eef7f5; color: #087f7a; font-size: 12px; font-weight: 600; }
+
+/* 商品订单（后台订单管理） */
+.el-admin .shop-order-counts { display: flex; flex-wrap: wrap; gap: 8px; margin: 0 0 14px; }
+.el-admin .shop-order-count { cursor: pointer; user-select: none; }
+.el-admin .shop-order-line { display: block; font-size: 12px; line-height: 1.6; color: #606266; }
+.el-admin .shop-order-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 16px; margin-bottom: 12px; }
+.el-admin .shop-order-head h3 { margin: 4px 0; font-size: 18px; letter-spacing: .4px; }
+.el-admin .shop-order-head small { color: #909399; }
+.el-admin .shop-order-summary { display: flex; flex-wrap: wrap; gap: 18px; margin: 12px 0; font-size: 13px; color: #606266; }
+.el-admin .shop-order-total { color: #c0392b; }
+.el-admin .shop-order-meta { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px 18px; margin: 0 0 4px; }
+.el-admin .shop-order-meta > div { display: flex; gap: 8px; font-size: 13px; line-height: 1.6; }
+.el-admin .shop-order-meta label { flex: none; width: 76px; color: #909399; }
+.el-admin .shop-order-meta span { color: #303133; word-break: break-word; }
+.el-admin .shop-order-meta-wide { grid-column: 1 / -1; }
+.el-admin .shop-order-subtitle { margin: 18px 0 8px; font-size: 14px; color: #303133; }
+.el-admin .shop-order-history { margin: 0 0 10px; padding: 0; list-style: none; }
+.el-admin .shop-order-history li { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; padding: 6px 0; border-bottom: 1px dashed #ebeef5; font-size: 13px; }
+.el-admin .shop-order-history-time { color: #909399; }
+.el-admin .shop-order-history-actor { color: #087f7a; }
+.el-admin .shop-order-history-note { color: #606266; }
+.el-admin .shop-order-empty { margin: 0 0 10px; color: #c0c4cc; font-size: 13px; }
+.el-admin .shop-order-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin-top: 12px; }
