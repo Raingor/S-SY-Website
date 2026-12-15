@@ -30,6 +30,7 @@
     "test:visitor-guide-editor": "node scripts/test-visitor-guide-editor.mjs",
     "test:attraction-map": "node scripts/test-attraction-map-private.mjs",
     "test:admin-recents": "node scripts/test-admin-recents.mjs",
+    "test:admin-trip-days": "node scripts/test-admin-trip-days.mjs",
     "test:admin-travel-guide-save": "node scripts/test-admin-travel-guide-save.mjs",
     "test:guide-video-commerce": "node scripts/test-guide-video-commerce.mjs",
     "test:audio-oss-migration": "node scripts/test-audio-oss-migration.mjs",
