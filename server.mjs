@@ -2136,6 +2136,27 @@ const SHOP_ORDER_TRANSITIONS = {
 }
 const SHOP_DELIVERY_METHODS = ['express', 'pickup']
 const SHOP_DELIVERY_LABELS = { express: '快递配送', pickup: '到店自提' }
+const SHOP_GIFT_OPTIONS = {
+  boxTypes: [{ type: 'standard', label: '标准礼盒' }],
+  cardEnabled: true,
+  noteMaxLength: 200,
+}
+function shopOrderGift(input) {
+  const { giftBoxType = '', giftCard, giftNote = '' } = input
+  const box = SHOP_GIFT_OPTIONS.boxTypes.find(({ type }) => type === giftBoxType)
+  if (giftBoxType !== '' && !box) return { code: 'SHOP_GIFT_BOX_INVALID', error: '请选择有效的礼盒类型' }
+  if (giftCard !== undefined && typeof giftCard !== 'boolean') return { code: 'SHOP_GIFT_CARD_INVALID', error: '请选择是否附祝福卡' }
+  if (typeof giftNote !== 'string') return { code: 'SHOP_GIFT_NOTE_INVALID', error: '赠言必须是文本' }
+  const note = giftNote.trim()
+  if (giftCard === false && note) return { code: 'SHOP_GIFT_CARD_INVALID', error: '填写赠言时请勾选祝福卡' }
+  // 旧客户端只提交 giftNote，沿用截断语义。按码点计数以免切断 emoji。
+  const limit = SHOP_GIFT_OPTIONS.noteMaxLength
+  const characters = Array.from(note.slice(0, limit * 2 + 1))
+  if (characters.length > limit && (giftCard !== undefined || input.giftBoxType !== undefined)) {
+    return { code: 'SHOP_GIFT_NOTE_INVALID', error: `赠言最多 ${limit} 字` }
+  }
+  return { giftBoxType, giftBoxLabel: box?.label || '', giftCard: giftCard ?? null, giftNote: characters.slice(0, limit).join('') }
+}
 const SHOP_ORDER_MAX_LINES = 20
 const SHOP_ORDER_MAX_QUANTITY = 99
 
@@ -2244,7 +2265,7 @@ function shopOrderFromLines(user, lines, meta = {}) {
     originalTotalCny: Math.round(originalTotalFen) / 100,
     address: meta.address || shopOrderAddress({}),
     delivery: meta.delivery || 'express',
-    giftNote: String(meta.giftNote || '').slice(0, 200),
+    ...meta.gift,
     remark: String(meta.remark || '').slice(0, 500),
     status: 'pending_confirm',
     statusHistory: [{ status: 'pending_confirm', at: now, actorType: 'user', actorId: user.id, actorName: user.nickname || user.id, note: '买家提交订单' }],
@@ -2282,6 +2303,9 @@ function publicShopOrder(order) {
     address: order.address,
     delivery: order.delivery,
     deliveryLabel: SHOP_DELIVERY_LABELS[order.delivery] || order.delivery,
+    giftBoxType: order.giftBoxType || '',
+    giftBoxLabel: order.giftBoxLabel || '',
+    giftCard: order.giftCard ?? null,
     giftNote: order.giftNote || '',
     remark: order.remark || '',
     status: order.status,
@@ -2824,7 +2848,7 @@ const server = http.createServer(async (req, res) => {
     }
     if (url.pathname === '/api/miniprogram/shop/profile' && method === 'GET') {
       const profile = normalizeShopProfile(readData().shopProfile)
-      return json(res, 200, { profile: { ...profile, logo: optimizedPublicImageUrl(profile.logo) || '' } })
+      return json(res, 200, { profile: { ...profile, logo: optimizedPublicImageUrl(profile.logo) || '' }, giftOptions: SHOP_GIFT_OPTIONS })
     }
     // ---- 服务端购物车与收藏（用户令牌、整 payload 持久化）----
     const shopCartPath = '/api/miniprogram/shop/cart'
@@ -2979,6 +3003,8 @@ const server = http.createServer(async (req, res) => {
         const address = shopOrderAddress(input.address || {})
         const addressError = shopOrderAddressError(address)
         if (addressError) return { status: 422, body: { code: 'SHOP_ORDER_INVALID_ADDRESS', error: addressError } }
+        const gift = shopOrderGift(input)
+        if (gift.code) return { status: 422, body: gift }
         const picked = shopOrderLines(data, input.items)
         if (picked.error) {
           return { status: 422, body: { code: picked.error, error: picked.message, ...(picked.productId ? { productId: picked.productId } : {}), ...(picked.skuId ? { skuId: picked.skuId } : {}), ...(picked.available != null ? { available: picked.available } : {}) } }
@@ -2990,7 +3016,7 @@ const server = http.createServer(async (req, res) => {
           shopProfile: data.shopProfile,
           address,
           delivery: shopDeliveryMethod(input.delivery),
-          giftNote: String(input.giftNote ?? '').trim(),
+          gift,
           remark: String(input.remark ?? '').trim(),
         })
         // 校验已在 shopOrderLines 完成；这里同步扣减，再和其它写入一起落库。

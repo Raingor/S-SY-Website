@@ -1,7 +1,7 @@
-# 商品售卖唯一契约（SKU / 店铺配置 / 购物车与收藏 v3）
+# 商品售卖唯一契约（SKU / 店铺配置 / 购物车与收藏 / 礼盒与祝福 v4）
 
-冻结日期：2026-12-15。本文件取代此前不含 SKU 或购物车/收藏接口的商品契约，是后续礼遇卡批次的唯一字段与接口依据。
-本批：服务端购物车、收藏；沿用 SKU、店铺配置、订单快照和库存约束。
+冻结日期：2026-12-15。本文件是商城字段与接口的唯一依据。
+本批在 v3 上扩展订单级礼盒与祝福卡，保留 SKU、店铺配置、购物车、收藏及费用快照。
 状态仍为线下确认订单，不接支付。本次未部署，线上行为不因文档冻结而自动改变。
 
 ## 1. 通用约定与兼容
@@ -84,7 +84,7 @@ SKU 仍被 pending_confirm/confirmed 订单引用时，不能删除、改 ID 或
 | shippingFeeCny | number / 0 | 0–1000000 元，保留配置；仅 express 且 freeShipping=false 时收取每单固定费用；pickup 永远 0 |
 
 默认空店名、空承诺，不注入设计稿品牌/销量等运营数据。配送两个默认值按本批指定；不代表已核验实际服务承诺。
-GET /api/miniprogram/shop/profile → 200 {profile:{...上述全字段}}，匿名公开。
+GET /api/miniprogram/shop/profile → 200 `{profile:{...上述全字段},giftOptions:{boxTypes:[{type:"standard",label:"标准礼盒"}],cardEnabled:true,noteMaxLength:200}}`，匿名公开。giftOptions 是服务端只读能力，与 profile 同级，不入店铺配置或后台 PATCH。仅采用正式设计稿 screens/04-确认订单.svg 的订单选项，商品行「经典礼盒」仍按该商品的规格处理。
 GET /api/admin/shop-profile → 200 单对象（原入库图片路径）；PATCH 同路径合并局部更新并返回单对象。POST/DELETE 等 405；读写均需后台鉴权。
 后台字段类型严格校验，不把字符串 false 当布尔值。配置属于公开内容，请勿填秘密。
 
@@ -110,7 +110,7 @@ GET /api/admin/shop-profile → 200 单对象（原入库图片路径）；PATCH
 ## 5. 下单与快照（两后续批次必读）
 
 POST /api/miniprogram/shop/orders，需要买家令牌。
-请求：{items:[{productId,skuId?,quantity}],address:{name,phone,province,city,district,detail},delivery:"express",giftNote:"",remark:""}。
+请求：{items:[{productId,skuId?,quantity}],address:{name,phone,province,city,district,detail},delivery:"express",giftBoxType?:"standard",giftCard?:true,giftNote:"",remark:""}。礼盒和卡片均可省略，详见 5.3。
 
 - items 非空，合并前最多20行（纠正文档原「20种」），每行 quantity 转数字后必须为1–99整数，小数拒绝；相同 (productId,skuId) 合并，合并后每组合也最多99件。
 - productId 关联已上架商品且所属分类未下架；分类下架时商品仍可按其 status 出现在公开列表，但加购/选中/下单均拒绝，返回 422 SHOP_PRODUCT_NOT_FOUND。有 SKU 商品缺 skuId → 422 SHOP_SKU_REQUIRED，传错误/其他商品 SKU → 422 SHOP_SKU_NOT_FOUND。
@@ -150,6 +150,18 @@ POST /api/miniprogram/shop/orders，需要买家令牌。
 
 店铺或运费改配置不会更改已入库订单。前端下单前取 profile 作预览，提交后以服务端订单快照为准；本批没有报价确认/价格锁定 API，尚无价格变动确认握手。
 
+### 5.3 礼盒与祝福卡快照及小程序接入
+
+确认订单时读取第 3 节 `giftOptions`，没有该字段的旧服务端只用原有 `giftNote`。按返回顺序展示可选礼盒，卡片开关按 `cardEnabled` 展示。提交时只在订单根对象附加选项，例如 `{"giftBoxType":"standard","giftCard":true,"giftNote":"祝你生日快乐"}`。整单共用，独立于商品行、SKU、购物车与 `remark`。不加价、不折扣、不预存余额，201 仍为待确认、线下付款。
+
+| 输入 | 保存与读取 |
+| --- | --- |
+| `giftBoxType` 可选字符串 | 精确匹配 `standard`，服务端保存 `giftBoxType` 和 `giftBoxLabel`（标准礼盒）。省略或 `""` 表示未指定，两个字段均为空串。客户端标签、费用和快照无效。 |
+| `giftCard` 可选布尔值 | `true` 请求附卡，赠言可空。`false` 明确不附卡，须先清空赠言。未传则返回 `null`（未指定），不从赠言推断。可独立选卡或礼盒。 |
+| `giftNote` 可选字符串 | 省略为空串，去首尾空白，保留内部换行，按纯文本展示。传任一新字段时超过 200 个 Unicode 码点拒绝，避免卡片文字被截断。仅旧字段的请求保留原先截取前 200 字的兼容行为。 |
+
+显式 `null` 不作为省略处理。失败按第 8 节提示修改，不生成订单或扣库存。订单列表与详情用服务端保存的标签、卡片状态及赠言，不按现行选项回填。历史订单缺失字段时映射为空串、空串、`null`，保留原赠言，不重写历史。重下单时不要回传 `null`，未指定的字段直接省略。小程序使用文本控件渲染，勿按 HTML 解释。
+
 ## 6. 库存、并发与归一化
 
 - 无 SKU：扣/回补 product.stock；有 SKU：扣/回补 product.skus[skuId].stock。只按 item.skuId 选库存桶，不可将 SKU 数量加到基础库存。
@@ -161,6 +173,8 @@ POST /api/miniprogram/shop/orders，需要买家令牌。
 - 对历史无 SKU 结构无需离线迁移。重复启动归一化幂等；按照既有启动逻辑持久化运行中的 JSON/MariaDB payload（SY_SKIP_STARTUP_SAVE=1 时仅内存补齐），不导入测试 fixture、不更改数据库表结构。
 
 ## 7. 订单查询、后台状态与鉴权
+
+订单创建、买家与后台列表/详情、后台状态变更回包均包含第 5.3 节的四个订单根字段。后台只读回显，PATCH 不修改礼盒、卡片、赠言。
 
 订单根字段保留：id、orderNo（SO+14位日期+4随机数，冲突耗尽后有随机后缀兜底）、userId/openid（openid仅存储不公开）、items、金额字段、address、delivery/deliveryLabel、giftNote、remark、status/statusLabel、statusHistory、adminRemarks、cancelledAt/cancelReason、createdAt/updatedAt。
 
@@ -194,6 +208,9 @@ POST /api/miniprogram/shop/orders，需要买家令牌。
 | INVALID_SHOP_CATEGORY | 分类缺名称/重复 |
 | DUPLICATE_ID | HTTP409，新建ID冲突 |
 | SHOP_CATEGORY_IN_USE | HTTP409，分类仍被商品引用 |
+| SHOP_GIFT_BOX_INVALID | giftBoxType 类型错误或非允许值 |
+| SHOP_GIFT_CARD_INVALID | giftCard 非布尔，或明确不附卡却有非空赠言 |
+| SHOP_GIFT_NOTE_INVALID | giftNote 非字符串，或使用新字段时赠言超限 |
 | SHOP_ORDER_EMPTY | 空items |
 | SHOP_ORDER_TOO_MANY_ITEMS | 合并前超过20行 |
 | SHOP_ORDER_INVALID_ITEM | 缺productId |
@@ -222,7 +239,7 @@ POST /api/miniprogram/shop/orders，需要买家令牌。
 
 购物车数量和订单数量均接受 JSON number 或可转为整数的非空数字字符串，限定 1–99；拒绝 boolean、null、空字符串、小数与超范围值。
 
-**礼遇卡批次必须按第1、3、5.1、5.2、7、8节扩展**：现有badge=gift只是角标，giftNote只是200字文本，都不是礼遇卡权益/余额/礼盒规格。新增礼遇实体/订单字段须另补契约和错误码，不能改写SKU specs、现有金额快照或状态机来冒充支付；保留服务端计价与库存边界。涉及折扣时须明确修改discountFen的来源与校验，不能接收客户端数值。
+**礼盒与祝福卡按第 5.3 节接入**：现有badge=gift只是角标，giftNote只是200字文本，都不是礼遇卡权益/余额/礼盒规格。新增礼遇实体/订单字段须另补契约和错误码，不能改写SKU specs、现有金额快照或状态机来冒充支付；保留服务端计价与库存边界。涉及折扣时须明确修改discountFen的来源与校验，不能接收客户端数值。
 
 冻结结构如需变动，先更新本文对应节和验收，再通知上下游，不能仅改实现。
 
@@ -275,8 +292,10 @@ await request('/api/miniprogram/shop/orders', { method: 'POST', data: { items, a
 
 ## 11. 本批未做与验证
 
-未做：礼遇卡/礼盒类型、支付、退款、物流查询、优惠券、评分评价、地址簿、小程序页面/小程序仓修改。指定 profile 形状未增加独立 banner/CTA、品牌英文名/口号、商品「品牌礼盒」胶囊或包装说明字段；这些设计稿差异仍待后续裁定，不能把 gift 角标当礼盒类型。
+未做：储值礼遇卡、支付、退款、物流查询、优惠券、评分评价、地址簿、小程序页面/小程序仓修改。指定 profile 形状未增加独立 banner/CTA、品牌英文名/口号、商品「品牌礼盒」胶囊或包装说明字段；这些设计稿差异仍待后续裁定，不能把 gift 角标当礼盒类型。
 
-本批验证使用隔离临时目录、SY_STORAGE=json、合成用户令牌和合成商品；不读取生产数据库/线上管理 API，不编辑仓库 seed。新增 `npm run test:shop-cart-favorites` 以真实 HTTP 覆盖认证与用户隔离、SKU 分行/当前价格和库存、严格数量、选中/删除、收藏去重、隐藏分类/下架商品/SKU 消失、旧商品、忽略客户端金额与服务重启持久化；原商品 API、订单与 SKU 测试以及 `npm run build`、服务端和测试脚本语法检查、`git diff --check` 全部通过，详见 `diagnostics/shop-cart-favorites/REPORT.md` 与 `evidence.json`。测试不编辑仓库 seed。单 Node 进程串行及 JSON 重启持久化有隔离 HTTP 证据；跨进程/多实例安全、真实微信 OAuth、生产 MariaDB、持久化失败故障注入及浏览器视觉未验证。
+v3 购物车与收藏验证使用隔离临时目录、SY_STORAGE=json、合成用户令牌和合成商品；不读取生产数据库/线上管理 API，不编辑仓库 seed。新增 `npm run test:shop-cart-favorites` 以真实 HTTP 覆盖认证与用户隔离、SKU 分行/当前价格和库存、严格数量、选中/删除、收藏去重、隐藏分类/下架商品/SKU 消失、旧商品、忽略客户端金额与服务重启持久化；原商品 API、订单与 SKU 测试以及 `npm run build`、服务端和测试脚本语法检查、`git diff --check` 全部通过，详见 `diagnostics/shop-cart-favorites/REPORT.md` 与 `evidence.json`。测试不编辑仓库 seed。单 Node 进程串行及 JSON 重启持久化有隔离 HTTP 证据；跨进程/多实例安全、真实微信 OAuth、生产 MariaDB、持久化失败故障注入及浏览器视觉未验证。
+
+v4 礼盒与祝福卡通过 `npm run test:shop-gifts` 隔离 HTTP 验收。浏览器可选检查使用本地 Chrome 和已安装的 Playwright，构建后执行 `npm run test:shop-gifts -- --ui`。证据、复验步骤与未验项见 `diagnostics/shop-gifts/REPORT.md`。
 
 业主指定的售价顺序 168/368/568/668 未落到商品：当前仓库正式 seed 没有 shopProducts/shopCategories，且没有找到获授权、可复现的正式商品名册及顺序；不得依据设计稿或合成 fixture 猜测。

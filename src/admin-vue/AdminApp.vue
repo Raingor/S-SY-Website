@@ -266,6 +266,12 @@
                   <el-table-column label="订单号 / 提交时间" min-width="200"><template slot-scope="{row}"><b>{{ row.orderNo }}</b><small class="publication-id">{{ dateTime(row.createdAt) }}</small></template></el-table-column>
                   <el-table-column label="买家" min-width="150"><template slot-scope="{row}">{{ row.buyer.nickname || '—' }}<small class="publication-id">{{ row.address.name }} · {{ row.address.phone }}</small></template></el-table-column>
                   <el-table-column label="商品" min-width="220"><template slot-scope="{row}"><span v-for="item in row.items" :key="item.productId" class="shop-order-line">{{ item.title }} ×{{ item.quantity }}</span></template></el-table-column>
+                  <el-table-column label="礼盒与祝福" width="138">
+                    <template slot-scope="{row}">
+                      {{ row.giftBoxLabel || '礼盒未指定' }}
+                      <small class="publication-id">{{ shopGiftCardText(row.giftCard) }}{{ row.giftNote ? ' · 有赠言' : '' }}</small>
+                    </template>
+                  </el-table-column>
                   <el-table-column label="应收" width="120"><template slot-scope="{row}">{{ money(row.totalCny) }}<small v-if="row.originalTotalFen>row.totalFen" class="publication-id">原价 {{ money(row.originalTotalCny) }}</small></template></el-table-column>
                   <el-table-column label="收货地址" min-width="200"><template slot-scope="{row}">{{ shopOrderAddressText(row.address) }}</template></el-table-column>
                   <el-table-column label="状态" width="100"><template slot-scope="{row}"><el-tag size="mini" :type="shopOrderStatusTag(row.status)">{{ row.statusLabel }}</el-tag></template></el-table-column>
@@ -297,7 +303,9 @@
                     <div><label>收货人</label><span>{{ shopOrderPanel.detail.address.name }}</span></div>
                     <div><label>联系电话</label><span>{{ shopOrderPanel.detail.address.phone }}</span></div>
                     <div class="shop-order-meta-wide"><label>收货地址</label><span>{{ shopOrderAddressText(shopOrderPanel.detail.address) }}</span></div>
-                    <div><label>礼盒赠言</label><span>{{ shopOrderPanel.detail.giftNote || '—' }}</span></div>
+                    <div><label>礼盒类型</label><span>{{ shopOrderPanel.detail.giftBoxLabel || '未指定' }}</span></div>
+                    <div><label>祝福卡</label><span>{{ shopGiftCardText(shopOrderPanel.detail.giftCard) }}</span></div>
+                    <div class="shop-order-meta-wide"><label>礼品卡赠言</label><span class="shop-order-gift-note">{{ shopOrderPanel.detail.giftNote || '—' }}</span></div>
                     <div><label>买家备注</label><span>{{ shopOrderPanel.detail.remark || '—' }}</span></div>
                     <div v-if="shopOrderPanel.detail.cancelReason"><label>取消原因</label><span>{{ shopOrderPanel.detail.cancelReason }}</span></div>
                   </div>
@@ -1206,6 +1214,7 @@ export default {
     applyTagCaps(){const hosts=this.$el?Array.from(this.$el.querySelectorAll('[data-tag-cap]')):[];hosts.forEach((host)=>{const tagsBox=host.querySelector('.el-select__tags');if(!tagsBox)return;const max=Number(host.getAttribute('data-tag-max'))||5;const count=Number(host.getAttribute('data-tag-cap'))||0;const sizeClass=host.classList.contains('el-select--mini')||host.classList.contains('el-select--small')?'el-tag--mini':'el-tag--small';const tags=Array.from(tagsBox.querySelectorAll('.el-tag')).filter(node=>!node.classList.contains('sy-tag-cap'));tags.forEach((tag,index)=>{tag.style.display=index>=max?'none':''});let chip=tagsBox.querySelector('.sy-tag-cap');if(count>max){if(!chip){chip=document.createElement('span');const input=tagsBox.querySelector('input');if(input)tagsBox.insertBefore(chip,input);else tagsBox.appendChild(chip)}chip.className=`el-tag el-tag--info ${sizeClass} sy-tag-cap`;chip.textContent=`+${count-max}`}else if(chip){chip.remove()}})},
     imageGuidance(entity,key,nestedKey,required=false){const lookup=`${entity}.${nestedKey?`${key}.${nestedKey}`:key}`;const size=imageGuidanceByField[lookup]||'建议使用清晰、主体居中的横图；预览区域会显示实际上传结果。';return `${required?'必填':'选填'} · ${size} 支持 PNG / JPG / WebP，单张最大 6MB。`},
     normalizeAdminOrder(order){const user=(this.data.miniprogramUsers||[]).find(item=>item.id===order.userId);const names={attraction:'景点单篇讲解',city:'城市景点通行',album:'文史专辑（已停售）',expertTrack:'真人讲解（已停售）',annualMembership:'年会员',membership:'终身会员'};const rawAmount=order.amountTotal!==undefined&&order.amountTotal!==null&&order.amountTotal!==''?Number(order.amountTotal)/100:Number(order.price);const currency=String(order.currency||'CNY').toUpperCase();return{...order,orderNo:order.orderNo||order.outTradeNo||order.id||'',nickname:order.nickname||order.userNickname||user?.nickname||order.userId||'未知用户',productName:order.productName||order.name||order.description||names[order.productType]||order.productType||'未知商品',amount:order.amount!==undefined&&order.amount!==null&&order.amount!==''?order.amount:(Number.isFinite(rawAmount)?`${currency==='CNY'?'¥':`${currency} `}${rawAmount.toFixed(2)}`:'')}},
+    shopGiftCardText(value){return value === true ? '附祝福卡' : value === false ? '不附卡' : '卡片未指定'},
     shopOrderStatusTag(status){return shopOrderStatusTagTypes[status] ?? 'info'},
     shopOrderStatusLabel(status){return (shopOrderStatusOptions.find(option=>option.value===status)||{}).label || status || ''},
     shopOrderAddressText(address){if(!address)return '—';const text=[address.province,address.city,address.district,address.detail].map(value=>String(value||'').trim()).filter(Boolean).join(' ');return text||'—'},

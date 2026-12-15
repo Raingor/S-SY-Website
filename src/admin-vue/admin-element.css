@@ -365,11 +365,13 @@
 .el-admin .shop-order-head small { color: #909399; }
 .el-admin .shop-order-summary { display: flex; flex-wrap: wrap; gap: 18px; margin: 12px 0; font-size: 13px; color: #606266; }
 .el-admin .shop-order-total { color: #c0392b; }
-.el-admin .shop-order-meta { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px 18px; margin: 0 0 4px; }
-.el-admin .shop-order-meta > div { display: flex; gap: 8px; font-size: 13px; line-height: 1.6; }
-.el-admin .shop-order-meta label { flex: none; width: 76px; color: #909399; }
-.el-admin .shop-order-meta span { color: #303133; word-break: break-word; }
-.el-admin .shop-order-meta-wide { grid-column: 1 / -1; }
+/* 详情弹窗 append-to-body，不能依赖 .el-admin 祖先。 */
+.shop-order-detail .shop-order-meta { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px 18px; margin: 12px 0; }
+.shop-order-detail .shop-order-meta > div { display: flex; gap: 8px; font-size: 13px; line-height: 1.6; }
+.shop-order-detail .shop-order-meta label { flex: none; width: 76px; color: #707580; }
+.shop-order-detail .shop-order-meta span { color: #303133; overflow-wrap: anywhere; }
+.shop-order-detail .shop-order-meta-wide { grid-column: 1 / -1; }
+.shop-order-detail .shop-order-gift-note { white-space: pre-wrap; }
 .el-admin .shop-order-subtitle { margin: 18px 0 8px; font-size: 14px; color: #303133; }
 .el-admin .shop-order-history { margin: 0 0 10px; padding: 0; list-style: none; }
 .el-admin .shop-order-history li { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; padding: 6px 0; border-bottom: 1px dashed #ebeef5; font-size: 13px; }
