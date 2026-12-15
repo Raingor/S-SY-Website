@@ -46,7 +46,8 @@
     "test:service-flow-fees": "node scripts/test-service-flow-fees.mjs",
     "test:shop-api": "node scripts/test-shop-api.mjs",
     "test:shop-order": "node scripts/test-shop-order.mjs",
-    "test:shop-sku": "node scripts/test-shop-sku.mjs"
+    "test:shop-sku": "node scripts/test-shop-sku.mjs",
+    "test:shop-cart-favorites": "node scripts/test-shop-cart-favorites.mjs"
   },
   "dependencies": {
     "@vitejs/plugin-react": "^5.1.1",

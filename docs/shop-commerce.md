@@ -1,15 +1,15 @@
-# 商品售卖唯一契约（SKU / 店铺配置 v2）
+# 商品售卖唯一契约（SKU / 店铺配置 / 购物车与收藏 v3）
 
-冻结日期：2026-12-14。本文件取代此前不含 SKU 的商品契约，是后续购物车与礼遇卡批次的唯一接口依据。
-本批：商品 SKU、人工展示字段、店铺及配送配置、订单 SKU 快照和库存。
+冻结日期：2026-12-15。本文件取代此前不含 SKU 或购物车/收藏接口的商品契约，是后续礼遇卡批次的唯一字段与接口依据。
+本批：服务端购物车、收藏；沿用 SKU、店铺配置、订单快照和库存约束。
 状态仍为线下确认订单，不接支付。本次未部署，线上行为不因文档冻结而自动改变。
 
 ## 1. 通用约定与兼容
 
 - 后台入口：/manage-9f3k7 → 商品与售卖 → 商品管理；新增「店铺与服务配置」按钮。Vue 2 实际入口为 src/admin-vue/AdminApp.vue（仓库没有 App.vue）。
-- 公开 GET 无需登录；统一 Cache-Control: no-store。商品只按自身 status=published 公开。分类下架仅隐藏分类 tab，不自动下架其商品（保留原有行为）。
+- 公开 GET 无需登录；统一 Cache-Control: no-store。商品只按自身 status=published 公开。分类下架仅隐藏分类 tab、不自动改商品 status 或从公开商品列表移除；但购物车加购、选中和最终下单会拒绝所属分类已下架的商品，使用 SHOP_PRODUCT_NOT_FOUND。
 - 后台接口需 Authorization: Bearer <admin token>；缺失/伪造均 401，响应 {error:"未授权，请先登录后台"}，没有业务 code。
-- 下单/我的订单需小程序 Bearer mpv1 token；缺失/无效统一 401 MINIPROGRAM_LOGIN_REQUIRED。
+- 下单/我的订单/购物车/收藏需小程序 Bearer mpv1 token；缺失/无效统一 401 MINIPROGRAM_LOGIN_REQUIRED。
 - 金额源为元字段，由服务端四舍五入到分；所有计算用整数分，输出元=分/100。客户端提交派生金额无效。
 - 图片提交使用 HTTPS/HTTP URL 或 images/file.webp、./images/file.webp（同现有商品通道）；/images/file.webp 不是商品字段的入库格式。上传响应含 path、url、storage；存 path，公开接口统一用既有优化器转换为 ./images/... 或绝对 OSS URL。无图片 SKU 用空字符串，由客户端回退商品封面。
 - 价格/库存聚合规则、SKU 必填规则是 v2 有意变更，后续批次不得改回「有 SKU 也用商品总库存」。
@@ -113,7 +113,7 @@ POST /api/miniprogram/shop/orders，需要买家令牌。
 请求：{items:[{productId,skuId?,quantity}],address:{name,phone,province,city,district,detail},delivery:"express",giftNote:"",remark:""}。
 
 - items 非空，合并前最多20行（纠正文档原「20种」），每行 quantity 转数字后必须为1–99整数，小数拒绝；相同 (productId,skuId) 合并，合并后每组合也最多99件。
-- productId 关联已上架商品；有 SKU 商品缺 skuId → 422 SHOP_SKU_REQUIRED，传错误/其他商品 SKU → 422 SHOP_SKU_NOT_FOUND。
+- productId 关联已上架商品且所属分类未下架；分类下架时商品仍可按其 status 出现在公开列表，但加购/选中/下单均拒绝，返回 422 SHOP_PRODUCT_NOT_FOUND。有 SKU 商品缺 skuId → 422 SHOP_SKU_REQUIRED，传错误/其他商品 SKU → 422 SHOP_SKU_NOT_FOUND。
 - 仅 skus=[] 的老商品可以省略 skuId，取基础售价和库存。给老商品传虚构 skuId 也拒绝。
 - SKU 按所属商品查找，不跨商品匹配；客户端价格、库存、specs、name、运费、优惠和总额均不被信任。
 - 姓名、有效电话、详细地址必填；姓名最多40字，电话去掉空格/标点后匹配 ^\+?\d{6,20}$，详细地址最多200字；省市区各40字选填。长文本与此前一致截断保存。
@@ -153,11 +153,11 @@ POST /api/miniprogram/shop/orders，需要买家令牌。
 ## 6. 库存、并发与归一化
 
 - 无 SKU：扣/回补 product.stock；有 SKU：扣/回补 product.skus[skuId].stock。只按 item.skuId 选库存桶，不可将 SKU 数量加到基础库存。
-- 下单、取消、后台商品/分类/配置操作进入同一 withShopOrderLock Promise 链。库存写入前在锁内重新读取当前商品；同 Node 进程内校验→扣减→写订单串行，两个 SKU 不相互挤占。后台手工库存为绝对盘点数，运营主动加库存不属于超卖保护的外部库存保证。
+- 下单、取消、购物车/收藏写入、后台商品/分类/配置操作进入同一 withShopOrderLock Promise 链。库存写入前在锁内重新读取当前商品；同 Node 进程内校验→扣减→写订单串行，两个 SKU 不相互挤占，购物车/收藏整 payload 写入不互相覆盖。后台手工库存为绝对盘点数，运营主动加库存不属于超卖保护的外部库存保证。
 - 取消只允许 pending_confirm/confirmed，回补原桶一次；状态机锁内重验，因此并发重复取消只成功一次。SKU 删除/规格身份变更的引用保护见2.3。
 - 跨进程/多实例不保证：当前数据缓存+整个 payload 落库，不是数据库 SKU 行锁；上多实例前必须换数据库原子扣减/事务。
 - 存储系统保留原 saveData 行为；本批未改造全站持久化失败回滚或 MariaDB saveQueue 失败恢复，不把 HTTP 用例当故障注入验收。
-- server.mjs/start() 既有商品启动归一化 normalizeShopProduct 扩展补 badge=''、salesCount=0、skus=[]、specSchema=[]，派生 priceFromFen/inStock；normalizeShopProfile 补店铺默认值。缺 shopProducts 集合补[]。保留历史 createdAt/updatedAt，不编辑仓库 seed。
+- server.mjs/start() 既有商品启动归一化 normalizeShopProduct 扩展补 badge=''、salesCount=0、skus=[]、specSchema=[]，派生 priceFromFen/inStock；normalizeShopProfile 补店铺默认值；缺 shopProducts/shopCarts/shopFavorites 集合补[]。购物车与收藏保存为根 payload 数组，不更改数据库表结构。保留历史 createdAt/updatedAt，不编辑仓库 seed。
 - 对历史无 SKU 结构无需离线迁移。重复启动归一化幂等；按照既有启动逻辑持久化运行中的 JSON/MariaDB payload（SY_SKIP_STARTUP_SAVE=1 时仅内存补齐），不导入测试 fixture、不更改数据库表结构。
 
 ## 7. 订单查询、后台状态与鉴权
@@ -199,7 +199,13 @@ POST /api/miniprogram/shop/orders，需要买家令牌。
 | SHOP_ORDER_INVALID_ITEM | 缺productId |
 | SHOP_ORDER_INVALID_QUANTITY | 数量非1–99整数，或同商品SKU合并超99 |
 | SHOP_ORDER_INVALID_ADDRESS | 姓名/电话/详细地址不符 |
-| SHOP_PRODUCT_NOT_FOUND | 下单422，详情404；不存在/下架，附productId（下单可定位时） |
+| SHOP_CART_INVALID_ITEM | 购物车操作缺失或提供非法productId/SKU ID |
+| SHOP_CART_INVALID_QUANTITY | 购物车数量非1–99整数，或同组合加购后超99 |
+| SHOP_CART_INVALID_SELECTION | selected 不是布尔值 |
+| SHOP_CART_NOTHING_TO_UPDATE | PATCH未提供quantity或selected |
+| SHOP_CART_ITEM_NOT_FOUND | HTTP404，当前用户购物车中没有该(productId,skuId)行 |
+| SHOP_FAVORITE_INVALID_PRODUCT | 收藏请求缺少有效productId |
+| SHOP_PRODUCT_NOT_FOUND | 下单422、购物车增改422、收藏新增422；详情404。商品不存在/下架或所属分类已下架，附productId（下单可定位时） |
 | SHOP_PRODUCT_PRICE_UNAVAILABLE | 对应基础或SKU售价无法计价，附productId |
 | SHOP_ORDER_STOCK_INSUFFICIENT | 对应库存桶不足；附productId、available；SKU分支另附skuId |
 | SHOP_ORDER_NOT_FOUND | HTTP404，订单不存在/非本人 |
@@ -212,16 +218,65 @@ POST /api/miniprogram/shop/orders，需要买家令牌。
 
 ## 9. 后续批次接入冻结点
 
-**购物车 + 收藏批次必须按第1、2、3、5、6、8节实现**：购物车身份键为(productId,skuId)，禁止仅按productId合并；SKU商品必须选择完整规格，不在加购时扣库存；用实时SKU价格/库存显示、提交时由订单接口重验；收藏可按productId，不将展示salesCount/followerCount写成实时关系计数。商品删除/下架/SKU消失与422处理不得吞掉。第5.2节统一费用口径，不能继续认为total恒等于商品金额。
+**购物车 + 收藏已在本分支按第1、2、3、5、6、8节实现并以隔离 HTTP 验证**：购物车身份键为(productId,skuId)，禁止仅按productId合并；SKU商品必须选择完整规格，不在加购时扣库存；列表、详情、购物车和订单金额均来自服务端当前商品/SKU记录，订单提交时再次重验；收藏按productId去重，不将展示salesCount/followerCount写成实时关系计数。商品删除/下架、所属分类下架、SKU消失会保留购物车行并标明不可用状态；增改量与下单返回对应422，不吞掉原因。运费与优惠的费用口径沿用第5.2节，不把购物车商品小计称为订单应付金额。
+
+购物车数量和订单数量均接受 JSON number 或可转为整数的非空数字字符串，限定 1–99；拒绝 boolean、null、空字符串、小数与超范围值。
 
 **礼遇卡批次必须按第1、3、5.1、5.2、7、8节扩展**：现有badge=gift只是角标，giftNote只是200字文本，都不是礼遇卡权益/余额/礼盒规格。新增礼遇实体/订单字段须另补契约和错误码，不能改写SKU specs、现有金额快照或状态机来冒充支付；保留服务端计价与库存边界。涉及折扣时须明确修改discountFen的来源与校验，不能接收客户端数值。
 
 冻结结构如需变动，先更新本文对应节和验收，再通知上下游，不能仅改实现。
 
-## 10. 本批未做与验证
+## 10. 购物车与收藏接口
 
-未做：服务端购物车、收藏、礼遇卡/礼盒类型、支付、退款、物流查询、优惠券、评分评价、地址簿、小程序页面/小程序仓修改。
-指定profile形状未增加独立店铺banner/按钮CTA、品牌英文名/口号、商品「品牌礼盒」胶囊或包装说明字段；这些设计稿缺口仍需后续裁定，不能把gift角标当礼盒类型或品牌全部对齐。
+所有接口使用小程序 Bearer mpv1 令牌，只能读取/改动令牌对应用户的记录。每个请求都用最新的 shopProducts/shopCategories/SKU 数据计算当前价格和可购买状态；请求中的 priceCny、priceFen、lineFen、totalCny、totalFen、stock、specs 等派生字段不采信。
 
-验证：npm run test:shop-api、npm run test:shop-order 保留原回归；新增 npm run test:shop-sku 走真实HTTP合成实例，覆盖SKU CRUD/落盘/本地图上传、价格差/422/聚合/兼容、并发SKU扣减与取消、鉴权配置与启动幂等。npm run build 编译后台；node --check server.mjs；git diff --check。
-用例在临时目录启动真实server，环境白名单、合成买家令牌，仓库seed SHA256前后相同；并非真实微信OAuth或生产MariaDB验收。完成后停止进程并清理新脚本临时目录。
+存储在根 payload：
+
+- shopCarts: [{userId,items:[{productId,skuId,quantity,selected,createdAt,updatedAt}],updatedAt}]。每位用户有自己的购物车；SKU 身份键是 (productId,skuId)，老商品 skuId 保存为空字符串。
+- shopFavorites: [{userId,productId,createdAt}]。同一用户+商品最多一行，不跨用户合并。
+
+| 方法 | 路径 | 请求 | 响应 / 行为 |
+| --- | --- | --- | --- |
+| GET | /api/miniprogram/shop/cart | — | 200 {cart}；只返回当前用户 |
+| POST | /api/miniprogram/shop/cart/items | {productId,skuId?,quantity} | 200 {cart}；对既有同组合数量递增，不超过99及当前库存；新行默认 selected=true |
+| PATCH | /api/miniprogram/shop/cart/items | {productId,skuId?,quantity?,selected?} | 200 {cart}；quantity 是设置后的绝对数量，selected 必须是布尔值；至少提供一项 |
+| DELETE | /api/miniprogram/shop/cart/items?productId=...&skuId=... | skuId 对老商品可省略 | 200 {cart}；只删指定组合。未找到返回404 SHOP_CART_ITEM_NOT_FOUND |
+| PATCH | /api/miniprogram/shop/cart/selection | {selected:boolean} | 200 {cart}；全选 true 仅选当前可下单行，不可用行自动不选；false 全部取消 |
+| GET | /api/miniprogram/shop/favorites | — | 200 {items,total}；只返回当前用户，新增时间倒序 |
+| POST | /api/miniprogram/shop/favorites | {productId} | 200 {favorite}；同一商品重复新增幂等，不产生重复行；商品当前需已上架 |
+| DELETE | /api/miniprogram/shop/favorites/:productId | — | 204；存在与否、重复删除均成功，不影响其他用户 |
+
+购物车行响应：{productId,skuId,quantity,selected,createdAt,updatedAt,product,sku,unitPriceFen,unitPriceCny,lineFen,lineCny,stockAvailable,availability}。product/sku 对象只含当前展示所需字段；对应商品/规格已不存在或商品已下架时保留行，product/sku 可为 null，availability.available=false 并带 code/error。隐藏分类商品保持其已发布的公开列表语义，但 availability.available=false，code=SHOP_PRODUCT_NOT_FOUND。
+
+cart 汇总字段：items、total、updatedAt、selectedLineCount、selectedQuantity、selectedUnavailableCount、selectedGoodsFen、selectedGoodsCny。商品金额只计算已选且当前可下单行；这是商品金额小计，不含运费或优惠，不是订单应付总额。若库存后来不足，保留购物车行并以 SHOP_ORDER_STOCK_INSUFFICIENT 标记，不扣库存；订单创建时再锁内校验库存并扣对应基础/SKU桶。
+
+数量要求 1–99 整数；沿用下单接口的数字转换约定，数值字符串可转换，小数拒绝，不截断。SKU 商品漏 skuId 返回422 SHOP_SKU_REQUIRED，错误或属于其他商品的 skuId 返回422 SHOP_SKU_NOT_FOUND。购物车增改量和最终订单都要求商品已上架、所属分类已上架、SKU身份有效且请求数量不超过当前库存；库存不足不等于预留库存。
+
+收藏返回 {productId,createdAt,product,available,canOrder,availabilityCode}。商品已下架/删除时保留 favorite 关系行，返回 product=null 与 SHOP_PRODUCT_NOT_FOUND；恢复上架后仍可显示。收藏只表达关系，不代表购买资格或库存预留；隐藏分类的已上架商品可以收藏，但 canOrder=false。
+
+给 MpApp 的调用示例（价格只用于展示，不回传下单）：
+
+```js
+// 加购当前选定的服务端 SKU；身份和数量之外的金额字段即使误传也会被忽略。
+await request('/api/miniprogram/shop/cart/items', {
+  method: 'POST',
+  data: { productId: 'p-123', skuId: 'sku-green', quantity: 1, priceFen: 1 },
+})
+
+const { cart } = await request('/api/miniprogram/shop/cart')
+const items = cart.items
+  .filter((line) => line.selected && line.availability.available)
+  .map(({ productId, skuId, quantity }) => ({ productId, ...(skuId ? { skuId } : {}), quantity }))
+// checkout 将 items 与地址/配送信息发给既有订单接口；不传客户端金额。
+await request('/api/miniprogram/shop/orders', { method: 'POST', data: { items, address, delivery: 'express' } })
+```
+
+当前 API 没有购物车结算/支付状态，购物车不会自动预扣或删除商品；订单成功后客户端可按本契约删除已结算的对应购物车组合。运费和优惠仍只由既有订单接口计算。
+
+## 11. 本批未做与验证
+
+未做：礼遇卡/礼盒类型、支付、退款、物流查询、优惠券、评分评价、地址簿、小程序页面/小程序仓修改。指定 profile 形状未增加独立 banner/CTA、品牌英文名/口号、商品「品牌礼盒」胶囊或包装说明字段；这些设计稿差异仍待后续裁定，不能把 gift 角标当礼盒类型。
+
+本批验证使用隔离临时目录、SY_STORAGE=json、合成用户令牌和合成商品；不读取生产数据库/线上管理 API，不编辑仓库 seed。新增 `npm run test:shop-cart-favorites` 以真实 HTTP 覆盖认证与用户隔离、SKU 分行/当前价格和库存、严格数量、选中/删除、收藏去重、隐藏分类/下架商品/SKU 消失、旧商品、忽略客户端金额与服务重启持久化；原商品 API、订单与 SKU 测试以及 `npm run build`、服务端和测试脚本语法检查、`git diff --check` 全部通过，详见 `diagnostics/shop-cart-favorites/REPORT.md` 与 `evidence.json`。测试不编辑仓库 seed。单 Node 进程串行及 JSON 重启持久化有隔离 HTTP 证据；跨进程/多实例安全、真实微信 OAuth、生产 MariaDB、持久化失败故障注入及浏览器视觉未验证。
+
+业主指定的售价顺序 168/368/568/668 未落到商品：当前仓库正式 seed 没有 shopProducts/shopCategories，且没有找到获授权、可复现的正式商品名册及顺序；不得依据设计稿或合成 fixture 猜测。

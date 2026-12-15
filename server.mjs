@@ -2023,7 +2023,105 @@ function shopSortProducts(rows, sortKey) {
   if (sortKey === 'price-desc') return list.sort((a, b) => shopAvailability(b).priceFromFen - shopAvailability(a).priceFromFen || sortValue(a) - sortValue(b))
   return list.sort((a, b) => sortValue(a) - sortValue(b) || createdValue(b) - createdValue(a))
 }
+function shopCanPurchaseCategory(data, product) {
+  if (!product?.categoryId) return true
+  const category = (data.shopCategories || []).find((item) => item.id === product.categoryId)
+  return !category || category.status === 'published'
+}
+function shopPurchaseSource(data, productId, skuId) {
+  const product = (data.shopProducts || []).find((item) => item.id === productId)
+  if (!product || product.status !== 'published') return { error: 'SHOP_PRODUCT_NOT_FOUND', message: '商品不存在或已下架', productId }
+  const skus = Array.isArray(product.skus) ? product.skus : []
+  const sku = skuId ? skus.find((item) => item.id === skuId) : null
+  if (skuId && !sku) return { error: 'SHOP_SKU_NOT_FOUND', message: 'SKU 不存在或不属于该商品', productId, skuId }
+  if (!skuId && skus.length) return { error: 'SHOP_SKU_REQUIRED', message: '请选择商品规格', productId }
+  if (!shopCanPurchaseCategory(data, product)) return { error: 'SHOP_PRODUCT_NOT_FOUND', message: '商品所属分类已隐藏，暂不可购买', productId }
+  return { product, sku, source: sku || product }
+}
+function shopRequestedQuantity(value) {
+  if ((typeof value !== 'number' && typeof value !== 'string') || (typeof value === 'string' && !value.trim())) return null
+  const quantity = Number(value)
+  return Number.isSafeInteger(quantity) && quantity >= 1 && quantity <= SHOP_ORDER_MAX_QUANTITY ? quantity : null
+}
+function shopCartKey(productId, skuId = '') { return JSON.stringify([productId, skuId]) }
+function shopCartForUser(data, userId, create = false) {
+  if (!Array.isArray(data.shopCarts)) data.shopCarts = []
+  let cart = data.shopCarts.find((item) => item?.userId === userId)
+  if (!cart && create) {
+    cart = { userId, items: [], updatedAt: new Date().toISOString() }
+    data.shopCarts.push(cart)
+  }
+  if (cart && !Array.isArray(cart.items)) cart.items = []
+  return cart || null
+}
+function shopCartLineView(data, line) {
+  const productId = String(line?.productId || '')
+  const skuId = String(line?.skuId || '')
+  const product = (data.shopProducts || []).find((item) => item.id === productId)
+  const publishedProduct = product?.status === 'published' ? product : null
+  const sku = publishedProduct && skuId ? (publishedProduct.skus || []).find((item) => item.id === skuId) || null : null
+  let source = null
+  let error = null
+  if (!publishedProduct) error = { code: 'SHOP_PRODUCT_NOT_FOUND', error: '商品不存在或已下架' }
+  else if (skuId && !sku) error = { code: 'SHOP_SKU_NOT_FOUND', error: 'SKU 不存在或不属于该商品' }
+  else if (!skuId && (publishedProduct.skus || []).length) error = { code: 'SHOP_SKU_REQUIRED', error: '该商品需要选择规格' }
+  else {
+    source = sku || publishedProduct
+    if (!shopCanPurchaseCategory(data, publishedProduct)) error = { code: 'SHOP_PRODUCT_NOT_FOUND', error: '商品所属分类已隐藏，暂不可购买' }
+  }
+  const quantity = shopRequestedQuantity(line?.quantity)
+  if (!error && quantity == null) error = { code: 'SHOP_CART_INVALID_QUANTITY', error: '购物车数量需为 1–99 的整数' }
+  const stockAvailable = source ? Math.max(0, Math.trunc(Number(source.stock) || 0)) : null
+  if (!error && quantity > stockAvailable) error = { code: 'SHOP_ORDER_STOCK_INSUFFICIENT', error: '当前可售库存不足', available: stockAvailable }
+  const priceFen = source && Number.isSafeInteger(source.priceFen) ? source.priceFen : source && Number.isFinite(Number(source.priceCny)) ? Math.round(Number(source.priceCny) * 100) : null
+  const imageUrl = optimizedPublicImageUrl
+  return {
+    productId,
+    skuId,
+    quantity: quantity ?? line?.quantity,
+    selected: line?.selected === true,
+    createdAt: line?.createdAt || null,
+    updatedAt: line?.updatedAt || null,
+    product: publishedProduct ? { id: publishedProduct.id, title: publishedProduct.title, subtitle: publishedProduct.subtitle || '', coverImage: imageUrl(publishedProduct.coverImage) || '', categoryId: publishedProduct.categoryId || '', specSchema: publishedProduct.specSchema || [] } : null,
+    sku: sku ? { id: sku.id, name: sku.name, specs: { ...sku.specs }, image: imageUrl(sku.image) || '' } : null,
+    unitPriceFen: priceFen,
+    unitPriceCny: priceFen == null ? null : priceFen / 100,
+    lineFen: priceFen == null || quantity == null ? null : priceFen * quantity,
+    lineCny: priceFen == null || quantity == null ? null : priceFen * quantity / 100,
+    stockAvailable,
+    availability: error ? { available: false, code: error.code, error: error.error, ...(error.available != null ? { availableQuantity: error.available } : {}) } : { available: true, code: null, error: null },
+  }
+}
+function publicShopCart(data, cart = null) {
+  const items = (cart?.items || []).map((line) => shopCartLineView(data, line))
+  const selectedAvailable = items.filter((line) => line.selected && line.availability.available)
+  const selectedGoodsFen = selectedAvailable.reduce((sum, line) => sum + line.lineFen, 0)
+  return {
+    items,
+    total: items.length,
+    updatedAt: cart?.updatedAt || null,
+    selectedLineCount: selectedAvailable.length,
+    selectedQuantity: selectedAvailable.reduce((sum, line) => sum + line.quantity, 0),
+    selectedUnavailableCount: items.filter((line) => line.selected && !line.availability.available).length,
+    selectedGoodsFen,
+    selectedGoodsCny: selectedGoodsFen / 100,
+  }
+}
+function publicShopFavorite(data, favorite) {
+  const product = (data.shopProducts || []).find((item) => item.id === favorite.productId)
+  const publicProduct = product?.status === 'published' ? publicShopProduct(product) : null
+  const categoryHidden = Boolean(product && publicProduct && !shopCanPurchaseCategory(data, product))
+  return {
+    productId: favorite.productId,
+    createdAt: favorite.createdAt || null,
+    product: publicProduct,
+    available: Boolean(publicProduct),
+    canOrder: Boolean(publicProduct && !categoryHidden && shopAvailability(product).inStock),
+    availabilityCode: !publicProduct ? 'SHOP_PRODUCT_NOT_FOUND' : categoryHidden ? 'SHOP_PRODUCT_NOT_FOUND' : shopAvailability(product).inStock ? null : 'SHOP_ORDER_STOCK_INSUFFICIENT',
+  }
+}
 // ---- 商品订单（订单入库 + 后台订单管理；不含在线支付）----
+
 // 付款由客服 / 线下确认，因此状态机从「待确认」开始，不出现 pending-payment / 退款态。
 // 金额一律由服务端按 shopProducts 当前售价重算，前端提交的任何价格字段都不会被采信。
 const SHOP_ORDER_STATUSES = ['pending_confirm', 'confirmed', 'shipped', 'completed', 'cancelled']
@@ -2041,9 +2139,8 @@ const SHOP_DELIVERY_LABELS = { express: '快递配送', pickup: '到店自提' }
 const SHOP_ORDER_MAX_LINES = 20
 const SHOP_ORDER_MAX_QUANTITY = 99
 
-// 同一个 Node 进程内的订单写锁：下单 / 取消都排进同一条 promise 链串行执行，
-// 所以「校验库存 → 扣减库存 → 落库」之间不会插入另一笔订单，不会超卖。
-// 单进程部署（本服务即单个 systemd 进程）下这个保证是完整的。
+// 商品、店铺、订单、购物车与收藏写入共用此 Node 进程内的 Promise 链，避免并发整 payload 保存互相覆盖。
+// 这不是跨进程/多实例锁；多实例部署需改用数据库事务或原子写入。
 let shopOrderWriteChain = Promise.resolve()
 function withShopOrderLock(task) {
   const run = shopOrderWriteChain.then(task, task)
@@ -2088,24 +2185,20 @@ function shopOrderLines(data, rawItems) {
   for (const entry of list) {
     const productId = String(entry?.productId ?? '').trim()
     const skuId = String(entry?.skuId ?? '').trim()
-    const quantity = Number(entry?.quantity)
+    const quantity = shopRequestedQuantity(entry?.quantity)
     if (!productId) return { error: 'SHOP_ORDER_INVALID_ITEM', message: '商品 ID 不能为空' }
-    if (!Number.isInteger(quantity) || quantity < 1 || quantity > SHOP_ORDER_MAX_QUANTITY) return { error: 'SHOP_ORDER_INVALID_QUANTITY', message: '商品数量需为 1–99 的整数' }
+    if (quantity == null) return { error: 'SHOP_ORDER_INVALID_QUANTITY', message: '商品数量需为 1–99 的整数' }
     const key = JSON.stringify([productId, skuId])
     const row = merged.get(key) || { productId, skuId, quantity: 0 }
     row.quantity += quantity
     merged.set(key, row)
   }
-  const products = Array.isArray(data.shopProducts) ? data.shopProducts : []
   const lines = []
   for (const { productId, skuId, quantity } of merged.values()) {
-    const product = products.find((item) => item.id === productId)
-    if (!product || product.status !== 'published') return { error: 'SHOP_PRODUCT_NOT_FOUND', message: '商品不存在或已下架', productId }
+    const resolved = shopPurchaseSource(data, productId, skuId)
+    if (resolved.error) return { error: resolved.error, message: resolved.message, productId, ...(resolved.skuId ? { skuId: resolved.skuId } : {}) }
+    const { product, sku, source } = resolved
     if (quantity > SHOP_ORDER_MAX_QUANTITY) return { error: 'SHOP_ORDER_INVALID_QUANTITY', message: '同一商品规格数量需在 1–99 之间', productId }
-    const sku = skuId ? (product.skus || []).find((s) => s.id === skuId) : null
-    if (skuId && !sku) return { error: 'SHOP_SKU_NOT_FOUND', message: 'SKU 不存在或不属于该商品', productId, skuId }
-    if (!skuId && product.skus?.length) return { error: 'SHOP_SKU_REQUIRED', message: '请选择商品规格', productId }
-    const source = sku || product
     const priceFen = Math.round(Number(source.priceCny) * 100)
     if (!Number.isFinite(priceFen) || priceFen < 0) return { error: 'SHOP_PRODUCT_PRICE_UNAVAILABLE', message: '商品价格异常，暂时无法下单', productId }
     const stock = Math.max(0, Math.trunc(Number(source.stock) || 0))
@@ -2733,7 +2826,149 @@ const server = http.createServer(async (req, res) => {
       const profile = normalizeShopProfile(readData().shopProfile)
       return json(res, 200, { profile: { ...profile, logo: optimizedPublicImageUrl(profile.logo) || '' } })
     }
+    // ---- 服务端购物车与收藏（用户令牌、整 payload 持久化）----
+    const shopCartPath = '/api/miniprogram/shop/cart'
+    const shopCartItemsPath = `${shopCartPath}/items`
+    const shopCartSelectionPath = `${shopCartPath}/selection`
+    const shopFavoritesPath = '/api/miniprogram/shop/favorites'
+    const shopFavoriteMatch = url.pathname.match(/^\/api\/miniprogram\/shop\/favorites\/([^/]+)$/)
+    if (url.pathname === shopCartPath || url.pathname === shopCartItemsPath || url.pathname === shopCartSelectionPath || url.pathname === shopFavoritesPath || shopFavoriteMatch) {
+      const needsBody = (url.pathname === shopCartItemsPath && ['POST', 'PATCH'].includes(method)) || (url.pathname === shopCartSelectionPath && method === 'PATCH') || (url.pathname === shopFavoritesPath && method === 'POST')
+      const parsedInput = needsBody ? await body(req) : {}
+      const input = parsedInput && typeof parsedInput === 'object' && !Array.isArray(parsedInput) ? parsedInput : {}
+      const outcome = await withShopOrderLock(async () => {
+        const data = readData()
+        const user = miniProgramUserFromRequest(req, data)
+        if (!user) return { status: 401, body: { code: 'MINIPROGRAM_LOGIN_REQUIRED', error: '请先微信登录' } }
+        if (url.pathname === shopCartPath) {
+          if (method !== 'GET') return { status: 405, body: { error: 'method not allowed' } }
+          return { status: 200, body: { cart: publicShopCart(data, shopCartForUser(data, user.id)) } }
+        }
+        if (url.pathname === shopCartItemsPath) {
+          if (method === 'POST') {
+            if (typeof input.productId !== 'string' || !input.productId.trim() || (input.skuId != null && typeof input.skuId !== 'string')) return { status: 422, body: { code: 'SHOP_CART_INVALID_ITEM', error: '请提供有效的商品 ID 和 SKU ID' } }
+            const productId = input.productId.trim()
+            const skuId = String(input.skuId ?? '').trim()
+            const quantity = shopRequestedQuantity(input.quantity)
+            if (quantity == null) return { status: 422, body: { code: 'SHOP_CART_INVALID_QUANTITY', error: '购物车数量需为 1–99 的整数' } }
+            const resolved = shopPurchaseSource(data, productId, skuId)
+            if (resolved.error) return { status: 422, body: { code: resolved.error, error: resolved.message, productId, ...(resolved.skuId ? { skuId: resolved.skuId } : {}) } }
+            const cart = shopCartForUser(data, user.id, true)
+            const key = shopCartKey(productId, skuId)
+            let line = cart.items.find((item) => shopCartKey(item.productId, item.skuId || '') === key)
+            const currentQuantity = line ? shopRequestedQuantity(line.quantity) : 0
+            if (line && currentQuantity == null) return { status: 422, body: { code: 'SHOP_CART_INVALID_QUANTITY', error: '购物车已有数量异常，请先删除该商品' } }
+            const nextQuantity = currentQuantity + quantity
+            if (nextQuantity > SHOP_ORDER_MAX_QUANTITY) return { status: 422, body: { code: 'SHOP_CART_INVALID_QUANTITY', error: '同一商品规格累计数量需为 1–99 的整数', productId, skuId } }
+            const available = Math.max(0, Math.trunc(Number(resolved.source.stock) || 0))
+            if (nextQuantity > available) return { status: 422, body: { code: 'SHOP_ORDER_STOCK_INSUFFICIENT', error: '当前可售库存不足', productId, ...(skuId ? { skuId } : {}), available } }
+            const now = new Date().toISOString()
+            if (line) { line.quantity = nextQuantity; line.updatedAt = now }
+            else {
+              line = { productId, skuId, quantity, selected: true, createdAt: now, updatedAt: now }
+              cart.items.push(line)
+            }
+            cart.updatedAt = now
+            await saveData(data)
+            return { status: 200, body: { cart: publicShopCart(data, cart) } }
+          }
+          if (method === 'PATCH') {
+            if (typeof input.productId !== 'string' || !input.productId.trim() || (input.skuId != null && typeof input.skuId !== 'string')) return { status: 422, body: { code: 'SHOP_CART_INVALID_ITEM', error: '请提供有效的商品 ID 和 SKU ID' } }
+            const productId = input.productId.trim()
+            const skuId = String(input.skuId ?? '').trim()
+            const hasQuantity = Object.hasOwn(input, 'quantity')
+            const hasSelected = Object.hasOwn(input, 'selected')
+            if (!hasQuantity && !hasSelected) return { status: 422, body: { code: 'SHOP_CART_NOTHING_TO_UPDATE', error: '请提供数量或选中状态' } }
+            if (hasSelected && typeof input.selected !== 'boolean') return { status: 422, body: { code: 'SHOP_CART_INVALID_SELECTION', error: 'selected 必须是布尔值' } }
+            const cart = shopCartForUser(data, user.id)
+            const line = cart?.items.find((item) => shopCartKey(item.productId, item.skuId || '') === shopCartKey(productId, skuId))
+            if (!line) return { status: 404, body: { code: 'SHOP_CART_ITEM_NOT_FOUND', error: '购物车商品不存在' } }
+            let resolved = null
+            const quantity = hasQuantity ? shopRequestedQuantity(input.quantity) : shopRequestedQuantity(line.quantity)
+            if (hasQuantity && quantity == null) return { status: 422, body: { code: 'SHOP_CART_INVALID_QUANTITY', error: '购物车数量需为 1–99 的整数' } }
+            if (hasQuantity || input.selected === true) {
+              resolved = shopPurchaseSource(data, productId, skuId)
+              if (resolved.error) return { status: 422, body: { code: resolved.error, error: resolved.message, productId, ...(resolved.skuId ? { skuId: resolved.skuId } : {}) } }
+              const available = Math.max(0, Math.trunc(Number(resolved.source.stock) || 0))
+              if (quantity > available) return { status: 422, body: { code: 'SHOP_ORDER_STOCK_INSUFFICIENT', error: '当前可售库存不足', productId, ...(skuId ? { skuId } : {}), available } }
+            }
+            const now = new Date().toISOString()
+            if (hasQuantity) line.quantity = quantity
+            if (hasSelected) line.selected = input.selected
+            line.updatedAt = now
+            cart.updatedAt = now
+            await saveData(data)
+            return { status: 200, body: { cart: publicShopCart(data, cart) } }
+          }
+          if (method === 'DELETE') {
+            const productId = String(url.searchParams.get('productId') || '').trim()
+            const skuId = String(url.searchParams.get('skuId') || '').trim()
+            if (!productId) return { status: 422, body: { code: 'SHOP_CART_INVALID_ITEM', error: '请提供商品 ID' } }
+            const cart = shopCartForUser(data, user.id)
+            const index = cart?.items.findIndex((item) => shopCartKey(item.productId, item.skuId || '') === shopCartKey(productId, skuId)) ?? -1
+            if (index < 0) return { status: 404, body: { code: 'SHOP_CART_ITEM_NOT_FOUND', error: '购物车商品不存在' } }
+            cart.items.splice(index, 1)
+            cart.updatedAt = new Date().toISOString()
+            await saveData(data)
+            return { status: 200, body: { cart: publicShopCart(data, cart) } }
+          }
+          return { status: 405, body: { error: 'method not allowed' } }
+        }
+        if (url.pathname === shopCartSelectionPath) {
+          if (method !== 'PATCH') return { status: 405, body: { error: 'method not allowed' } }
+          if (typeof input.selected !== 'boolean') return { status: 422, body: { code: 'SHOP_CART_INVALID_SELECTION', error: 'selected 必须是布尔值' } }
+          const cart = shopCartForUser(data, user.id)
+          if (!cart || !cart.items.length) return { status: 200, body: { cart: publicShopCart(data, cart) } }
+          const now = new Date().toISOString()
+          let changed = false
+          for (const line of cart.items) {
+            const selected = input.selected && shopCartLineView(data, line).availability.available
+            if (line.selected !== selected) { line.selected = selected; line.updatedAt = now; changed = true }
+          }
+          if (changed) { cart.updatedAt = now; await saveData(data) }
+          return { status: 200, body: { cart: publicShopCart(data, cart) } }
+        }
+        if (url.pathname === shopFavoritesPath) {
+          if (method === 'GET') {
+            const items = (Array.isArray(data.shopFavorites) ? data.shopFavorites : [])
+              .filter((item) => item?.userId === user.id)
+              .sort((a, b) => String(b.createdAt || '').localeCompare(String(a.createdAt || '')))
+              .map((item) => publicShopFavorite(data, item))
+            return { status: 200, body: { items, total: items.length } }
+          }
+          if (method === 'POST') {
+            if (typeof input.productId !== 'string' || !input.productId.trim()) return { status: 422, body: { code: 'SHOP_FAVORITE_INVALID_PRODUCT', error: '请提供有效的商品 ID' } }
+            const productId = input.productId.trim()
+            const product = (data.shopProducts || []).find((item) => item.id === productId && item.status === 'published')
+            if (!product) return { status: 422, body: { code: 'SHOP_PRODUCT_NOT_FOUND', error: '商品不存在或已下架', productId } }
+            if (!Array.isArray(data.shopFavorites)) data.shopFavorites = []
+            let favorite = data.shopFavorites.find((item) => item?.userId === user.id && item.productId === productId)
+            if (!favorite) {
+              favorite = { userId: user.id, productId, createdAt: new Date().toISOString() }
+              data.shopFavorites.push(favorite)
+              await saveData(data)
+            }
+            return { status: 200, body: { favorite: publicShopFavorite(data, favorite) } }
+          }
+          return { status: 405, body: { error: 'method not allowed' } }
+        }
+        if (shopFavoriteMatch) {
+          if (method !== 'DELETE') return { status: 405, body: { error: 'method not allowed' } }
+          let productId = ''
+          try { productId = decodeURIComponent(shopFavoriteMatch[1]).trim() } catch {}
+          if (!productId) return { status: 422, body: { code: 'SHOP_FAVORITE_INVALID_PRODUCT', error: '请提供有效的商品 ID' } }
+          const favorites = Array.isArray(data.shopFavorites) ? data.shopFavorites : []
+          const remaining = favorites.filter((item) => !(item?.userId === user.id && item.productId === productId))
+          if (remaining.length !== favorites.length) { data.shopFavorites = remaining; await saveData(data) }
+          return { status: 204, body: null }
+        }
+        return { status: 404, body: { error: 'not found' } }
+      })
+      if (outcome.status === 204) return res.writeHead(204, corsHeaders()).end()
+      return json(res, outcome.status, outcome.body)
+    }
     // ---- 商品订单（小程序侧）：复用现有小程序身份（miniProgramUserFromRequest）----
+
     // 未登录错误码与其它 miniprogram 接口保持一致：401 MINIPROGRAM_LOGIN_REQUIRED。
     if (url.pathname === '/api/miniprogram/shop/orders' && method === 'POST') {
       const input = await body(req)
@@ -4138,6 +4373,8 @@ async function start() {
     if (!Array.isArray(data.guideVideoAlbums)) data.guideVideoAlbums = []
     if (!Array.isArray(data.shopCategories)) data.shopCategories = []
     if (!Array.isArray(data.shopProducts)) data.shopProducts = []
+    if (!Array.isArray(data.shopCarts)) data.shopCarts = []
+    if (!Array.isArray(data.shopFavorites)) data.shopFavorites = []
     // 启动归一化：缺字段/旧结构补齐，但保留原有 createdAt/updatedAt，避免每次启动都改动时间戳。
     data.shopCategories = data.shopCategories.map((item) => normalizeShopCategory(item, item))
     data.shopProducts = data.shopProducts.map((item) => normalizeShopProduct(item, item))
