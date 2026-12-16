@@ -1,0 +1,16 @@
+# Website production release — planner fees and trip-day editor
+
+- Release time: 2026-12-16 (UTC+8); public verification at 14:39:29.
+- Owner scope: publish the already-approved trip-day form and planner prices; no shop, payment, order, or real consultation activity.
+- Main commit / production Git HEAD: `57d72674eaeec481ba4de21c204e49e6da59c762` (`fix(settings): update planner service fee defaults`). Fast-forwarded from `8252d8cce6a217bb1da9125ed0f9d87c543570ea` and pushed to `origin/main`.
+- Release directory: `/www/wwwroot/sy-greece-releases/20261216-planner-fees-57d7267`.
+- Previous release preserved for rollback: `/www/wwwroot/sy-greece-releases/20261207-service-flow-fees-d90fc6e`, HEAD `d90fc6e94cbaa437e35ac668f523b2e64019bc65`.
+- Git bundle: `diagnostics/planner-release-20261216/website-57d7267.bundle`; verified as a complete-history bundle containing the exact release SHA. SHA-256: `40079dbe375a445cb2166a409d1affd83a46067c4e421cf56c3c8f5713d1a680`.
+- Production snapshot and rollback materials: `/root/sy-greece-backups/predeploy-planner-fees-20261216-140803/`; includes pre-deploy release files, release path/HEAD, tracked worktree archive, systemd drop-ins, pre-change and post-change MariaDB payload JSON, and SHA-256 manifest. The pre-change payload hash was `24e4591072142473d79631ea1c2ac4047603afb69d64bd5e3d6747ff7ae8eefd` and matched immediately before the fee edit.
+- Stored fee update: used existing admin login and `/api/admin/settings` PATCH with only `serviceFlowFees=[168,368,568,668]`. Admin readback matched. A before/after MariaDB JSON comparison after removing that one field found every other field unchanged. No schema or payment settings were changed.
+- Public contract: `GET https://sy-greece.com/api/content?country=greece&includeAttractionDetails=false` returned HTTP 200 and `serviceFlow.fees=[168,368,568,668]` at `2026-12-16 14:39:29 UTC+08:00`.
+- Runtime: `sy-greece.service` active; process cwd `/www/wwwroot/sy-greece-releases/20261216-planner-fees-57d7267`; Git HEAD equals the release SHA; `/api/health` HTTP 200. Restart was performed with the existing `SY_SKIP_STARTUP_SAVE=1`; pre/post restart payload SHA was identical.
+- Browser verification: `https://sy-greece.com/manage-9f3k7` loaded successfully. Read-only navigation confirmed the “旅行规划师服务费” section and the custom-trip editor’s “每日行程与须知” form with day/date/city fields, independent slot period/time/content fields, and “添加一天” / “添加时段” controls. No record was saved.
+- Candidate exact-SHA verification: `node --check server.mjs`, `npm run build`, `npm run test:service-flow-fees`, `node scripts/test-admin-trip-days.mjs`, and `npm run test:admin-session` all passed.
+- Bundle, build and test evidence logs are retained under `diagnostics/planner-release-20261216/`. The two earlier error-priority journal matches did not recur in the final post-deploy journal check; the final check returned no entries.
+- Coordination: first public price result was sent to the mini-program thread. It was disconnected when delivery was attempted; the follow-up was placed in its mailbox. The central S-SY update log was not edited and is left for the coordinating chat. No AgentMail executable was available in PATH, so no separate AgentMail notice was sent.
