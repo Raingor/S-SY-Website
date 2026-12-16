@@ -1824,9 +1824,9 @@ function cityContentStats(cities, attractions, rawTracks) {
   })
   return { cityStats, unassignedPublishedAttractionCount, duplicateAudioTrackRows, albumLinkedAudioSkipped }
 }
+const SERVICE_FLOW_FEE_DEFAULTS = [168, 368, 568, 668]
 function normalizeServiceFlowFees(value) {
-  const defaults = [388, 588, 788, 1168]
-  if (!Array.isArray(value) || value.length !== defaults.length || value.some((fee) => !Number.isSafeInteger(fee) || fee <= 0)) return defaults
+  if (!Array.isArray(value) || value.length !== SERVICE_FLOW_FEE_DEFAULTS.length || value.some((fee) => !Number.isSafeInteger(fee) || fee <= 0)) return SERVICE_FLOW_FEE_DEFAULTS
   return value
 }
 function publicContent(data, countryId = 'greece', { includeAttractionDetails = true } = {}) {
@@ -2907,7 +2907,10 @@ const server = http.createServer(async (req, res) => {
       if (url.pathname === '/api/admin/settings' && method === 'PATCH') {
         const { homeBanners: _homeBanners, ...input } = await body(req)
         if (Object.prototype.hasOwnProperty.call(input, 'travelGuideDocs')) input.travelGuideDocs = normalizeTravelGuideDocs(input.travelGuideDocs)
-        if (Object.prototype.hasOwnProperty.call(input, 'serviceFlowFees')) input.serviceFlowFees = normalizeServiceFlowFees(input.serviceFlowFees)
+        if (Object.prototype.hasOwnProperty.call(input, 'serviceFlowFees')) {
+          const fees = input.serviceFlowFees
+          if (!Array.isArray(fees) || fees.length !== SERVICE_FLOW_FEE_DEFAULTS.length || fees.some((fee) => !Number.isSafeInteger(fee) || fee <= 0)) return json(res, 422, { error: '规划师服务费必须是四档正整数金额' })
+        }
         data.settings = { ...data.settings, ...input }
         if (Object.keys(input).some((key) => key !== 'serviceFlowFees') || !Object.prototype.hasOwnProperty.call(input, 'serviceFlowFees')) {
           const { products, trialSeconds } = miniProgramKnowledgeConfig(data)
