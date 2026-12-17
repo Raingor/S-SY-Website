@@ -16,6 +16,7 @@
     "test:mini-user-overview": "node scripts/test-mini-user-overview.mjs",
     "test:image-upload-webp": "node scripts/test-image-upload-webp.mjs",
     "test:wechat-pay": "node scripts/test-wechat-pay.mjs",
+    "test:planner-deposit": "node scripts/test-planner-deposit.mjs",
     "test:admin-session": "node scripts/test-admin-session.mjs",
     "test:admin-session-restart": "node scripts/test-admin-session-restart.mjs",
     "test:attraction-publish-contract": "node scripts/test-attraction-destination-links.mjs",

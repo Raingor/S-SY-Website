@@ -9,7 +9,7 @@ import { syntheticContentFixture } from './helpers/synthetic-content-fixture.mjs
 const root = resolve(new URL('..', import.meta.url).pathname)
 const defaults = [168, 368, 568, 668]
 const changed = [188, 388, 588, 688]
-const sourceFiles = ['server.mjs', 'storage.mjs', 'admin-session.mjs', 'heritage-content.mjs', 'private-map.mjs', 'attraction-ai-fill.mjs', 'wechat-pay.mjs']
+const sourceFiles = ['server.mjs', 'storage.mjs', 'admin-session.mjs', 'heritage-content.mjs', 'private-map.mjs', 'attraction-ai-fill.mjs', 'wechat-pay.mjs', 'planner-deposit.mjs']
 
 async function startIsolatedServer(settingsPatch = {}) {
   const tempRoot = await mkdtemp(join(tmpdir(), 'sy-service-flow-fees-'))

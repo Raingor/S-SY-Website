@@ -9,7 +9,8 @@ import tls from 'node:tls'
 import { closeStorage, initStorage, queryStorageAudit, readData, saveData, storageStatus } from './storage.mjs'
 import { audioEntitled, effectiveUnlockMode, isPublicAudioExcerpt, publicHeritage, signedAudioToken, streamPrivateAudio, uploadPrivateAudio, uploadPrivateAudioToOss, uploadPublicAudioToOss, uploadPublicDocumentToOss, uploadPublicImageToOss, copyPublicAudioFromPrivateOss, publicAudioUrl, ossPublicMediaBase, removePrivateAudioFiles, ossMediaRequest, validateAttraction, validateHeritageRecord, verifySignedAudioToken, ossAudioConfigured, ossAudioReadUrl, normalizeVisitorSections, sanitizeRichText, visibleTrack } from './heritage-content.mjs'
 import { privateMapUrl, removePrivateMap, streamPrivateMap, uploadPrivateMap } from './private-map.mjs'
-import { amountToFen, createMiniProgramPrepay, decryptWechatNotify, queryWechatTransaction, realPayNotifyReady, realPayRequestReady, verifyWechatNotify, wechatPayConfig } from './wechat-pay.mjs'
+import { amountToFen, buildMiniProgramPayment, closeWechatTransaction, createMiniProgramPrepay, decryptWechatNotify, queryWechatTransaction, realPayNotifyReady, realPayRequestReady, verifyWechatNotify, wechatPayConfig } from './wechat-pay.mjs'
+import { applyPlannerPaymentNonSuccess, applyPlannerPaymentSuccess, newPlannerOrderId, newPlannerOrderNumber, plannerAdminOrder, plannerDepositConfig, plannerKeyHash, plannerOrderSummary, plannerPublicOrder, providerTransactionMatches, validPlannerUuid } from './planner-deposit.mjs'
 import { requestAdminDraft, requestAudioTrackTranslation, requestDestinationTranslation, requestTextTranslation } from './attraction-ai-fill.mjs'
 
 const root = dirname(fileURLToPath(import.meta.url))
@@ -520,6 +521,12 @@ const adminSessionSecret = crypto.createHash('sha256')
   .update(`sy-greece-admin-session-v1\0${process.env.SY_ADMIN_SESSION_SECRET || ''}\0${adminPassword}`)
   .digest()
 const wechatPay = wechatPayConfig()
+let plannerDepositQueue = Promise.resolve()
+async function withPlannerDepositLock(task) {
+  const run = plannerDepositQueue.then(task, task)
+  plannerDepositQueue = run.catch(() => {})
+  return run
+}
 let wechatAccessToken = { value: '', expiresAt: 0 }
 const mime = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.json': 'application/json; charset=utf-8', '.png': 'image/png', '.jpg': 'image/jpeg', '.jpeg': 'image/jpeg', '.webp': 'image/webp', '.svg': 'image/svg+xml', '.ico': 'image/x-icon', '.m4a': 'audio/mp4', '.mp3': 'audio/mpeg', '.pdf': 'application/pdf', '.doc': 'application/msword', '.docx': 'application/vnd.openxmlformats-officedocument.wordprocessingml.document', '.xls': 'application/vnd.ms-excel', '.xlsx': 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet', '.ppt': 'application/vnd.ms-powerpoint', '.pptx': 'application/vnd.openxmlformats-officedocument.presentationml.presentation' }
 const immutableExtensions = new Set(['.png', '.jpg', '.jpeg', '.webp', '.svg', '.ico', '.woff', '.woff2'])
@@ -901,7 +908,70 @@ function miniProgramAccessPayload() {
 }
 function miniProgramSimulationEnabled() { return process.env.SY_MINIPROGRAM_SIMULATION_ENABLED === 'true' }
 function miniProgramRealPayEnabled() { return process.env.SY_MINIPROGRAM_REAL_PAY_ENABLED === 'true' && realPayRequestReady(wechatPay) }
-function miniProgramCommerceEnabled() { return miniProgramSimulationEnabled() || miniProgramRealPayEnabled() }
+function plannerDepositEnabled() {
+  const testMode = process.env.NODE_ENV === 'test' && process.env.SY_PLANNER_PAY_TEST_MODE === '1'
+  const flag = process.env.SY_PLANNER_DEPOSIT_ENABLED === 'true' || (testMode && process.env.SY_PLANNER_DEPOSIT_TEST_ENABLED === '1')
+  return Boolean(flag && realPayNotifyReady(wechatPay))
+}
+function plannerDepositPublicConfig(data) {
+  const fees = normalizeServiceFlowFees(data.settings?.serviceFlowFees)
+  return plannerDepositConfig(fees, plannerDepositEnabled())
+}
+function plannerDepositOrders(data) {
+  data.plannerDepositOrders = Array.isArray(data.plannerDepositOrders) ? data.plannerDepositOrders : []
+  return data.plannerDepositOrders
+}
+function plannerDepositUser(data, req) { return miniProgramUserFromRequest(req, data) }
+function plannerDepositTermsSnapshot(config, tier) {
+  return { ...config.terms, quoteVersion: config.quoteVersion, tierId: tier.id, tierLabel: tier.label, amountFen: tier.amountFen, currency: 'CNY' }
+}
+function plannerDepositActiveForUser(data, userId, tierId) {
+  return plannerDepositOrders(data).find((order) => order.userId === userId && order.tierId === tierId && ['pending_payment', 'review_required'].includes(order.status)) || null
+}
+function plannerDepositByRequest(data, userId, idempotencyHash, intentHash) {
+  const orders = plannerDepositOrders(data)
+  const byIdempotencyKey = orders.find((order) => order.userId === userId && (order.idempotencyKeyHashes || []).includes(idempotencyHash)) || null
+  const byIntentId = orders.find((order) => order.userId === userId && (order.intentIdHashes || []).includes(intentHash)) || null
+  if (byIdempotencyKey && byIntentId && byIdempotencyKey.id !== byIntentId.id) return { conflict: true }
+  return byIdempotencyKey || byIntentId
+}
+function bindPlannerRetryKeys(order, idempotencyHash, intentHash) {
+  order.idempotencyKeyHashes = [...new Set([...(order.idempotencyKeyHashes || []), idempotencyHash])]
+  order.intentIdHashes = [...new Set([...(order.intentIdHashes || []), intentHash])]
+  order.updatedAt = new Date().toISOString()
+}
+function plannerPaymentMatches(order, transaction) { return providerTransactionMatches(order, transaction, wechatPay) }
+async function reconcilePlannerDeposit(data, order) {
+  if (!order || order.status !== 'pending_payment' || !order.orderNo) return null
+  try {
+    let transaction = await queryWechatTransaction(wechatPay, order.orderNo)
+    if (transaction.trade_state === 'NOTPAY' && Date.parse(order.expiresAt || '') <= Date.now()) {
+      await closeWechatTransaction(wechatPay, order.orderNo)
+      transaction = await queryWechatTransaction(wechatPay, order.orderNo)
+    }
+    if (transaction.trade_state === 'SUCCESS') {
+      if (!plannerPaymentMatches(order, transaction)) {
+        order.status = 'review_required'
+        order.reviewReason = 'WECHAT_PAY_ORDER_MISMATCH'
+        order.updatedAt = new Date().toISOString()
+        await saveData(data)
+        return transaction
+      }
+      applyPlannerPaymentSuccess(order, transaction)
+    } else {
+      applyPlannerPaymentNonSuccess(order, transaction)
+    }
+    await saveData(data)
+    return transaction
+  } catch (error) {
+    console.warn('[planner-deposit] status query unresolved', error.code || error.message)
+    order.lastPaymentCheckAt = new Date().toISOString()
+    return null
+  }
+}
+function plannerOrderDetailResponse(order) {
+  return { order: plannerPublicOrder(order), paymentState: order.status === 'pending_payment' ? 'pending' : order.status }
+}
 function miniProgramSimulationDisabled(res) { return json(res, 404, { code: 'MINIPROGRAM_SIMULATION_DISABLED', error: '模拟商品服务未开启' }) }
 function miniProgramPaymentUnavailable(res) { return json(res, 503, { code: 'MINIPROGRAM_PAYMENT_NOT_CONFIGURED', error: '微信支付服务尚未配置' }) }
 function simulationTokenSecret() { return process.env.SY_MINIPROGRAM_SIMULATION_SECRET || miniProgramTokenSecret }
@@ -1297,15 +1367,45 @@ async function handleWechatPayNotify(req, res) {
     const envelope = JSON.parse(raw)
     const transaction = JSON.parse(decryptWechatNotify(wechatPay, envelope.resource || {}))
     const data = readData()
-    const order = paymentOrders(data).find((item) => item.outTradeNo === transaction.out_trade_no)
-    if (!order) return json(res, 404, { code: 'WECHAT_PAY_ORDER_NOT_FOUND', error: '支付订单不存在' })
-    if (transaction.appid !== wechatPay.appid || transaction.mchid !== wechatPay.mchid || Number(transaction.amount?.total) !== Number(order.amountTotal)) return json(res, 400, { code: 'WECHAT_PAY_ORDER_MISMATCH', error: '支付订单校验失败' })
+    const order = plannerDepositOrders(data).find((item) => item.orderNo === transaction.out_trade_no)
+    if (order) {
+      // A verified paid order is immutable; later non-success or contradictory
+      // callbacks are acknowledged without changing the settled state.
+      if (order.status === 'paid') return json(res, 200, { code: 'SUCCESS', message: '成功' })
+      if (transaction.trade_state === 'SUCCESS') {
+        if (!plannerPaymentMatches(order, transaction)) {
+          order.status = 'review_required'
+          order.reviewReason = 'WECHAT_PAY_ORDER_MISMATCH'
+          order.updatedAt = new Date().toISOString()
+          await saveData(data)
+          return json(res, 400, { code: 'PLANNER_PAYMENT_MISMATCH', error: '支付订单校验失败' })
+        }
+        if (order.status !== 'pending_payment') {
+          order.status = 'review_required'
+          order.reviewReason = 'LATE_VERIFIED_SUCCESS_AFTER_FINAL_STATE'
+          order.updatedAt = new Date().toISOString()
+          await saveData(data)
+          return json(res, 400, { code: 'PLANNER_PAYMENT_REQUIRES_REVIEW', error: '支付状态冲突，需人工核对' })
+        }
+        applyPlannerPaymentSuccess(order, transaction)
+        await saveData(data)
+        return json(res, 200, { code: 'SUCCESS', message: '成功' })
+      }
+      if (order.status === 'pending_payment') {
+        applyPlannerPaymentNonSuccess(order, transaction)
+        await saveData(data)
+      }
+      return json(res, 200, { code: 'SUCCESS', message: '成功' })
+    }
+    const contentOrder = paymentOrders(data).find((item) => item.outTradeNo === transaction.out_trade_no)
+    if (!contentOrder) return json(res, 404, { code: 'WECHAT_PAY_ORDER_NOT_FOUND', error: '支付订单不存在' })
+    if (transaction.appid !== wechatPay.appid || transaction.mchid !== wechatPay.mchid || Number(transaction.amount?.total) !== Number(contentOrder.amountTotal)) return json(res, 400, { code: 'WECHAT_PAY_ORDER_MISMATCH', error: '支付订单校验失败' })
     if (transaction.trade_state === 'SUCCESS') {
-      order.status = 'paid'
-      order.transactionId = transaction.transaction_id || order.transactionId || ''
-      order.paidAt = order.paidAt || transaction.success_time || new Date().toISOString()
-      assignAnnualMembershipPeriod(order, paymentOrders(data).filter((item) => item.userId === order.userId), order.paidAt)
-      order.updatedAt = new Date().toISOString()
+      contentOrder.status = 'paid'
+      contentOrder.transactionId = transaction.transaction_id || contentOrder.transactionId || ''
+      contentOrder.paidAt = contentOrder.paidAt || transaction.success_time || new Date().toISOString()
+      assignAnnualMembershipPeriod(contentOrder, paymentOrders(data).filter((item) => item.userId === contentOrder.userId), contentOrder.paidAt)
+      contentOrder.updatedAt = new Date().toISOString()
       await saveData(data)
     }
     return json(res, 200, { code: 'SUCCESS', message: '成功' })
@@ -2314,7 +2414,148 @@ const server = http.createServer(async (req, res) => {
       return json(res, 200, { generatedAt: new Date().toISOString(), count: items.length, items })
     }
     if (url.pathname === '/api/miniprogram/access' && method === 'GET') return json(res, 200, miniProgramAccessPayload(readData()))
-    if (url.pathname === '/api/wechat/pay/notify' && method === 'POST') return handleWechatPayNotify(req, res)
+    if (url.pathname === '/api/miniprogram/planner-deposits/config' && method === 'GET') {
+      const data = readData()
+      return json(res, 200, plannerDepositPublicConfig(data))
+    }
+    if (url.pathname === '/api/miniprogram/planner-deposits/orders' && method === 'POST') {
+      const input = await body(req)
+      const outcome = await withPlannerDepositLock(async () => {
+        const data = readData()
+        const user = plannerDepositUser(data, req)
+        if (!user) return { status: 401, body: { code: 'MINIPROGRAM_LOGIN_REQUIRED', error: '请先微信登录' } }
+        if (!user.phone) return { status: 403, body: { code: 'PHONE_BIND_REQUIRED', error: '支付前请先绑定手机号' } }
+        const tierId = String(input.tierId || '')
+        const config = plannerDepositPublicConfig(data)
+        const tier = config.tiers.find((item) => item.id === tierId)
+        if (!tier) return { status: 422, body: { code: 'PLANNER_TIER_INVALID', error: '定金档位无效' } }
+        const idempotencyKey = String(req.headers['idempotency-key'] || '')
+        const intentId = String(input.intentId || '')
+        if (!validPlannerUuid(idempotencyKey) || !validPlannerUuid(intentId)) return { status: 422, body: { code: 'PLANNER_IDEMPOTENCY_KEY_INVALID', error: '付款意图标识格式无效' } }
+        const idempotencyHash = plannerKeyHash(idempotencyKey)
+        const intentHash = plannerKeyHash(intentId)
+        const orders = plannerDepositOrders(data)
+        let prior = plannerDepositByRequest(data, user.id, idempotencyHash, intentHash)
+        if (prior?.conflict) return { status: 409, body: { code: 'PLANNER_IDEMPOTENCY_CONFLICT', error: '幂等键和付款意图分别绑定到不同订单' } }
+        if (prior) {
+          const sameIntent = (prior.intentIdHashes || []).includes(intentHash)
+          const sameIdempotencyKey = (prior.idempotencyKeyHashes || []).includes(idempotencyHash)
+          if (prior.tierId !== tierId || (sameIdempotencyKey && !sameIntent) || (sameIntent && prior.quoteVersion !== input.quoteVersion && prior.status !== 'pending_payment')) {
+            return { status: 409, body: { code: 'PLANNER_IDEMPOTENCY_CONFLICT', error: '幂等键或付款意图已绑定到不同请求' } }
+          }
+          if (!sameIdempotencyKey || !sameIntent) bindPlannerRetryKeys(prior, idempotencyHash, intentHash)
+          if (prior.status === 'pending_payment' && realPayRequestReady(wechatPay)) await reconcilePlannerDeposit(data, prior)
+          if (prior.status === 'pending_payment' && (prior.quoteVersion !== config.quoteVersion || input.quoteVersion !== config.quoteVersion)) {
+            await saveData(data)
+            return { status: 409, body: { code: 'PLANNER_PAYMENT_UNRESOLVED', error: '原支付订单仍未确认，请先查询原订单', details: { order: plannerOrderSummary(prior) } } }
+          }
+          if (prior.status !== 'pending_payment' || !plannerDepositEnabled()) {
+            await saveData(data)
+            return { status: 200, body: { ...plannerOrderDetailResponse(prior), payment: null, idempotent: true } }
+          }
+          try {
+            let payment = null
+            if (prior.prepayId) payment = buildMiniProgramPayment(wechatPay, prior.prepayId)
+            else {
+              const prepay = await createMiniProgramPrepay(wechatPay, { description: prior.description, outTradeNo: prior.orderNo, amountTotal: prior.amountFen, currency: prior.currency, openid: prior.openid })
+              prior.prepayId = prepay.prepayId
+              payment = prepay.payment
+              prior.updatedAt = new Date().toISOString()
+              await saveData(data)
+            }
+            return { status: 200, body: { ...plannerOrderDetailResponse(prior), payment, idempotent: true } }
+          } catch (error) {
+            await saveData(data)
+            return { status: 502, body: { code: error.code || 'WECHAT_PAY_PREPAY_FAILED', error: '微信支付下单失败，请重试原订单', retryable: true, order: plannerOrderSummary(prior) } }
+          }
+        }
+        const active = plannerDepositActiveForUser(data, user.id, tierId)
+        if (active) {
+          bindPlannerRetryKeys(active, idempotencyHash, intentHash)
+          if (active.status === 'pending_payment' && realPayRequestReady(wechatPay)) await reconcilePlannerDeposit(data, active)
+          if (active.status === 'pending_payment' && active.quoteVersion !== config.quoteVersion) {
+            await saveData(data)
+            return { status: 409, body: { code: 'PLANNER_PAYMENT_UNRESOLVED', error: '该档位旧报价订单仍未确认，请先查询原订单', details: { order: plannerOrderSummary(active) } } }
+          }
+          if (active.status === 'pending_payment') {
+            if (!plannerDepositEnabled()) {
+              await saveData(data)
+              return { status: 503, body: { code: 'PLANNER_DEPOSIT_UNAVAILABLE', error: '该订单可继续查单，当前未开放新的支付调起', order: plannerOrderSummary(active) } }
+            }
+            try {
+              let payment = null
+              if (active.prepayId) payment = buildMiniProgramPayment(wechatPay, active.prepayId)
+              else {
+                const prepay = await createMiniProgramPrepay(wechatPay, { description: active.description, outTradeNo: active.orderNo, amountTotal: active.amountFen, currency: active.currency, openid: active.openid })
+                active.prepayId = prepay.prepayId
+                payment = prepay.payment
+                active.updatedAt = new Date().toISOString()
+              }
+              await saveData(data)
+              return { status: 200, body: { ...plannerOrderDetailResponse(active), payment, idempotent: true, recovered: true } }
+            } catch (error) {
+              await saveData(data)
+              return { status: 502, body: { code: error.code || 'WECHAT_PAY_PREPAY_FAILED', error: '微信支付下单失败，请重试原订单', retryable: true, order: plannerOrderSummary(active) } }
+            }
+          }
+          if (active.status === 'review_required') {
+            await saveData(data)
+            return { status: 409, body: { code: 'PLANNER_PAYMENT_UNRESOLVED', error: '该档位订单需人工核对', details: { order: plannerOrderSummary(active) } } }
+          }
+          prior = active
+        }
+        if (input.quoteVersion !== config.quoteVersion) return { status: 409, body: { code: 'PLANNER_QUOTE_CHANGED', error: '定金报价已更新，请重新确认', details: { latestConfig: config } } }
+        if (!plannerDepositEnabled()) return { status: 503, body: { code: 'PLANNER_DEPOSIT_UNAVAILABLE', error: '规划师定金收款暂不可用' } }
+        const now = new Date().toISOString()
+        const order = {
+          id: newPlannerOrderId(), orderNo: newPlannerOrderNumber(), userId: user.id, openid: user.openid,
+          phone: user.phone, status: 'pending_payment', tierId, tierLabel: tier.label, quoteVersion: config.quoteVersion,
+          amountFen: tier.amountFen, currency: 'CNY', termsSnapshot: plannerDepositTermsSnapshot(config, tier),
+          idempotencyKeyHashes: [idempotencyHash], intentIdHashes: [intentHash],
+          description: `规划师服务定金 · ${tier.label}`,
+          createdAt: now, updatedAt: now, expiresAt: new Date(Date.now() + 2 * 60 * 60 * 1000).toISOString(),
+          serviceStatus: 'not_started', fulfillmentStatus: 'not_started', offsetStatus: 'not_created', audit: [],
+        }
+        orders.push(order)
+        // Persist the order number and retry indexes before any provider request.
+        await saveData(data)
+        try {
+          const prepay = await createMiniProgramPrepay(wechatPay, { description: order.description, outTradeNo: order.orderNo, amountTotal: order.amountFen, currency: order.currency, openid: user.openid })
+          order.prepayId = prepay.prepayId
+          order.updatedAt = new Date().toISOString()
+          await saveData(data)
+          return { status: 201, body: { ...plannerOrderDetailResponse(order), payment: prepay.payment } }
+        } catch (error) {
+          await saveData(data)
+          return { status: 502, body: { code: error.code || 'WECHAT_PAY_PREPAY_FAILED', error: '微信支付下单失败，请重试原订单', retryable: true, order: plannerOrderSummary(order) } }
+        }
+      })
+      return json(res, outcome.status, outcome.body)
+    }
+    if (url.pathname === '/api/miniprogram/planner-deposits/orders' && method === 'GET') {
+      const data = readData()
+      const user = plannerDepositUser(data, req)
+      if (!user) return json(res, 401, { code: 'MINIPROGRAM_LOGIN_REQUIRED', error: '请先微信登录' })
+      const page = Math.max(1, Math.trunc(Number(url.searchParams.get('page') || 1)) || 1)
+      const pageSize = Math.min(50, Math.max(1, Math.trunc(Number(url.searchParams.get('pageSize') || 10)) || 10))
+      const status = String(url.searchParams.get('status') || '')
+      const rows = plannerDepositOrders(data).filter((order) => order.userId === user.id && (!status || order.status === status)).sort((a, b) => String(b.createdAt).localeCompare(String(a.createdAt)))
+      const start = (page - 1) * pageSize
+      return json(res, 200, { items: rows.slice(start, start + pageSize).map(plannerOrderSummary), total: rows.length, page, pageSize, hasMore: start + pageSize < rows.length })
+    }
+    const plannerDepositOrderMatch = url.pathname.match(/^\/api\/miniprogram\/planner-deposits\/orders\/([^/]+)$/)
+    if (plannerDepositOrderMatch && method !== 'GET') return json(res, 405, { code: 'METHOD_NOT_ALLOWED', error: '客户端仅支持订单查询' })
+    if (url.pathname.startsWith('/api/miniprogram/planner-deposits/orders/') && method !== 'GET') return json(res, 404, { code: 'PLANNER_ROUTE_NOT_FOUND', error: '订单写入操作不存在' })
+    if (plannerDepositOrderMatch && method === 'GET') {
+      const data = readData()
+      const user = plannerDepositUser(data, req)
+      if (!user) return json(res, 401, { code: 'MINIPROGRAM_LOGIN_REQUIRED', error: '请先微信登录' })
+      const order = plannerDepositOrders(data).find((item) => item.id === decodeURIComponent(plannerDepositOrderMatch[1]) && item.userId === user.id)
+      if (!order) return json(res, 404, { code: 'PLANNER_ORDER_NOT_FOUND', error: '订单不存在' })
+      if (order.status === 'pending_payment' && realPayRequestReady(wechatPay)) await withPlannerDepositLock(() => reconcilePlannerDeposit(data, order))
+      return json(res, 200, plannerOrderDetailResponse(order))
+    }
+    if (url.pathname === '/api/wechat/pay/notify' && method === 'POST') return withPlannerDepositLock(() => handleWechatPayNotify(req, res))
     const mapRoute = url.pathname.match(/^\/api\/miniprogram\/attraction-map\/([a-f0-9]{32}\.(?:png|jpe?g|webp))$/i)
     if (mapRoute && ['GET', 'HEAD'].includes(method)) {
       // View-only: streamed from a private directory with no download filename and no static path.
@@ -2817,6 +3058,55 @@ const server = http.createServer(async (req, res) => {
       if (url.pathname === '/api/admin/guide-bookings' && method === 'GET') return json(res, 200, data.leads.filter(isGuideBooking))
       if (url.pathname === '/api/admin/miniprogram-bookings' && method === 'GET') return json(res, 200, data.leads.filter(isMiniProgramBooking))
       if (url.pathname === '/api/admin/miniprogram-orders' && method === 'GET') return json(res, 200, adminPaymentSummary(data))
+      if (url.pathname === '/api/admin/planner-deposit-orders' && method === 'GET') {
+        const items = plannerDepositOrders(data).slice().sort((a, b) => String(b.createdAt || '').localeCompare(String(a.createdAt || ''))).map((order) => {
+          const user = (data.miniprogramUsers || []).find((item) => item.id === order.userId)
+          return { ...plannerAdminOrder(order), userId: order.userId, nickname: user?.nickname || '小程序用户', phoneMasked: user?.phone ? maskPhone(user.phone) : null }
+        })
+        return json(res, 200, { items })
+      }
+      const adminPlannerDepositMatch = url.pathname.match(/^\/api\/admin\/planner-deposit-orders\/([^/]+)$/)
+      if (adminPlannerDepositMatch && method === 'GET') {
+        const order = plannerDepositOrders(data).find((item) => item.id === decodeURIComponent(adminPlannerDepositMatch[1]))
+        if (!order) return json(res, 404, { code: 'PLANNER_ORDER_NOT_FOUND', error: '订单不存在' })
+        const user = (data.miniprogramUsers || []).find((item) => item.id === order.userId)
+        return json(res, 200, { order: { ...plannerAdminOrder(order), userId: order.userId, nickname: user?.nickname || '小程序用户', phoneMasked: user?.phone ? maskPhone(user.phone) : null } })
+      }
+      if (adminPlannerDepositMatch && method === 'PATCH') {
+        const order = plannerDepositOrders(data).find((item) => item.id === decodeURIComponent(adminPlannerDepositMatch[1]))
+        if (!order) return json(res, 404, { code: 'PLANNER_ORDER_NOT_FOUND', error: '订单不存在' })
+        const input = await body(req)
+        const now = new Date().toISOString()
+        order.audit = Array.isArray(order.audit) ? order.audit : []
+        if (input.action === 'mark_offset_applied') {
+          const reference = String(input.reference || '').trim().slice(0, 120)
+          if (order.status !== 'paid') return json(res, 409, { code: 'PLANNER_ORDER_NOT_PAID', error: '仅已支付订单可登记抵扣' })
+          if (order.offsetStatus === 'applied') return json(res, 409, { code: 'PLANNER_OFFSET_ALREADY_APPLIED', error: '该订单定金已登记抵扣' })
+          if (!reference) return json(res, 422, { code: 'PLANNER_OFFSET_REFERENCE_REQUIRED', error: '请填写对应的服务费记录编号' })
+          if (plannerDepositOrders(data).some((item) => item.id !== order.id && item.offsetStatus === 'applied' && item.offsetReference === reference)) return json(res, 409, { code: 'PLANNER_OFFSET_REFERENCE_ALREADY_USED', error: '该服务费记录编号已用于其他定金抵扣' })
+          order.offsetStatus = 'applied'
+          order.offsetAppliedAt = now
+          order.offsetReference = reference
+          order.audit.push({ id: newPlannerOrderNumber(), action: 'offset_applied', reference, actor: 'SY Admin', createdAt: now })
+        } else {
+          if (order.status !== 'paid') return json(res, 409, { code: 'PLANNER_ORDER_NOT_PAID', error: '仅已支付订单可更新人工交付状态' })
+          const fulfillmentStatus = input.fulfillmentStatus == null ? order.fulfillmentStatus : String(input.fulfillmentStatus)
+          const serviceStatus = input.serviceStatus == null ? order.serviceStatus : String(input.serviceStatus)
+          if (!['queued', 'in_progress', 'delivered', 'blocked'].includes(fulfillmentStatus) || !['ready', 'in_progress', 'delivered'].includes(serviceStatus)) return json(res, 422, { code: 'PLANNER_FULFILLMENT_STATUS_INVALID', error: '人工跟进状态无效' })
+          if (order.fulfillmentStatus === 'delivered' && fulfillmentStatus !== 'delivered') return json(res, 409, { code: 'PLANNER_FULFILLMENT_FINAL', error: '已交付订单不可退回处理中' })
+          const note = String(input.fulfillmentNote ?? order.fulfillmentNote ?? '').trim().slice(0, 1000)
+          const changed = fulfillmentStatus !== order.fulfillmentStatus || serviceStatus !== order.serviceStatus || note !== (order.fulfillmentNote || '')
+          if (changed) {
+            order.fulfillmentStatus = fulfillmentStatus
+            order.serviceStatus = serviceStatus
+            order.fulfillmentNote = note
+            order.audit.push({ id: newPlannerOrderNumber(), action: 'fulfillment_updated', fulfillmentStatus, serviceStatus, note, actor: 'SY Admin', createdAt: now })
+          }
+        }
+        order.updatedAt = now
+        await saveData(data)
+        return json(res, 200, { order: plannerAdminOrder(order) })
+      }
       if (url.pathname === '/api/admin/attraction-detail-page' && method === 'GET') return json(res, 200, normalizeAttractionDetailPage(data.attractionDetailPage))
       if (url.pathname === '/api/admin/attraction-detail-page' && method === 'PATCH') {
         const input = await body(req)

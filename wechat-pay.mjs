@@ -83,6 +83,30 @@ export async function createMiniProgramPrepay(config, order) {
   return { prepayId: payload.prepay_id, payment: buildMiniProgramPayment(config, payload.prepay_id) }
 }
 
+export async function closeWechatTransaction(config, outTradeNo) {
+  const path = `/v3/pay/transactions/out-trade-no/${encodeURIComponent(outTradeNo)}/close`
+  const body = { mchid: config.mchid }
+  const bodyText = JSON.stringify(body)
+  const response = await fetch(`${config.apiBase}${path}`, {
+    method: 'POST',
+    headers: {
+      Accept: 'application/json',
+      'Content-Type': 'application/json',
+      Authorization: buildWechatAuthorization(config, 'POST', path, bodyText)
+    },
+    body: bodyText,
+    signal: AbortSignal.timeout(10000)
+  })
+  if (!response.ok) {
+    const payload = await response.json().catch(() => ({}))
+    const error = new Error(payload.message || payload.code || '微信支付订单关闭失败')
+    error.code = payload.code || 'WECHAT_PAY_CLOSE_FAILED'
+    error.status = response.status
+    throw error
+  }
+  return true
+}
+
 export async function queryWechatTransaction(config, outTradeNo) {
   const path = `/v3/pay/transactions/out-trade-no/${encodeURIComponent(outTradeNo)}?mchid=${encodeURIComponent(config.mchid)}`
   const response = await fetch(`${config.apiBase}${path}`, {
