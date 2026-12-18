@@ -10,7 +10,7 @@ import { closeStorage, initStorage, queryStorageAudit, readData, saveData, stora
 import { audioEntitled, effectiveUnlockMode, isPublicAudioExcerpt, publicHeritage, signedAudioToken, streamPrivateAudio, uploadPrivateAudio, uploadPrivateAudioToOss, uploadPublicAudioToOss, uploadPublicDocumentToOss, uploadPublicImageToOss, copyPublicAudioFromPrivateOss, publicAudioUrl, ossPublicMediaBase, removePrivateAudioFiles, ossMediaRequest, validateAttraction, validateHeritageRecord, verifySignedAudioToken, ossAudioConfigured, ossAudioReadUrl, normalizeVisitorSections, sanitizeRichText, visibleTrack } from './heritage-content.mjs'
 import { privateMapUrl, removePrivateMap, streamPrivateMap, uploadPrivateMap } from './private-map.mjs'
 import { amountToFen, buildMiniProgramPayment, closeWechatTransaction, createMiniProgramPrepay, decryptWechatNotify, queryWechatTransaction, realPayNotifyReady, realPayRequestReady, verifyWechatNotify, wechatPayConfig } from './wechat-pay.mjs'
-import { applyPlannerPaymentNonSuccess, applyPlannerPaymentSuccess, newPlannerOrderId, newPlannerOrderNumber, plannerAdminOrder, plannerDepositConfig, plannerKeyHash, plannerOrderSummary, plannerPublicOrder, providerTransactionMatches, validPlannerUuid } from './planner-deposit.mjs'
+import { applyPlannerPaymentNonSuccess, applyPlannerPaymentSuccess, newPlannerOrderId, newPlannerOrderNumber, normalizePlannerDepositContent, plannerAdminOrder, plannerDepositConfig, plannerKeyHash, plannerOrderSummary, plannerPublicOrder, providerTransactionMatches, validPlannerUuid } from './planner-deposit.mjs'
 import { requestAdminDraft, requestAudioTrackTranslation, requestDestinationTranslation, requestTextTranslation } from './attraction-ai-fill.mjs'
 
 const root = dirname(fileURLToPath(import.meta.url))
@@ -915,7 +915,7 @@ function plannerDepositEnabled() {
 }
 function plannerDepositPublicConfig(data) {
   const fees = normalizeServiceFlowFees(data.settings?.serviceFlowFees)
-  return plannerDepositConfig(fees, plannerDepositEnabled())
+  return plannerDepositConfig(fees, plannerDepositEnabled(), data.settings?.plannerDepositContent)
 }
 function plannerDepositOrders(data) {
   data.plannerDepositOrders = Array.isArray(data.plannerDepositOrders) ? data.plannerDepositOrders : []
@@ -1965,8 +1965,12 @@ function publicContent(data, countryId = 'greece', { includeAttractionDetails = 
   })
   const publicSettings = { ...data.settings }
   delete publicSettings.serviceFlowFees
+  delete publicSettings.plannerDepositContent
   const payload = {
-    serviceFlow: { fees: normalizeServiceFlowFees(data.settings?.serviceFlowFees) },
+    serviceFlow: {
+      fees: normalizeServiceFlowFees(data.settings?.serviceFlowFees),
+      plannerDepositTiers: plannerDepositPublicConfig(data).tiers.map(({ id, label }) => ({ id, label })),
+    },
     settings: { ...publicSettings, travelGuideDocs: normalizeTravelGuideDocs(data.settings?.travelGuideDocs), miniprogramKnowledge: miniProgramKnowledgeConfig(data), homeEyebrow: home.eyebrow, homeTitle: home.title, homeDescription: home.description, homeBanners: home.banners },
     home,
     attractionDetailPage,
@@ -3192,7 +3196,7 @@ const server = http.createServer(async (req, res) => {
       }
       if (url.pathname === '/api/admin/settings' && method === 'GET') {
         const { homeBanners: _homeBanners, ...settings } = data.settings || {}
-        return json(res, 200, { ...settings, serviceFlowFees: normalizeServiceFlowFees(settings.serviceFlowFees), miniprogramKnowledge: miniProgramKnowledgeConfig(data) })
+        return json(res, 200, { ...settings, serviceFlowFees: normalizeServiceFlowFees(settings.serviceFlowFees), plannerDepositContent: normalizePlannerDepositContent(settings.plannerDepositContent), miniprogramKnowledge: miniProgramKnowledgeConfig(data) })
       }
       if (url.pathname === '/api/admin/settings' && method === 'PATCH') {
         const { homeBanners: _homeBanners, ...input } = await body(req)
@@ -3201,6 +3205,7 @@ const server = http.createServer(async (req, res) => {
           const fees = input.serviceFlowFees
           if (!Array.isArray(fees) || fees.length !== SERVICE_FLOW_FEE_DEFAULTS.length || fees.some((fee) => !Number.isSafeInteger(fee) || fee <= 0)) return json(res, 422, { error: '规划师服务费必须是四档正整数金额' })
         }
+        if (Object.prototype.hasOwnProperty.call(input, 'plannerDepositContent')) input.plannerDepositContent = normalizePlannerDepositContent(input.plannerDepositContent)
         data.settings = { ...data.settings, ...input }
         if (Object.keys(input).some((key) => key !== 'serviceFlowFees') || !Object.prototype.hasOwnProperty.call(input, 'serviceFlowFees')) {
           const { products, trialSeconds } = miniProgramKnowledgeConfig(data)

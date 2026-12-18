@@ -10,6 +10,16 @@ const root = resolve(new URL('..', import.meta.url).pathname)
 const defaults = [168, 368, 568, 668]
 const changed = [188, 388, 588, 688]
 const sourceFiles = ['server.mjs', 'storage.mjs', 'admin-session.mjs', 'heritage-content.mjs', 'private-map.mjs', 'attraction-ai-fill.mjs', 'wechat-pay.mjs', 'planner-deposit.mjs']
+const plannerContent = {
+  shared: { eyebrow: 'PLANNER SERVICE', selected: '所选服务档位', amount: '定金金额', depositEmphasis: '此金额为服务定金，不是总服务费。', rulesTitle: '费用说明', ruleNonRefundable: '定金不可退。', ruleCredit: '支付成功并经服务端确认后，定金全额抵扣后续总服务费。', ruleStarts: '服务端确认支付成功后开始服务。' },
+  tiers: [
+    { id: 'tier-1d', label: '1 天', title: '旅行规划师服务定金', intro: '按计划出行天数选择对应档位，支付此定金后开始旅行规划师服务。', purposeTitle: '定金用途', purpose: '用于启动旅行规划师服务；服务端确认支付成功后开始服务。' },
+    { id: 'tier-2-5d', label: '2–5 天', title: '旅行规划师服务定金', intro: '按计划出行天数选择对应档位，支付此定金后开始旅行规划师服务。', purposeTitle: '定金用途', purpose: '用于启动旅行规划师服务；服务端确认支付成功后开始服务。' },
+    { id: 'tier-6-9d', label: '6–9 天', title: '旅行规划师服务定金', intro: '按计划出行天数选择对应档位，支付此定金后开始旅行规划师服务。', purposeTitle: '定金用途', purpose: '用于启动旅行规划师服务；服务端确认支付成功后开始服务。' },
+    { id: 'tier-10d-plus', label: '10 天以上', title: '旅行规划师服务定金', intro: '按计划出行天数选择对应档位，支付此定金后开始旅行规划师服务。', purposeTitle: '定金用途', purpose: '用于启动旅行规划师服务；服务端确认支付成功后开始服务。' },
+  ],
+}
+
 
 async function startIsolatedServer(settingsPatch = {}) {
   const tempRoot = await mkdtemp(join(tmpdir(), 'sy-service-flow-fees-'))
@@ -65,7 +75,7 @@ try {
   missingConfig = await startIsolatedServer({ serviceFlowFees: undefined })
   const { base, tempRoot } = missingConfig
   const publicContent = () => JSON.parse(execFileSync('curl', ['--fail', '--silent', '--show-error', `${base}/api/content`], { encoding: 'utf8' }))
-  assert.deepEqual(publicContent().serviceFlow, { fees: defaults })
+  assert.deepEqual(publicContent().serviceFlow, { fees: defaults, plannerDepositTiers: plannerContent.tiers.map(({ id, label }) => ({ id, label })) })
   assert.equal(Object.hasOwn(publicContent().settings, 'serviceFlowFees'), false)
   const login = await fetch(`${base}/api/auth/login`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ password: 'test-admin-password' }) })
   assert.equal(login.status, 200)
@@ -73,6 +83,7 @@ try {
   const headers = { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` }
   const settings = await fetch(`${base}/api/admin/settings`, { headers }).then((response) => response.json())
   assert.deepEqual(settings.serviceFlowFees, defaults)
+  assert.deepEqual(settings.plannerDepositContent, plannerContent)
   async function patch(fees) {
     const response = await fetch(`${base}/api/admin/settings`, { method: 'PATCH', headers, body: JSON.stringify({ serviceFlowFees: fees }) })
     return response
@@ -80,34 +91,55 @@ try {
   const saved = await patch(changed)
   assert.equal(saved.status, 200)
   assert.deepEqual((await saved.json()).serviceFlowFees, changed)
-  assert.deepEqual(publicContent().serviceFlow, { fees: changed })
+  assert.deepEqual(publicContent().serviceFlow, { fees: changed, plannerDepositTiers: plannerContent.tiers.map(({ id, label }) => ({ id, label })) })
   assert.deepEqual(JSON.parse(await readFile(join(tempRoot, 'seed/site-data.json'), 'utf8')).settings.serviceFlowFees, changed)
+  const editedContent = structuredClone(plannerContent)
+  editedContent.shared.ruleCredit = '后台编辑的共用抵扣说明'
+  editedContent.tiers[1].label = '2–5 天（编辑）'
+  editedContent.tiers[1].intro = '后台编辑的 2–5 天介绍'
+  editedContent.tiers[1].purpose = '后台编辑的对应档位服务说明'
+  const contentPatch = await fetch(`${base}/api/admin/settings`, { method: 'PATCH', headers, body: JSON.stringify({ plannerDepositContent: editedContent }) })
+  assert.equal(contentPatch.status, 200)
+  assert.deepEqual((await fetch(`${base}/api/admin/settings`, { headers }).then((response) => response.json())).plannerDepositContent, editedContent)
+  const editedPublic = publicContent()
+  assert.deepEqual(editedPublic.serviceFlow.fees, changed, 'editing copy must not change server fee pricing')
+  assert.equal(editedPublic.serviceFlow.plannerDepositTiers[1].label, '2–5 天（编辑）')
+  assert.equal(editedPublic.serviceFlow.plannerDepositTiers[0].label, plannerContent.tiers[0].label)
+  assert.deepEqual(editedPublic.settings.plannerDepositContent, undefined)
+  const depositConfig = await fetch(`${base}/api/miniprogram/planner-deposits/config`).then((response) => response.json())
+  assert.deepEqual(depositConfig.content, editedContent)
+  assert.equal(depositConfig.tiers[1].amountFen, changed[1] * 100)
+  assert.equal(depositConfig.tiers[1].id, 'tier-2-5d')
+  assert.equal(depositConfig.terms.fullServiceFeeOffset, true)
+  assert.equal(depositConfig.terms.refundable, false)
+  assert.deepEqual(JSON.parse(await readFile(join(tempRoot, 'seed/site-data.json'), 'utf8')).settings.plannerDepositContent, editedContent)
   const savedBeforeInvalid = JSON.parse(await readFile(join(tempRoot, 'seed/site-data.json'), 'utf8')).settings.serviceFlowFees
   for (const invalid of [[], [168, 368, 668], ['168', 368, 568, 668], [0, 368, 568, 668], [-1, 368, 568, 668], [168.5, 368, 568, 668], '168,368,568,668', null, [Number.MAX_SAFE_INTEGER + 1, 368, 568, 668]]) {
     const response = await patch(invalid)
     assert.equal(response.status, 422)
-    assert.deepEqual(publicContent().serviceFlow, { fees: changed })
+    assert.deepEqual(publicContent().serviceFlow, { fees: changed, plannerDepositTiers: editedContent.tiers.map(({ id, label }) => ({ id, label })) })
     assert.deepEqual(JSON.parse(await readFile(join(tempRoot, 'seed/site-data.json'), 'utf8')).settings.serviceFlowFees, savedBeforeInvalid)
   }
   const restored = await patch(defaults)
   assert.equal(restored.status, 200)
   assert.deepEqual((await restored.json()).serviceFlowFees, defaults)
-  assert.deepEqual(publicContent().serviceFlow, { fees: defaults })
+  assert.deepEqual(publicContent().serviceFlow, { fees: defaults, plannerDepositTiers: editedContent.tiers.map(({ id, label }) => ({ id, label })) })
   assert.deepEqual((await fetch(`${base}/api/admin/settings`, { headers }).then((response) => response.json())).serviceFlowFees, defaults)
   const cacheResponse = await fetch(`${base}/api/content`)
   assert.match(cacheResponse.headers.get('cache-control'), /no-store/)
 
   malformedConfig = await startIsolatedServer({ serviceFlowFees: ['168', 368, 568, 668] })
   const malformedPublic = await fetch(`${malformedConfig.base}/api/content`).then((response) => response.json())
-  assert.deepEqual(malformedPublic.serviceFlow, { fees: defaults })
+  assert.deepEqual(malformedPublic.serviceFlow, { fees: defaults, plannerDepositTiers: plannerContent.tiers.map(({ id, label }) => ({ id, label })) })
   const malformedLogin = await fetch(`${malformedConfig.base}/api/auth/login`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ password: 'test-admin-password' }) })
   assert.equal(malformedLogin.status, 200)
   const malformedToken = (await malformedLogin.json()).token
   const malformedAdmin = await fetch(`${malformedConfig.base}/api/admin/settings`, { headers: { Authorization: `Bearer ${malformedToken}` } }).then((response) => response.json())
   assert.deepEqual(malformedAdmin.serviceFlowFees, defaults)
+  assert.deepEqual(malformedAdmin.plannerDepositContent, plannerContent)
   const malformedStored = JSON.parse(await readFile(join(malformedConfig.tempRoot, 'seed/site-data.json'), 'utf8')).settings.serviceFlowFees
   assert.deepEqual(malformedStored, ['168', 368, 568, 668])
-  console.log(JSON.stringify({ status: 'PASS', isolatedLocalHttpGet: defaults, validAdminSave: changed, missingAndMalformedConfigFallback: true, invalidPatchRejectedWithoutOverwritingSavedValue: true, malformedStoragePreserved: true, noStore: true }))
+  console.log(JSON.stringify({ status: 'PASS', isolatedLocalHttpGet: defaults, validAdminSave: changed, plannerDepositContentEditable: true, publicMiniProgramTierLabels: true, independentFeeAndCopyContracts: true, missingAndMalformedConfigFallback: true, invalidPatchRejectedWithoutOverwritingSavedValue: true, malformedStoragePreserved: true, noStore: true }))
 } finally {
   if (malformedConfig) await malformedConfig.close()
   if (missingConfig) await missingConfig.close()

@@ -234,7 +234,10 @@ try {
   assert.equal(lateFailure.status, 200)
   const paidFixture = await readFixture()
   const paidStored = paidFixture.plannerDepositOrders.find((order) => order.id === paidOrder.id)
-  assert.equal(paidStored.status, 'paid')
+  assert.equal(paidStored.transactionId, `wx-${paidOrder.orderNo}`)
+  assert.deepEqual(paidStored.paymentRecord, { transactionId: `wx-${paidOrder.orderNo}`, orderNo: paidOrder.orderNo, amountFen: 16800, currency: 'CNY', tierId: 'tier-1d', status: 'success', paidAt: paidStored.paidAt })
+  const buyerPaidDetail = await request(`/api/miniprogram/planner-deposits/orders/${paidOrder.id}`, { headers: { Authorization: auth('planner-buyer-b') } })
+  assert.deepEqual(buyerPaidDetail.body.order.paymentRecord, paidStored.paymentRecord)
   assert.equal(paidStored.serviceStatus, 'ready')
   assert.equal(paidStored.fulfillmentStatus, 'queued')
   assert.equal(paidStored.offsetStatus, 'available')
@@ -276,6 +279,19 @@ try {
   assert.equal(queryStored.offsetLedgerEntry.amountFen, 36800)
   assert.equal(queryStored.transactionId, `wx-${queryOrder.orderNo}`)
 
+  // A canceled client sheet or a lost response is never success; without a provider success callback, no payment record is created.
+  providerMode = 'NOTPAY'
+  const cancelledOrderResult = await request('/api/miniprogram/planner-deposits/orders', createOptions('planner-buyer-b', 'tier-6-9d', config))
+  assert.equal(cancelledOrderResult.status, 201)
+  const cancelledOrder = cancelledOrderResult.body.order
+  const afterClientCancel = await request(`/api/miniprogram/planner-deposits/orders/${cancelledOrder.id}`, { headers: { Authorization: auth('planner-buyer-b') } })
+  assert.equal(afterClientCancel.body.order.status, 'pending_payment')
+  assert.equal(afterClientCancel.body.order.paymentRecord, undefined)
+  const cancelledFixture = await readFixture()
+  const cancelledStored = cancelledFixture.plannerDepositOrders.find((order) => order.id === cancelledOrder.id)
+  assert.equal(cancelledStored.serviceRecord, undefined)
+  assert.equal(cancelledStored.offsetLedgerEntry, undefined)
+
   // Incorrect amount on an authenticated SUCCESS is quarantined with no service or offset.
   const mismatchOrder = ordersByTier.get('tier-6-9d')
   result = await notify(mismatchOrder, { amount: { total: mismatchOrder.amountFen + 100, currency: 'CNY' } })
@@ -285,6 +301,7 @@ try {
   const mismatchStored = mismatchFixture.plannerDepositOrders.find((order) => order.id === mismatchOrder.id)
   assert.equal(mismatchStored.status, 'review_required')
   assert.equal(mismatchStored.serviceRecord, undefined)
+  assert.equal(mismatchStored.paymentRecord, undefined)
   assert.equal(mismatchStored.offsetLedgerEntry, undefined)
 
   // Different keys/devices bind to one active same-tier order; old quote remains unresolved until provider confirms close.
@@ -370,11 +387,12 @@ try {
   const finalSeed = await readFixture()
   const finalOffset = finalSeed.plannerDepositOrders.find((order) => order.id === offsetOrder.id)
   assert.equal(finalOffset.status, 'paid')
+  assert.deepEqual(finalOffset.paymentRecord, { transactionId: `wx-${offsetOrder.orderNo}`, orderNo: offsetOrder.orderNo, amountFen: 66900, currency: 'CNY', tierId: 'tier-10d-plus', status: 'success', paidAt: finalOffset.paidAt })
   assert.equal(finalOffset.offsetStatus, 'applied')
   assert.equal(finalOffset.audit.filter((entry) => entry.action === 'offset_applied').length, 1)
   assert.ok(finalSeed.plannerDepositOrders.every((order) => !('idempotencyKey' in order) && !('intentId' in order)))
 
-  console.log(JSON.stringify({ status: 'PASS', isolated: true, productionTestModeRejected: true, tiersFen: config.tiers.map((tier) => tier.amountFen), idempotencyConcurrentAndCrossDevice: true, restartRecovery: true, notifyQueryAndPaidImmutability: true, mismatchQuarantined: true, quoteChangeAndOldPriceBlocking: true, expiryProviderClose: true, buyerIsolation: true, adminFollowupAndOffsetOnce: true, switchOffKeepsHistoryAvailable: true, externalNetworkCalls: 0, prepayOrders: prepayRequests.length }))
+  console.log(JSON.stringify({ status: 'PASS', isolated: true, productionTestModeRejected: true, tiersFen: config.tiers.map((tier) => tier.amountFen), idempotencyConcurrentAndCrossDevice: true, restartRecovery: true, notifyQueryAndPaidImmutability: true, paymentRecordPersistedOnce: true, clientCancelNotSuccess: true, mismatchQuarantined: true, quoteChangeAndOldPriceBlocking: true, expiryProviderClose: true, buyerIsolation: true, adminFollowupAndOffsetOnce: true, switchOffKeepsHistoryAvailable: true, externalNetworkCalls: 0, prepayOrders: prepayRequests.length }))
 } finally {
   await stopServer()
   if (mockServer) await new Promise((resolveClose) => mockServer.close(resolveClose))

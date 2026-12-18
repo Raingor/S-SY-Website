@@ -1,5 +1,45 @@
 import { createHash, randomBytes } from 'node:crypto'
 
+export const PLANNER_DEPOSIT_CONTENT_DEFAULTS = Object.freeze({
+  shared: Object.freeze({
+    eyebrow: 'PLANNER SERVICE',
+    selected: '所选服务档位',
+    amount: '定金金额',
+    depositEmphasis: '此金额为服务定金，不是总服务费。',
+    rulesTitle: '费用说明',
+    ruleNonRefundable: '定金不可退。',
+    ruleCredit: '支付成功并经服务端确认后，定金全额抵扣后续总服务费。',
+    ruleStarts: '服务端确认支付成功后开始服务。',
+  }),
+  tiers: Object.freeze([
+    Object.freeze({ id: 'tier-1d', label: '1 天', title: '旅行规划师服务定金', intro: '按计划出行天数选择对应档位，支付此定金后开始旅行规划师服务。', purposeTitle: '定金用途', purpose: '用于启动旅行规划师服务；服务端确认支付成功后开始服务。' }),
+    Object.freeze({ id: 'tier-2-5d', label: '2–5 天', title: '旅行规划师服务定金', intro: '按计划出行天数选择对应档位，支付此定金后开始旅行规划师服务。', purposeTitle: '定金用途', purpose: '用于启动旅行规划师服务；服务端确认支付成功后开始服务。' }),
+    Object.freeze({ id: 'tier-6-9d', label: '6–9 天', title: '旅行规划师服务定金', intro: '按计划出行天数选择对应档位，支付此定金后开始旅行规划师服务。', purposeTitle: '定金用途', purpose: '用于启动旅行规划师服务；服务端确认支付成功后开始服务。' }),
+    Object.freeze({ id: 'tier-10d-plus', label: '10 天以上', title: '旅行规划师服务定金', intro: '按计划出行天数选择对应档位，支付此定金后开始旅行规划师服务。', purposeTitle: '定金用途', purpose: '用于启动旅行规划师服务；服务端确认支付成功后开始服务。' }),
+  ]),
+})
+
+const plannerContentText = (value, fallback, max = 500) => typeof value === 'string' && value.trim() ? value.trim().slice(0, max) : fallback
+
+export function normalizePlannerDepositContent(input) {
+  const source = input && typeof input === 'object' && !Array.isArray(input) ? input : {}
+  const incomingShared = source.shared && typeof source.shared === 'object' && !Array.isArray(source.shared) ? source.shared : {}
+  const shared = Object.fromEntries(Object.entries(PLANNER_DEPOSIT_CONTENT_DEFAULTS.shared).map(([key, fallback]) => [key, plannerContentText(incomingShared[key], fallback)]))
+  const incomingTiers = Array.isArray(source.tiers) ? source.tiers : []
+  const tiers = PLANNER_DEPOSIT_CONTENT_DEFAULTS.tiers.map((fallback) => {
+    const incoming = incomingTiers.find((item) => item && item.id === fallback.id) || {}
+    return {
+      id: fallback.id,
+      label: plannerContentText(incoming.label, fallback.label, 80),
+      title: plannerContentText(incoming.title, fallback.title, 160),
+      intro: plannerContentText(incoming.intro, fallback.intro, 1000),
+      purposeTitle: plannerContentText(incoming.purposeTitle, fallback.purposeTitle, 120),
+      purpose: plannerContentText(incoming.purpose, fallback.purpose, 1000),
+    }
+  })
+  return { shared, tiers }
+}
+
 export const PLANNER_DEPOSIT_TIERS = Object.freeze([
   { id: 'tier-1d', label: '1天', amountFen: 16800 },
   { id: 'tier-2-5d', label: '2–5天', amountFen: 36800 },
@@ -20,16 +60,19 @@ export function plannerQuoteVersion(serviceFees = []) {
   return `planner-deposit-v1-${createHash('sha256').update(source).digest('hex').slice(0, 16)}`
 }
 
-export function plannerDepositConfig(serviceFees, enabled) {
+export function plannerDepositConfig(serviceFees, enabled, contentInput) {
+  const content = normalizePlannerDepositContent(contentInput)
   const safeFees = Array.isArray(serviceFees) && serviceFees.length === PLANNER_DEPOSIT_TIERS.length ? serviceFees : [168, 368, 568, 668]
   const quoteVersion = plannerQuoteVersion(safeFees)
+  const tiers = PLANNER_DEPOSIT_TIERS.map((tier, index) => ({ ...tier, label: content.tiers[index].label, amountFen: safeFees[index] * 100, quoteVersion }))
   return {
     enabled: Boolean(enabled),
     quoteVersion,
     currency: 'CNY',
     amountUnit: 'fen',
     terms: PLANNER_DEPOSIT_TERMS,
-    tiers: PLANNER_DEPOSIT_TIERS.map((tier, index) => ({ ...tier, amountFen: safeFees[index] * 100, quoteVersion })),
+    content,
+    tiers,
   }
 }
 
@@ -113,6 +156,17 @@ export function applyPlannerPaymentSuccess(order, transaction, now = new Date().
   order.paidAt = transaction.success_time || now
   order.providerTradeState = 'SUCCESS'
   order.updatedAt = now
+  if (order.paymentRecord == null) {
+    order.paymentRecord = {
+      transactionId: transaction.transaction_id,
+      orderNo: order.orderNo,
+      amountFen: order.amountFen,
+      currency: order.currency,
+      tierId: order.tierId,
+      status: 'success',
+      paidAt: order.paidAt,
+    }
+  }
   // The service handoff and full-fee offset are created with the paid transition,
   // in the same persisted record, and never duplicated by later notifications.
   if (!order.serviceRecord) {
