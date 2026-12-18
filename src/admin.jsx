@@ -238,7 +238,7 @@ const GUIDE_FIELDS = [
   ['accessibility', '无障碍服务'], ['exhibitions', '临时展览'], ['faq', '常见问题'], ['notices', '临时通知'],
 ]
 const TRIP_PERIODS = ['上午', '中午', '下午', '晚上']
-const TRIP_SERVICES = ['接送', '陪同', '讲解', '酒店', '门票', '机票', '船票']
+const TRIP_SERVICES = ['接送', '包车', '陪同', '讲解', '酒店', '门票', '机票', '船票', '餐厅']
 
 function newHighlight() { return { name: '', desc: '' } }
 function newArticle() { return { title: '', date: '', summary: '', cover: '' } }

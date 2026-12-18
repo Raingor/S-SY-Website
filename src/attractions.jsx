@@ -512,7 +512,7 @@ export function ItineraryDetail({ idOverride = '' }) {
 
 /* ---------------- 定制行程（详细版 · 专属链接） ---------------- */
 
-const SERVICE_KEYS = ['接送', '陪同', '讲解', '酒店', '门票', '机票', '船票']
+const SERVICE_KEYS = ['接送', '包车', '陪同', '讲解', '酒店', '门票', '机票', '船票', '餐厅']
 const PERIODS = ['上午', '中午', '下午', '晚上']
 
 function formatDate(dateCode) {

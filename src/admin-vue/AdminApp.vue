@@ -458,7 +458,7 @@
                 </div>
                 <div v-if="active==='attractions'" class="attraction-editor-tab-note"><strong>{{ activeAttractionEditorGroup.eyebrow }}</strong><span>{{ activeAttractionEditorGroup.description }}</span></div>
                 <div :id="active==='attractions'?'attraction-editor-panel':active==='destinations'&&recordEditorTab==='links'?'destination-empty-panel':'record-editor-panel'" class="form-grid" :class="{ 'form-grid-single': currentMenu.singleColumn }" :role="active==='attractions'||recordEditorGroups.length?'tabpanel':null" :aria-labelledby="active==='attractions'?'attraction-editor-tab-'+attractionEditorTab:recordEditorGroups.length?'record-editor-tab-'+recordEditorTab:null" tabindex="-1">
-                <el-form-item v-for="field in editor.fields" v-if="(active!=='destinations'||!['cityId','attractionIds'].includes(field.key))&&(active!=='attractions'||attractionEditorFieldGroup(field.key)!=='hidden')" v-show="(active!=='attractions'||attractionEditorFieldGroup(field.key)===attractionEditorTab)&&(!recordEditorGroups.length||recordEditorFieldGroup(field.key)===recordEditorTab)&&(!field.categories||field.categories.includes(form.category))" :key="field.key" :label="field.label" :prop="field.required ? field.key : undefined" :class="{ 'full-field': field.full || ['json','array','image','imageList','object','deepDive','checkboxList','statTrio'].includes(field.type) }">
+                <el-form-item v-for="field in editor.fields" v-if="(active!=='destinations'||!['cityId','attractionIds'].includes(field.key))&&(active!=='attractions'||attractionEditorFieldGroup(field.key)!=='hidden')" v-show="(active!=='attractions'||attractionEditorFieldGroup(field.key)===attractionEditorTab)&&(!recordEditorGroups.length||recordEditorFieldGroup(field.key)===recordEditorTab)&&(!field.categories||field.categories.includes(form.category))" :key="field.key" :label="field.label" :prop="field.required ? field.key : undefined" :class="{ 'full-field': field.full || ['json','array','image','imageList','object','deepDive','checkboxList','statTrio','tripDays','tripNotices'].includes(field.type) }">
                   <el-input v-if="field.type==='textarea'" v-model="form[field.key]" type="textarea" :rows="field.rows || 3" :placeholder="field.placeholder" @input="handleEditorTextInput(field.key)"/>
                   <el-input-number v-else-if="field.type==='number'" v-model="form[field.key]" :min="field.min == null ? 0 : field.min" :max="field.max"/>
                   <el-select v-else-if="field.type==='select'" v-model="form[field.key]" :filterable="!!field.filterable" :clearable="!!field.clearable" :no-data-text="field.noDataText || '无数据'" :placeholder="field.placeholder || '请选择'" @change="handleEditorSelectChange(field.key,$event)"><el-option v-for="o in resolveOptions(field.options)" :key="o.value" :label="o.label" :value="o.value"/><el-option v-if="form[field.key] && !resolveOptions(field.options).some(o=>o.value===form[field.key])" :key="'__current'" :label="'当前值 · '+form[field.key]" :value="form[field.key]" disabled/></el-select>
@@ -482,29 +482,62 @@
                   <div v-else-if="field.type==='tripDays'" class="array-editor trip-days-editor">
                     <el-alert v-if="editor.daysError" :title="editor.daysError" type="error" show-icon :closable="false"/>
                     <template v-else>
+                      <small class="field-help trip-services-help">服务图例（可多选）：★ 接送 / 包车 / 陪同 / 讲解 / 酒店 / 门票 / 机票 / 船票 / 餐厅</small>
                       <div v-for="(day,dayIndex) in form.days" :key="dayIndex" class="array-entry">
                         <div class="array-entry-head">
                           <b>第 {{ dayIndex+1 }} 天</b>
                           <el-button type="text" class="danger-text" @click="removeArrayEntry('days',dayIndex)">移除当天</el-button>
                         </div>
                         <div class="array-fields">
-                          <el-form-item label="日期"><el-input v-model="day.date" placeholder="月日，如 1005 表示 10 月 5 日"/></el-form-item>
-                          <el-form-item label="城市"><el-input v-model="day.city" placeholder="当晚住宿城市"/></el-form-item>
+                          <el-form-item label="日期"><el-input :value="day.date" placeholder="月日，如 1005 表示 10 月 5 日" @input="value=>$set(day,'date',value)"/></el-form-item>
+                          <el-form-item label="夜宿城市">
+                            <el-input :value="day.city" placeholder="当晚住宿城市，如 雅典" @input="value=>$set(day,'city',value)"/>
+                            <small v-if="day.city" class="field-help">小程序显示：夜宿{{ day.city }}</small>
+                          </el-form-item>
                         </div>
                         <div v-for="(slot,slotIndex) in day.slots" :key="slotIndex" class="array-fields trip-slot-row">
                           <el-form-item label="时段">
-                            <el-select v-model="slot.period" clearable placeholder="选择时段">
-                              <el-option v-for="period in tripPeriods" :key="period" :label="period" :value="period"/>
+                            <el-select :value="slot.period" clearable placeholder="选择时段" @change="value=>$set(slot,'period',value)">
+                              <el-option v-for="period in tripPeriodOptionsFor(slot)" :key="period" :label="period" :value="period"/>
                             </el-select>
                           </el-form-item>
-                          <el-form-item label="时间"><el-input v-model="slot.time" placeholder="如 09:30，可留空"/></el-form-item>
-                          <el-form-item label="行程内容" class="trip-slot-text"><el-input v-model="slot.text" type="textarea" :autosize="{minRows:1}" placeholder="填写本时段的安排"/></el-form-item>
+                          <el-form-item label="时间"><el-input :value="slot.time" placeholder="如 09:30，可留空" @input="value=>$set(slot,'time',value)"/></el-form-item>
+                          <el-form-item label="时段标题 / 主要内容" class="trip-slot-text"><el-input :value="slot.text" type="textarea" :autosize="{minRows:1}" placeholder="填写本时段的主要安排" @input="value=>$set(slot,'text',value)"/></el-form-item>
                           <el-button type="text" class="danger-text" @click="day.slots.splice(slotIndex,1)">移除时段</el-button>
-                          <small v-if="!tripPeriods.includes(slot.period)" class="full-field field-help">请选择标准时段，网页才会展示这条安排。</small>
+                          <el-form-item label="详细说明" class="trip-slot-desc"><el-input :value="slot.desc" type="textarea" :autosize="{minRows:2}" placeholder="填写本时段的详细说明，可留空" @input="value=>$set(slot,'desc',value)"/></el-form-item>
+                          <el-form-item label="服务标签" class="trip-slot-services">
+                            <el-select :value="asArray(slot.services)" multiple filterable :data-tag-cap="asArray(slot.services).length" data-tag-max="9" placeholder="选择服务标签（可多选）" @change="value=>$set(slot,'services',value)">
+                              <el-option v-for="o in tripServiceOptionsFor(slot)" :key="o.value" :label="o.label" :value="o.value"/>
+                            </el-select>
+                          </el-form-item>
+                          <el-form-item label="关联景点" class="trip-slot-attractions">
+                            <el-select :value="asArray(slot.attractionIds)" multiple filterable :data-tag-cap="asArray(slot.attractionIds).length" data-tag-max="5" placeholder="可搜索并多选，可留空" @change="value=>$set(slot,'attractionIds',value)">
+                              <el-option v-for="o in tripAttractionOptionsFor(slot)" :key="o.value" :label="o.label" :value="o.value"/>
+                            </el-select>
+                          </el-form-item>
+                          <small v-if="slot.period && !tripPeriods.includes(slot.period)" class="full-field field-help">该时段不是标准时段（上午/中午/下午/晚上），网页不会展示这条安排；可保留旧值或改选标准时段。</small>
                         </div>
                         <el-button size="small" plain icon="el-icon-plus" @click="addTripSlot(day)">添加时段</el-button>
                       </div>
                       <el-button plain icon="el-icon-plus" @click="addTripDay">添加一天</el-button>
+                    </template>
+                  </div>
+                  <div v-else-if="field.type==='tripNotices'" class="array-editor trip-notices-editor">
+                    <el-alert v-if="editor.noticesError" :title="editor.noticesError" type="error" show-icon :closable="false"/>
+                    <template v-else>
+                      <div v-for="(group,groupIndex) in asArray(form.notices)" :key="groupIndex" class="array-entry">
+                        <div class="array-entry-head">
+                          <b>须知分组 {{ groupIndex+1 }}</b>
+                          <el-button type="text" class="danger-text" @click="removeTripNoticeGroup(groupIndex)">移除分组</el-button>
+                        </div>
+                        <el-form-item label="分组标题"><el-input :value="group.title" placeholder="如 服务须知" @input="value=>$set(group,'title',value)"/></el-form-item>
+                        <div v-for="(item,itemIndex) in asArray(group.items)" :key="itemIndex" class="array-fields trip-notice-item-row">
+                          <el-form-item :label="'须知 '+(itemIndex+1)"><el-input :value="item" type="textarea" :autosize="{minRows:1}" placeholder="填写一条须知" @input="value=>$set(group.items,itemIndex,value)"/></el-form-item>
+                          <el-button type="text" class="danger-text" @click="removeTripNoticeItem(group,itemIndex)">移除</el-button>
+                        </div>
+                        <el-button size="small" plain icon="el-icon-plus" @click="addTripNoticeItem(group)">添加须知</el-button>
+                      </div>
+                      <el-button plain icon="el-icon-plus" @click="addTripNoticeGroup">添加须知分组</el-button>
                     </template>
                   </div>
                   <el-input v-else-if="field.type==='json'" v-model="jsonFields[field.key]" type="textarea" :rows="field.rows || 8" spellcheck="false" :placeholder="field.placeholder || '请输入合法 JSON'"/>
@@ -867,35 +900,65 @@ const guideGroups = [
 ]
 const detailAudioCategoryLabels = {route:'路线讲解',online:'专业介绍',expert:'游览攻略'}
 const tripPeriods = ['上午','中午','下午','晚上']
-function newTripSlot(period='上午',text='') {
-  return {period,time:'',text,desc:'',services:[],attractionIds:[]}
+const tripServiceOptions = ['接送','包车','陪同','讲解','酒店','门票','机票','船票','餐厅']
+function newTripSlot(period='上午',text='',desc='',services=[],attractionIds=[]) {
+  return {period,time:'',text,desc,services:[...services],attractionIds:[...attractionIds]}
 }
+const isTripRecord = value => Boolean(value) && typeof value==='object' && !Array.isArray(value)
+const isTripField = value => value == null || ['string','number'].includes(typeof value)
+const isTripList = value => value == null || (Array.isArray(value) && value.every(item => ['string','number'].includes(typeof item)))
 
 // Only unwrap serialized arrays after checking every row. Keep the original on error.
 function openTripDays(form) {
   let location = '每日行程'
-  const isRecord = value => value && typeof value==='object' && !Array.isArray(value)
-  const isField = value => value == null || ['string','number'].includes(typeof value)
-  function readList(value, keys) {
+  function readRows(value, keys) {
     if (value == null) return value
     const rows = typeof value==='string' ? JSON.parse(value) : value
-    if (!Array.isArray(rows) || !rows.every(row => isRecord(row) && keys.every(key => isField(row[key])))) {
+    if (!Array.isArray(rows) || !rows.every(row => isTripRecord(row) && keys.every(key => isTripField(row[key])))) {
       throw new TypeError('Invalid trip rows')
     }
     return rows
   }
+  function readSlots(value) {
+    const rows = readRows(value,['period','time','text'])
+    if (rows == null) return rows
+    if (!rows.every(slot => isTripField(slot.desc) && isTripList(slot.services) && isTripList(slot.attractionIds))) {
+      throw new TypeError('Invalid trip slot fields')
+    }
+    return rows
+  }
   try {
-    const days = readList(form.days,['date','city'])
+    const days = readRows(form.days,['date','city'])
+    form.days = days
     if (days == null) return ''
     const slots = days.map((day,index) => {
       location = `第 ${index+1} 天的时段`
-      return readList(day.slots,['period','time','text'])
+      return readSlots(day.slots)
     })
-    days.forEach((day,index) => { if (slots[index]) day.slots = slots[index] })
-    form.days = days
+    days.forEach((day,index) => { if (slots[index] !== undefined) day.slots = slots[index] })
     return ''
   } catch {
     return `${location}格式异常，原数据已保留。请联系管理员修复后再保存。`
+  }
+}
+
+function openTripNotices(form) {
+  const isNoticeItems = items => items == null || (Array.isArray(items) && items.every(item => typeof item === 'string'))
+  try {
+    let value = form.notices
+    if (value == null) { form.notices = value; return '' }
+    if (typeof value==='string') {
+      if (!value.trim()) { form.notices = []; return '' }
+      value = JSON.parse(value)
+    }
+    if (value == null) { form.notices = null; return '' }
+    if (!Array.isArray(value) || !value.every(group => isTripRecord(group) && isTripField(group.title) && isNoticeItems(group.items))) {
+      throw new TypeError('Invalid trip notices')
+    }
+    form.notices = value
+    return ''
+  } catch {
+    return '须知格式异常，原数据已保留。请联系管理员修复后再保存。'
   }
 }
 
@@ -1006,7 +1069,7 @@ const fields = {
   destinations:{label:'精选目的地',editorGroups:longEditorGroups.destinations,endpoint:'destinations',addLabel:'新增目的地',template:'destination',columns:[['name','目的地 / 关联景点','destinationLinks',undefined,380],['en','英文名',null,150],['type','分类',null,110],['sort','排序',null,150],['featured','角标',null,100],['status','状态','status']],fields:[basic('id','目的地 ID','text',{required:true}),basic('name','中文名称','text',{required:true}),basic('en','英文名称'),basic('type','分类'),basic('cityId','关联城市','select',{options:'cities'}),basic('image','目的地图片','image'),basic('sort','排序权重（小在前，可空）','number',{min:1,help:'首页精选目的地瓷贴的排序权重：数字小的排前面；留空按录入顺序排在已配置项之后。建议用 10/20/30 留间隔。'}),basic('badgeType','角标类型','select',{options:[{label:'普通（无角标）',value:'none'},{label:'热门🔥',value:'featured'},{label:'小众💎',value:'hiddenGem'}],help:'小程序首页瓷贴右上角的角标：热门🔥（橙红）/ 小众💎（墨绿）；两者互斥，选普通则不显示。'}),basic('status','发布状态','select',{options:'publish'}),basic('attractionIds','关联景点','multiselect',{options:'attractions'})]},
   attractions:{label:'景点管理',endpoint:'attractions',addLabel:'新增景点',template:'attraction',columns:[['image','景点','image'],['cityName','所属城市'],['type','类型'],['source','来源',null,130],['linkedDestinationIds','关联目的地','association',240],['status','状态','status']],fields:[basic('name','景点名称','text',{required:true}),basic('en','英文名称'),basic('originalName','希腊语名称'),basic('city','所属城市','select',{options:'cities',filterable:true,clearable:true,help:'从城市与价格里选择，提交的是城市 ID；留空则不属于任何城市。'}),basic('cityName','城市名称'),basic('type','类型','select',{options:[{label:'景点',value:'landmark'},{label:'博物馆',value:'museum'}]}),basic('category','分类'),basic('sizeLabel','规模标签'),basic('tags','标签（逗号分隔）'),basic('image','景点图片','image'),basic('onlineCoverImage','专业介绍卡片封面','image',{help:'选填；只影响「专业介绍」卡片。留空时使用景点主图。'}),basic('expertCoverImage','游览攻略卡片封面','image',{help:'选填；只影响「游览攻略」卡片。留空时使用景点主图。'}),basic('expertVideoUrl','游览攻略视频 URL','text',{help:'HTTPS 视频链接或媒体库 ID；留空即无攻略视频。'}),basic('expertVideoCover','游览攻略视频封面','image',{help:'留空时使用视频链接缩略图或景点主图。'}),basic('expertVideoDuration','视频总长（秒）','number',{min:0}),basic('expertVideoTrialSeconds','试看秒数（1–60）','number',{min:0,max:60,help:'游览攻略板块当前统一隐藏，视频 URL 不向公开接口输出；此处保留资料。'}),basic('summary','景点简介','textarea',{required:true}),basic('linkedDestinationIds','关联目的地','checkboxList',{options:'destinations',help:'勾选该景点所属的目的地，可多选。'}),basic('highlights','景点亮点','array',{itemLabel:'亮点',addLabel:'添加亮点',fields:[basic('name','名称'),basic('desc','说明','textarea'),basic('image','亮点图片（可选）','image')]}),basic('exhibits','讲解点','array',{itemLabel:'讲解点',addLabel:'添加讲解点',fields:[basic('name','名称'),basic('author','年代 / 作者'),basic('duration','讲解时长'),basic('location','展厅位置','object',{fields:[basic('floor','楼层 / 区域'),basic('hall','展厅 / 具体位置')]})]}),basic('guide','参观服务信息','object',{help:'四项内容支持富文本；留空显示空态。历史扩展内容保留但不在此编辑。',fields:[basic('hours','开放时间','textarea',{rows:2}),basic('tickets','门票与预约','textarea',{rows:2}),basic('transport','交通方式','textarea',{rows:2}),basic('worth','游览建议','textarea',{rows:2}),basic('services','场馆服务','textarea',{rows:2}),basic('family','亲子参观','textarea',{rows:2}),basic('map','路线与导航提示','textarea',{rows:2}),basic('shop','商店与餐饮','textarea',{rows:2}),basic('accessibility','无障碍信息','textarea',{rows:2}),basic('exhibitions','展览信息','textarea',{rows:2}),basic('faq','常见问题','textarea',{rows:2}),basic('notices','重要提醒','textarea',{rows:2}),basic('sourceTitle','信息来源名称')]}),basic('articles','文史文章','array',{itemLabel:'文章',addLabel:'添加文章',fields:[basic('title','标题'),basic('date','日期'),basic('summary','摘要','textarea'),basic('cover','文章封面','image')]}),basic('deepDive','深度内容设置','deepDive',{help:'编辑免费预览与付费章节内容。'}),basic('status','发布状态','select',{options:'publish'})]},
   sampleItineraries:{label:'甄选路线',editorGroups:longEditorGroups.sampleItineraries,endpoint:'sampleItineraries',addLabel:'新增甄选路线',template:'itinerary',miniProgramDisplay:'小程序首页「甄选路线」卡片（最多展示前 4 条）；「查看全部甄选路线」进入列表，点击卡片查看行程详情。仅发布状态会显示。',columns:[['title','路线名称'],['days','天数'],['status','状态','status']],fields:[basic('id','甄选路线 ID','text',{required:true}),basic('title','路线名称','text',{required:true}),basic('tag','路线标签'),basic('days','天数','number'),basic('crowd','适合人群'),basic('cover','封面图片','image'),basic('summary','简介','textarea'),basic('itinerary','逐日行程','array',{itemLabel:'第',addLabel:'添加一天',help:'按天维护当天标题、所在城市、当天安排与关联景点；保存时自动按顺序记录第几天，不再需要手写 JSON。',fields:[basic('day','第几天','number',{min:1}),basic('title','当天标题','text',{required:true}),basic('city','所在城市'),basic('desc','当天安排','textarea'),basic('attractionIds','关联景点','multiselect',{options:'attractions'})]}),basic('status','发布状态','select',{options:'publish'})]},
-  customTrips:{label:'定制行程订单',editorGroups:longEditorGroups.customTrips,endpoint:'customTrips',addLabel:'新增定制行程',template:'customTrip',miniProgramDisplay:'不进入小程序首页或公开行程列表。每条记录生成专属私密链接，客户通过分享链接在小程序「行程详情」页（token）或网页查看；停用后链接失效。',columns:[['client','客户 / 订单'],['period','出行日期'],['travelers','人数'],['status','状态','status']],fields:[basic('client','客户称呼','text',{required:true}),basic('title','行程标题'),basic('orderNo','订单编号'),basic('period','出行日期范围','daterange',{required:true}),basic('travelers','旅客人数'),basic('language','语种需求'),basic('vehicle','计划车型'),basic('guide','司导说明','textarea'),basic('totalFee','服务费'),basic('days','每日行程','tripDays',{full:true}),basic('notices','须知','json',{rows:5}),basic('status','状态','select',{options:[{label:'生效中',value:'active'},{label:'已停用',value:'archived'}]})]},
+  customTrips:{label:'定制行程订单',editorGroups:longEditorGroups.customTrips,endpoint:'customTrips',addLabel:'新增定制行程',template:'customTrip',miniProgramDisplay:'不进入小程序首页或公开行程列表。每条记录生成专属私密链接，客户通过分享链接在小程序「行程详情」页（token）或网页查看；停用后链接失效。',columns:[['client','客户 / 订单'],['period','出行日期'],['travelers','人数'],['status','状态','status']],fields:[basic('client','客户称呼','text',{required:true}),basic('title','行程标题'),basic('orderNo','订单编号'),basic('period','出行日期范围','daterange',{required:true}),basic('travelers','旅客人数'),basic('language','语种需求'),basic('vehicle','计划车型'),basic('guide','司导说明','textarea'),basic('totalFee','服务费'),basic('days','每日行程','tripDays',{full:true,help:'按天录入日期、夜宿城市与上午/中午/下午/晚上时段；服务标签可多选。'}),basic('notices','须知','tripNotices',{full:true,help:'按分组录入须知标题与逐条内容；旧记录原样保留。'}),basic('status','状态','select',{options:[{label:'生效中',value:'active'},{label:'已停用',value:'archived'}]})]},
   destinationTypes:{label:'目的地分类',endpoint:'destinationCategories',addLabel:'新增分类',columns:[['name','分类'],['nameEn','英文名'],['sort','排序'],['enabled','状态','status']],fields:[basic('key','分类 Key','text',{required:true}),basic('name','简体名称','text',{required:true}),basic('nameTw','繁体名称'),basic('nameEn','英文名称'),basic('description','分类说明','textarea'),basic('sort','排序','number'),basic('enabled','启用','switch')]},
   homeBanners:{label:'首页 Banner',endpoint:'homeBanners',addLabel:'新增 Banner',columns:[['image','图片','image'],['title','标题'],['link','点击跳转',null,160],['sort','排序'],['enabled','状态','status']],fields:[basic('title','标题','text',{required:true}),basic('description','图片替代文案','text',{required:true}),basic('alt','无障碍描述','text',{required:true}),basic('image','Banner 图片','image',{required:true}),basic('link','点击跳转（选填）','text',{help:'格式 attraction:景点ID（例：attraction:acropolis）。小程序首页只有排序最前的第一张 Banner 响应点击，其余位置即使填写也不生效；留空则点击无跳转。网站首屏不使用该跳转。'}),basic('sort','排序','number'),basic('enabled','启用状态','switch')]},
   miniprogramBanners:{label:'小程序首页 Banner',endpoint:'miniprogramBanners',addLabel:'新增 Banner',columns:[['image','图片','image'],['title','标题'],['link','点击跳转',null,160],['sort','排序'],['enabled','状态','status']],fields:[basic('title','Banner 标题','text',{required:true}),basic('description','图片替代文案','text',{required:true}),basic('alt','图片说明','text',{required:true}),basic('image','Banner 图片','image',{required:true}),basic('link','点击跳转（选填）','text',{help:'格式 attraction:景点ID（例：attraction:acropolis）。小程序首页只有排序最前的第一张 Banner 响应点击，其余位置即使填写也不生效；留空则点击无跳转。'}),basic('sort','排序','number'),basic('enabled','发布状态','switch')]},
@@ -1054,7 +1117,7 @@ const templates = {
   destination:{title:'目的地填写模板',tip:'中英文名称用于多语言页面，请保持拼写一致。',values:{name:'圣托里尼',en:'Santorini',type:'island',image:'santorini.webp',status:'published'}},
   attraction:{title:'景点填写模板',tip:'补充标准名称、城市、图片和可维护的讲解点。',values:{name:'雅典卫城',en:'Acropolis of Athens',city:'athens',cityName:'雅典',type:'landmark',category:'世界文化遗产',tags:'古典文明 · 建筑 · 亲子',image:'athens.webp',summary:'在帕特农神庙前读懂雅典城邦、神话与古典建筑。',highlights:[{name:'帕特农神庙',desc:'雅典卫城核心建筑，可结合建筑比例与城邦历史讲解。'}],exhibits:[{id:'demo-exhibit',name:'帕特农神庙',author:'古典时期',duration:'8 分钟',location:{floor:'山顶',hall:'卫城主殿'}}],guide:{},articles:[],deepDive:{preview:'',locked:[]},status:'published'}},
   itinerary:{title:'甄选路线填写模板',tip:'封面、天数与每日安排应相互匹配。',values:{title:'雅典深度文化 5 日',tag:'短途 · 中转',days:5,crowd:'首次到访 / 亲子 / 文化旅行',cover:'athens.webp',summary:'以雅典为中心安排卫城、博物馆与海岸线的舒缓旅程。',itinerary:[{day:1,title:'抵达雅典 · 城市初见',city:'雅典',desc:'机场接送后漫步普拉卡老城。',attractionIds:[]}],status:'published'}},
-  customTrip:{title:'定制行程模板',tip:'示例不覆盖已有每日行程和须知。请按与客户确认的信息选择出行日期。',values:{client:'张先生家庭',title:'张先生希腊亲子定制旅程',travelers:'2 位成人 + 1 位儿童',language:'中文普通话',vehicle:'七座奔驰商务车',guide:'中文金牌司导，兼顾亲子节奏与历史讲解。',days:[{date:'',city:'雅典',slots:[newTripSlot('上午','抵达雅典，接机后前往酒店'),newTripSlot('下午','游览雅典卫城')]}],status:'active'}},
+  customTrip:{title:'定制行程模板',tip:'示例不覆盖已有每日行程和须知。请按与客户确认的信息选择出行日期。',values:{client:'张先生家庭',title:'张先生希腊亲子定制旅程',travelers:'2 位成人 + 1 位儿童',language:'中文普通话',vehicle:'七座奔驰商务车',guide:'中文金牌司导，兼顾亲子节奏与历史讲解。',days:[{date:'',city:'雅典',slots:[newTripSlot('上午','抵达雅典，接机后前往酒店','机场接机并协助办理入住',['接送','陪同','讲解']),newTripSlot('下午','游览雅典卫城','由中文司导陪同讲解卫城与卫城博物馆',['接送','陪同','讲解','门票'],['acropolis'])]}],notices:[{title:'服务须知',items:['行程内车辆使用费、油费、停车费已包含。','如遇不可抗力导致日程变动，将免费协助调整替代方案。']}],status:'active'}},
   coupons:{title:'优惠券填写模板',tip:'优惠码可自动生成；确认所属用户与有效期。',values:{title:'机场接送立减 €50',description:'适用于雅典机场至市区的首次接送服务。',code:'SY-AIRPORT-50',status:'active'}}
 }
 fields.countries.template='country'
@@ -1425,13 +1488,13 @@ export default {
     resolveOptions(value){if(value==='cities')return(this.data.cities||[]).filter(item=>(item.countryId||'greece')===(this.form.countryId||'greece')).map(item=>({value:item.id,label:[item.name||item.id,item.nameEn||item.en,`cityId: ${item.id}`,item.enabled===false||['archived','draft','disabled','inactive'].includes(String(item.status||'').trim().toLowerCase())?'（小程序不可用）':''].filter(Boolean).join(' · ')}));if(value==='exhibits')return(this.data.attractions||[]).find(x=>x.id===this.form.attractionId)?.exhibits?.filter(x=>x?.id&&(x.status==null||x.status==='published')).map(x=>({label:[x.name||x.id,x.id].filter(Boolean).join(' · '),value:x.id}))||[];if(value==='audioRoutes')return(this.data.audioRoutes||[]).map(x=>({label:x.title||x.id,value:x.id}));if(value==='audioAlbums')return(this.data.audioAlbums||[]).map(x=>({label:x.title||x.id,value:x.id}));if(value==='guideVideoAlbums')return(this.data.guideVideoAlbums||[]).map(x=>({label:x.title||x.id,value:x.id}));if(value==='publish')return publish;if(value==='users')return(this.data.miniprogramUsers||[]).map(user=>({label:(user.nickname||user.id)+' · '+user.id,value:user.id}));if(value==='countries')return(this.data.countries||[]).map(x=>({label:x.name,value:x.id}));if(value==='attractions')return(this.data.attractions||[]).map(x=>({label:(x.name||x.id)+' · '+x.id,value:x.id}));if(value==='destinations')return this.associationDestinationOptions;return value||[]},
     handleEditorTextInput(key){if(this.active!=='audioTracks'||!['title','description'].includes(key))return;['titleTw','titleEn','descriptionTw','descriptionEn'].forEach(target=>this.$set(this.form,target,''))},
     handleEditorSelectChange(key,value){if(this.active==='audioTracks'&&key==='attractionId'&&this.form.exhibitId&&!this.resolveOptions('exhibits').some(option=>option.value===this.form.exhibitId))this.$set(this.form,'exhibitId','')},
-    startCreate(){const config=this.currentMenu;const row={};config.fields.forEach(f=>{row[f.key]=f.type==='tripDays'||f.type==='array'||f.type==='imageList'||f.type==='multiselect'||f.type==='checkboxList'||f.type==='ticketThread'?[]:f.type==='object'?{}:f.type==='deepDive'?{preview:'',locked:[]}:f.type==='switch'?true:f.type==='number'?0:f.type==='json'?(['itinerary','days','notices'].includes(f.key)?[]:{}):''});if(this.active==='destinations'){row.sort=undefined;row.featured=false;row.hiddenGem=false}if(['audioRoutes','audioAlbums','audioTracks','guideVideos','guideVideoAlbums'].includes(this.active))row.status='unpublished';if(this.active==='audioTracks'){row.isPinned=false;row.category=this.audioTrackCategoryFilter||'online';row.attractionId=this.filters.attractionId||'';row.unlockMode='membership';row.language='zh-CN';row.previewSeconds=60;row.titleTw='';row.titleEn='';row.descriptionTw='';row.descriptionEn=''}if(this.active==='workTickets'){const now=new Date();row.status='pending';row.expectedAt=`${now.getFullYear()}-${String(now.getMonth()+1).padStart(2,'0')}-${String(now.getDate()).padStart(2,'0')}`}if(this.active==='audioRoutes')row.pointIds=[];if(this.active==='cities'){row.countryId='greece';row.status='draft';row.priceCny=null;row.mosaic=[];row.museumCount=0;row.guidePointCount=0;row.audioMinutes=0;delete row.__cityStats}if(['homeBanners','miniprogramBanners','heritageGuideBanners'].includes(this.active)){row.id='banner-'+Date.now().toString(36);row.sort=this.items.length+1;row.enabled=true}if(this.active==='guideVideos'){row.id='guide-video-'+Date.now().toString(36);row.category='attraction'}if(this.active==='guideVideoAlbums'){row.id='guide-video-album-'+Date.now().toString(36);row.sections=[]}if(this.active==='shareCards'){row.id='share-card-'+Date.now().toString(36);row.sort=this.items.length+1;row.status='unpublished'}if(this.active==='miniprogramServiceEntries'){row.id='';row.sort=this.items.length+1;row.enabled=true}if(['miniprogramTravelers','miniprogramDocuments','miniprogramCoupons'].includes(this.active)&&this.data.miniprogramUsers[0])row.userId=this.data.miniprogramUsers[0].id;this.openEditor(row,true)},
+    startCreate(){const config=this.currentMenu;const row={};config.fields.forEach(f=>{row[f.key]=f.type==='tripDays'||f.type==='tripNotices'||f.type==='array'||f.type==='imageList'||f.type==='multiselect'||f.type==='checkboxList'||f.type==='ticketThread'?[]:f.type==='object'?{}:f.type==='deepDive'?{preview:'',locked:[]}:f.type==='switch'?true:f.type==='number'?0:f.type==='json'?(['itinerary','days','notices'].includes(f.key)?[]:{}):''});if(this.active==='destinations'){row.sort=undefined;row.featured=false;row.hiddenGem=false}if(['audioRoutes','audioAlbums','audioTracks','guideVideos','guideVideoAlbums'].includes(this.active))row.status='unpublished';if(this.active==='audioTracks'){row.isPinned=false;row.category=this.audioTrackCategoryFilter||'online';row.attractionId=this.filters.attractionId||'';row.unlockMode='membership';row.language='zh-CN';row.previewSeconds=60;row.titleTw='';row.titleEn='';row.descriptionTw='';row.descriptionEn=''}if(this.active==='workTickets'){const now=new Date();row.status='pending';row.expectedAt=`${now.getFullYear()}-${String(now.getMonth()+1).padStart(2,'0')}-${String(now.getDate()).padStart(2,'0')}`}if(this.active==='audioRoutes')row.pointIds=[];if(this.active==='cities'){row.countryId='greece';row.status='draft';row.priceCny=null;row.mosaic=[];row.museumCount=0;row.guidePointCount=0;row.audioMinutes=0;delete row.__cityStats}if(['homeBanners','miniprogramBanners','heritageGuideBanners'].includes(this.active)){row.id='banner-'+Date.now().toString(36);row.sort=this.items.length+1;row.enabled=true}if(this.active==='guideVideos'){row.id='guide-video-'+Date.now().toString(36);row.category='attraction'}if(this.active==='guideVideoAlbums'){row.id='guide-video-album-'+Date.now().toString(36);row.sections=[]}if(this.active==='shareCards'){row.id='share-card-'+Date.now().toString(36);row.sort=this.items.length+1;row.status='unpublished'}if(this.active==='miniprogramServiceEntries'){row.id='';row.sort=this.items.length+1;row.enabled=true}if(['miniprogramTravelers','miniprogramDocuments','miniprogramCoupons'].includes(this.active)&&this.data.miniprogramUsers[0])row.userId=this.data.miniprogramUsers[0].id;this.openEditor(row,true)},
     safeEditorHtml(value){const template=document.createElement('template');template.innerHTML=String(value||'');const tags=new Set(['P','DIV','BR','STRONG','B','EM','I','UL','OL','LI','BLOCKQUOTE','H2','H3','A','IMG']);const cleanUrl=(raw,image=false)=>{const value=String(raw||'').trim();if(!value||value.startsWith('//')||/[\\\\\u0000-\u001f]/.test(value)||value.split('/').includes('..'))return'';if(/^https:\/\//i.test(value)){try{const url=new URL(value);return url.protocol==='https:'&&!url.username&&!url.password?value:''}catch{return''}}if(image)return/^\/?(?:\.\/)?images\/[\w./%-]+$/.test(value)?value:'';return/^mailto:[^\s@]+@[^\s@]+$/i.test(value)||value.startsWith('/')?value:''};const walk=node=>{if(node.nodeType===Node.TEXT_NODE)return document.createTextNode(node.nodeValue);if(node.nodeType!==Node.ELEMENT_NODE)return null;const tag=node.tagName.toUpperCase();if(tag==='SCRIPT'||tag==='STYLE')return null;if(!tags.has(tag)){const fragment=document.createDocumentFragment();Array.from(node.childNodes).forEach(child=>{const next=walk(child);if(next)fragment.appendChild(next)});return fragment}const element=document.createElement(tag.toLowerCase());if(tag==='A'){const href=cleanUrl(node.getAttribute('href'));if(href)element.setAttribute('href',href)}if(tag==='IMG'){const src=cleanUrl(node.getAttribute('src'),true);if(!src)return null;element.setAttribute('src',src);element.setAttribute('alt',String(node.getAttribute('alt')||'').slice(0,300))}Array.from(node.childNodes).forEach(child=>{const next=walk(child);if(next)element.appendChild(next)});return element};const output=document.createElement('div');Array.from(template.content.childNodes).forEach(node=>{const next=walk(node);if(next)output.appendChild(next)});return output.innerHTML},
     richCommand(command){let value=null;if(command==='createLink'){value=window.prompt('请输入 HTTPS 或站内链接');if(!value)return}document.execCommand(command,false,value)},
     updateObjectRichText(parent,key,event){const value=this.safeEditorHtml(event.currentTarget.innerHTML);if(value!==event.currentTarget.innerHTML)event.currentTarget.innerHTML=value;this.$set(this.form[parent],key,value)},
     updateArrayRichText(parent,index,key,event){const value=this.safeEditorHtml(event.currentTarget.innerHTML);if(value!==event.currentTarget.innerHTML)event.currentTarget.innerHTML=value;this.$set(this.form[parent][index],key,value)},
     editRow(row){if(this.active==='cities'){this.openEditor({...row,coverImage:row?.coverImage||'',mosaic:Array.isArray(row?.mosaic)?row.mosaic:[]},false);return}this.openEditor(row,false)},
-    openEditor(row,isNew){if(!this.editor)this.captureListPosition();const config=this.currentMenu;this.form=JSON.parse(JSON.stringify(row));if(this.active==='guideVideos'){this.$set(this.form,'category',row.category||'attraction');this.$set(this.form,'sort',Number(row.sort)||0);this.$set(this.form,'attractionId',Array.isArray(row.attractionId)?row.attractionId[0]||'':row.attractionId||'')};if(this.active==='audioTracks'){this.$set(this.form,'isPinned',row.isPinned===true);this.$set(this.form,'unlockMode','membership')};if(this.active==='miniprogramServiceEntries')this.ensureEmbeddedService(this.form.key);else this.embeddedService='';if(this.active==='destinations'){this.$set(this.form,'sort',row.sort==null||row.sort===''?undefined:row.sort);this.$set(this.form,'featured',row.featured===true);this.$set(this.form,'hiddenGem',row.hiddenGem===true);this.$set(this.form,'badgeType',row.featured===true?'featured':row.hiddenGem===true?'hiddenGem':'none');const state=this.destinationLinkState(row);this.$set(this.form,'cityId',row.cityId||state.cityId||'');this.$set(this.form,'attractionIds',Object.prototype.hasOwnProperty.call(row,'attractionIds')||Object.prototype.hasOwnProperty.call(row,'attractionId')?state.requestedIds:state.attractionIds);this.destinationAttractionSearch='';this.destinationShowAllCities=false}if(this.active==='attractions'){this.$set(this.form,'linkedDestinationIds',this.linkedDestinationIdsForAttraction(this.form.id));this.$set(this.form,'__hideRoute',true);this.$set(this.form,'__hideOnline',false);this.$set(this.form,'__hideExpert',true)}(config.fields||[]).filter(f=>f.type==='object').forEach(f=>{const value=this.form[f.key];if(!value||typeof value!=='object'||Array.isArray(value))this.$set(this.form,f.key,{});f.fields.forEach(sub=>{if(this.form[f.key][sub.key]==null)this.$set(this.form[f.key],sub.key,'')})});(config.fields||[]).filter(f=>f.type==='deepDive').forEach(f=>{const value=this.form[f.key];if(!value||typeof value!=='object'||Array.isArray(value))this.$set(this.form,f.key,{preview:'',locked:[]});if(this.form[f.key].preview==null)this.$set(this.form[f.key],'preview','');if(!Array.isArray(this.form[f.key].locked))this.$set(this.form[f.key],'locked',[])});if(['routes','attractions'].includes(this.active)&&this.form.tags!=null)this.form.tags=this.tagValues(this.form.tags).join(' · ');(config.fields||[]).filter(f=>f.type==='multiselect'||f.type==='checkboxList').forEach(f=>{if(!Array.isArray(this.form[f.key]))this.$set(this.form,f.key,this.listValue(this.form[f.key]))});if(this.active==='workTickets'){if(!Array.isArray(this.form.thread))this.$set(this.form,'thread',[]);if(this.form.note&&!this.form.thread.length)this.form.thread.push({ask:'（原始工单）',askAt:this.form.createdAt||'',askBy:['jenny','zoey','other','admin'].includes(this.form.requester)?this.form.requester:'admin',answer:String(this.form.note||''),answerAt:this.form.updatedAt||'',answerBy:'admin'})}(config.fields||[]).filter(f=>f.type==='array').forEach(f=>{if(typeof this.form[f.key]==='string'){try{this.$set(this.form,f.key,JSON.parse(this.form[f.key]||'[]'))}catch(e){this.$set(this.form,f.key,[])}}if(!Array.isArray(this.form[f.key]))this.$set(this.form,f.key,[]);this.form[f.key].forEach(entry=>{f.fields.forEach(sub=>{if(sub.type==='object'){if(!entry[sub.key])this.$set(entry,sub.key,{});sub.fields.forEach(child=>{if(entry[sub.key][child.key]==null)this.$set(entry[sub.key],child.key,'')})}else if(sub.type==='multiselect'||sub.type==='array'){if(!Array.isArray(entry[sub.key]))this.$set(entry,sub.key,this.listValue(entry[sub.key]))}else if(sub.type==='number'){if(entry[sub.key]==null||entry[sub.key]==='')this.$set(entry,sub.key,sub.min==null?0:sub.min)}})})});this.jsonFields={};(config.fields||[]).filter(f=>f.type==='json').forEach(f=>{this.jsonFields[f.key]=JSON.stringify(this.form[f.key]??(['itinerary','days','notices'].includes(f.key)?[]:{}),null,2)});this.dateRange=[];const daysError=this.active==='customTrips'?openTripDays(this.form):'';if(this.active==='customTrips'&&this.form.period){const parts=String(this.form.period).split('~').map(x=>x.trim());if(parts.length===2)this.dateRange=parts}this.editor={isNew,daysError,rowId:row.id||row.key||'',title:(isNew?'新增':'编辑')+config.label,template:config.template?templates[config.template]:null,fields:config.fields||[],editorGroups:config.editorGroups||[],...(this.active==='destinations'?{implicitLinks:!isNew&&!Object.prototype.hasOwnProperty.call(row,'attractionIds')&&!Object.prototype.hasOwnProperty.call(row,'attractionId'),originalCityId:this.form.cityId,originalAttractionIds:JSON.stringify(this.form.attractionIds)}:{})};this.recordEditorTab=config.editorGroups?.[0]?.key||'basic';this.jsonError='';this.editorBaseline=this.editorState();this.$nextTick(()=>this.$refs.editForm?.clearValidate())},
+    openEditor(row,isNew){if(!this.editor)this.captureListPosition();const config=this.currentMenu;this.form=JSON.parse(JSON.stringify(row));if(this.active==='guideVideos'){this.$set(this.form,'category',row.category||'attraction');this.$set(this.form,'sort',Number(row.sort)||0);this.$set(this.form,'attractionId',Array.isArray(row.attractionId)?row.attractionId[0]||'':row.attractionId||'')};if(this.active==='audioTracks'){this.$set(this.form,'isPinned',row.isPinned===true);this.$set(this.form,'unlockMode','membership')};if(this.active==='miniprogramServiceEntries')this.ensureEmbeddedService(this.form.key);else this.embeddedService='';if(this.active==='destinations'){this.$set(this.form,'sort',row.sort==null||row.sort===''?undefined:row.sort);this.$set(this.form,'featured',row.featured===true);this.$set(this.form,'hiddenGem',row.hiddenGem===true);this.$set(this.form,'badgeType',row.featured===true?'featured':row.hiddenGem===true?'hiddenGem':'none');const state=this.destinationLinkState(row);this.$set(this.form,'cityId',row.cityId||state.cityId||'');this.$set(this.form,'attractionIds',Object.prototype.hasOwnProperty.call(row,'attractionIds')||Object.prototype.hasOwnProperty.call(row,'attractionId')?state.requestedIds:state.attractionIds);this.destinationAttractionSearch='';this.destinationShowAllCities=false}if(this.active==='attractions'){this.$set(this.form,'linkedDestinationIds',this.linkedDestinationIdsForAttraction(this.form.id));this.$set(this.form,'__hideRoute',true);this.$set(this.form,'__hideOnline',false);this.$set(this.form,'__hideExpert',true)}(config.fields||[]).filter(f=>f.type==='object').forEach(f=>{const value=this.form[f.key];if(!value||typeof value!=='object'||Array.isArray(value))this.$set(this.form,f.key,{});f.fields.forEach(sub=>{if(this.form[f.key][sub.key]==null)this.$set(this.form[f.key],sub.key,'')})});(config.fields||[]).filter(f=>f.type==='deepDive').forEach(f=>{const value=this.form[f.key];if(!value||typeof value!=='object'||Array.isArray(value))this.$set(this.form,f.key,{preview:'',locked:[]});if(this.form[f.key].preview==null)this.$set(this.form[f.key],'preview','');if(!Array.isArray(this.form[f.key].locked))this.$set(this.form[f.key],'locked',[])});if(['routes','attractions'].includes(this.active)&&this.form.tags!=null)this.form.tags=this.tagValues(this.form.tags).join(' · ');(config.fields||[]).filter(f=>f.type==='multiselect'||f.type==='checkboxList').forEach(f=>{if(!Array.isArray(this.form[f.key]))this.$set(this.form,f.key,this.listValue(this.form[f.key]))});if(this.active==='workTickets'){if(!Array.isArray(this.form.thread))this.$set(this.form,'thread',[]);if(this.form.note&&!this.form.thread.length)this.form.thread.push({ask:'（原始工单）',askAt:this.form.createdAt||'',askBy:['jenny','zoey','other','admin'].includes(this.form.requester)?this.form.requester:'admin',answer:String(this.form.note||''),answerAt:this.form.updatedAt||'',answerBy:'admin'})}(config.fields||[]).filter(f=>f.type==='array').forEach(f=>{if(typeof this.form[f.key]==='string'){try{this.$set(this.form,f.key,JSON.parse(this.form[f.key]||'[]'))}catch(e){this.$set(this.form,f.key,[])}}if(!Array.isArray(this.form[f.key]))this.$set(this.form,f.key,[]);this.form[f.key].forEach(entry=>{f.fields.forEach(sub=>{if(sub.type==='object'){if(!entry[sub.key])this.$set(entry,sub.key,{});sub.fields.forEach(child=>{if(entry[sub.key][child.key]==null)this.$set(entry[sub.key],child.key,'')})}else if(sub.type==='multiselect'||sub.type==='array'){if(!Array.isArray(entry[sub.key]))this.$set(entry,sub.key,this.listValue(entry[sub.key]))}else if(sub.type==='number'){if(entry[sub.key]==null||entry[sub.key]==='')this.$set(entry,sub.key,sub.min==null?0:sub.min)}})})});this.jsonFields={};(config.fields||[]).filter(f=>f.type==='json').forEach(f=>{this.jsonFields[f.key]=JSON.stringify(this.form[f.key]??(['itinerary','days','notices'].includes(f.key)?[]:{}),null,2)});this.dateRange=[];const daysError=this.active==='customTrips'?openTripDays(this.form):'';const noticesError=this.active==='customTrips'?openTripNotices(this.form):'';if(this.active==='customTrips'&&this.form.period){const parts=String(this.form.period).split('~').map(x=>x.trim());if(parts.length===2)this.dateRange=parts}this.editor={isNew,daysError,noticesError,rowId:row.id||row.key||'',title:(isNew?'新增':'编辑')+config.label,template:config.template?templates[config.template]:null,fields:config.fields||[],editorGroups:config.editorGroups||[],...(this.active==='destinations'?{implicitLinks:!isNew&&!Object.prototype.hasOwnProperty.call(row,'attractionIds')&&!Object.prototype.hasOwnProperty.call(row,'attractionId'),originalCityId:this.form.cityId,originalAttractionIds:JSON.stringify(this.form.attractionIds)}:{})};this.recordEditorTab=config.editorGroups?.[0]?.key||'basic';this.jsonError='';this.editorBaseline=this.editorState();this.$nextTick(()=>this.$refs.editForm?.clearValidate())},
     syncTripPeriod(range){
       if(this.active==='customTrips')this.$set(this.form,'period',range ? range.join(' ~ ') : '')
     },
@@ -1443,13 +1506,43 @@ export default {
       if(day.slots==null)this.$set(day,'slots',[])
       day.slots.push(newTripSlot())
     },
+    tripPeriodOptionsFor(slot){
+      const values=[...tripPeriods]
+      if(slot?.period && !values.includes(slot.period))values.push(slot.period)
+      return values
+    },
+    tripServiceOptionsFor(slot){
+      const values=[...tripServiceOptions]
+      ;(Array.isArray(slot?.services)?slot.services:[]).forEach(service=>{const value=String(service);if(!values.includes(value))values.push(value)})
+      return values.map(value=>({label:value,value}))
+    },
+    tripAttractionOptionsFor(slot){
+      const values=[...this.resolveOptions('attractions')]
+      ;(Array.isArray(slot?.attractionIds)?slot.attractionIds:[]).forEach(id=>{const value=String(id);if(!values.some(option=>String(option.value)===value))values.push({label:`${value}（当前景点库未找到）`,value})})
+      return values
+    },
+    addTripNoticeGroup(){
+      if(this.form.notices==null)this.$set(this.form,'notices',[])
+      this.form.notices.push({title:'',items:['']})
+    },
+    addTripNoticeItem(group){
+      if(!Array.isArray(group.items))this.$set(group,'items',[])
+      group.items.push('')
+    },
+    removeTripNoticeGroup(index){this.form.notices?.splice(index,1)},
+    removeTripNoticeItem(group,index){group.items?.splice(index,1)},
     fillTemplate(){
       const values=JSON.parse(JSON.stringify(this.editor.template.values))
       if(this.active==='customTrips'){
         if(this.editor.daysError || this.form.days?.length)delete values.days
+        if(this.editor.noticesError || (Array.isArray(this.form.notices) ? this.form.notices.length : (this.form.notices != null && this.form.notices !== '')))delete values.notices
         if(this.form.status)delete values.status
       }
-      Object.keys(values).forEach(k=>this.$set(this.form,k,values[k]));if(this.active==='miniprogramCoupons'&&!this.form.userId&&this.data.miniprogramUsers[0])this.$set(this.form,'userId',this.data.miniprogramUsers[0].id);(this.editor.fields||[]).filter(f=>f.type==='json' && this.active!=='customTrips').forEach(f=>{this.$set(this.jsonFields,f.key,JSON.stringify(this.form[f.key]??(['itinerary','days','notices'].includes(f.key)?[]:{}),null,2))});this.$message.success('示例已填入，请按实际资料调整')},
+      Object.keys(values).forEach(k=>this.$set(this.form,k,values[k]))
+      if(this.active==='miniprogramCoupons'&&!this.form.userId&&this.data.miniprogramUsers[0])this.$set(this.form,'userId',this.data.miniprogramUsers[0].id)
+      ;(this.editor.fields||[]).filter(f=>f.type==='json').forEach(f=>{this.$set(this.jsonFields,f.key,JSON.stringify(this.form[f.key]??(['itinerary','days','notices'].includes(f.key)?[]:{}),null,2))})
+      this.$message.success('示例已填入，请按实际资料调整')
+    },
     editorState(){return JSON.stringify([this.form,this.jsonFields,this.dateRange])},
     async canLeaveEditor(){if(this.busy||this.batchBusy||this.aiFilling){this.$message.warning('操作进行中，请稍后再离开');return false}return !this.editorDirty||await this.confirm('有未保存的修改。离开将丢弃这些修改，确认离开？')},
     handleBeforeUnload(event){if(this.editorDirty||this.busy||this.batchBusy){event.preventDefault();event.returnValue=''}},
@@ -1592,7 +1685,8 @@ export default {
     },
     async saveEditor(continueEditing=false){
       if(this.busy||this.batchBusy||this.publicationChecking||this.aiFilling)return
-      if(this.editor.daysError){this.recordEditorTab='schedule';this.$message.error(this.editor.daysError);return}
+      const editorError=this.editor?.daysError||this.editor?.noticesError
+      if(editorError){this.recordEditorTab='schedule';this.$message.error(editorError);return}
       this.busy=true;this.jsonError=''
       let guideSavedBeforeEntry=false
       try{
