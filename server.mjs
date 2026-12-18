@@ -908,14 +908,15 @@ function miniProgramAccessPayload() {
 }
 function miniProgramSimulationEnabled() { return process.env.SY_MINIPROGRAM_SIMULATION_ENABLED === 'true' }
 function miniProgramRealPayEnabled() { return process.env.SY_MINIPROGRAM_REAL_PAY_ENABLED === 'true' && realPayRequestReady(wechatPay) }
+function plannerDepositTestMode() { return process.env.NODE_ENV === 'test' && process.env.SY_PLANNER_PAY_TEST_MODE === '1' }
 function plannerDepositEnabled() {
-  const testMode = process.env.NODE_ENV === 'test' && process.env.SY_PLANNER_PAY_TEST_MODE === '1'
+  const testMode = plannerDepositTestMode()
   const flag = process.env.SY_PLANNER_DEPOSIT_ENABLED === 'true' || (testMode && process.env.SY_PLANNER_DEPOSIT_TEST_ENABLED === '1')
   return Boolean(flag && realPayNotifyReady(wechatPay))
 }
 function plannerDepositPublicConfig(data) {
   const fees = normalizeServiceFlowFees(data.settings?.serviceFlowFees)
-  return plannerDepositConfig(fees, plannerDepositEnabled(), data.settings?.plannerDepositContent)
+  return { ...plannerDepositConfig(fees, plannerDepositEnabled(), data.settings?.plannerDepositContent), paymentEnvironment: plannerDepositTestMode() ? 'test' : 'production' }
 }
 function plannerDepositOrders(data) {
   data.plannerDepositOrders = Array.isArray(data.plannerDepositOrders) ? data.plannerDepositOrders : []
@@ -970,7 +971,7 @@ async function reconcilePlannerDeposit(data, order) {
   }
 }
 function plannerOrderDetailResponse(order) {
-  return { order: plannerPublicOrder(order), paymentState: order.status === 'pending_payment' ? 'pending' : order.status }
+  return { order: plannerPublicOrder(order), paymentState: order.status === 'pending_payment' ? 'pending' : order.status, paymentEnvironment: plannerDepositTestMode() ? 'test' : 'production' }
 }
 function miniProgramSimulationDisabled(res) { return json(res, 404, { code: 'MINIPROGRAM_SIMULATION_DISABLED', error: '模拟商品服务未开启' }) }
 function miniProgramPaymentUnavailable(res) { return json(res, 503, { code: 'MINIPROGRAM_PAYMENT_NOT_CONFIGURED', error: '微信支付服务尚未配置' }) }
