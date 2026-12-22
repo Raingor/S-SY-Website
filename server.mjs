@@ -1971,6 +1971,7 @@ function publicContent(data, countryId = 'greece', { includeAttractionDetails = 
     serviceFlow: {
       fees: normalizeServiceFlowFees(data.settings?.serviceFlowFees),
       plannerDepositTiers: plannerDepositPublicConfig(data).tiers.map(({ id, label }) => ({ id, label })),
+      plannerDepositContent: plannerDepositPublicConfig(data).content,
     },
     settings: { ...publicSettings, travelGuideDocs: normalizeTravelGuideDocs(data.settings?.travelGuideDocs), miniprogramKnowledge: miniProgramKnowledgeConfig(data), homeEyebrow: home.eyebrow, homeTitle: home.title, homeDescription: home.description, homeBanners: home.banners },
     home,

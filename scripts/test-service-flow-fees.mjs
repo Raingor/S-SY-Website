@@ -11,12 +11,12 @@ const defaults = [168, 368, 568, 668]
 const changed = [188, 388, 588, 688]
 const sourceFiles = ['server.mjs', 'storage.mjs', 'admin-session.mjs', 'heritage-content.mjs', 'private-map.mjs', 'attraction-ai-fill.mjs', 'wechat-pay.mjs', 'planner-deposit.mjs']
 const plannerContent = {
-  shared: { eyebrow: 'PLANNER SERVICE', selected: '所选服务档位', amount: '定金金额', depositEmphasis: '此金额为服务定金，不是总服务费。', rulesTitle: '费用说明', ruleNonRefundable: '定金不可退。', ruleCredit: '支付成功并经服务端确认后，定金全额抵扣后续总服务费。', ruleStarts: '服务端确认支付成功后开始服务。' },
+  shared: { eyebrow: 'PLANNER SERVICE', title: '旅行规划师｜定制行程方案费', feeNote: '按计划出行天数选择对应档位，支付后启动专属行程定制服务。', feePrompt: '此金额为行程方案设计服务费，可抵扣后续总服务费。', cta: '支付定制方案费', selected: '所选服务档位', amount: '定金金额', depositEmphasis: '此金额为行程方案设计服务费，可抵扣后续总服务费。', rulesTitle: '费用说明', ruleNonRefundable: '本费用为定制行程方案设计服务费。', ruleCredit: '支付成功并经服务端确认后，该笔费用可全额抵扣后续总服务费。', ruleStarts: '服务确认支付成功后开始定制工作。' },
   tiers: [
-    { id: 'tier-1d', label: '1 天', title: '旅行规划师服务定金', intro: '按计划出行天数选择对应档位，支付此定金后开始旅行规划师服务。', purposeTitle: '定金用途', purpose: '用于启动旅行规划师服务；服务端确认支付成功后开始服务。' },
-    { id: 'tier-2-5d', label: '2–5 天', title: '旅行规划师服务定金', intro: '按计划出行天数选择对应档位，支付此定金后开始旅行规划师服务。', purposeTitle: '定金用途', purpose: '用于启动旅行规划师服务；服务端确认支付成功后开始服务。' },
-    { id: 'tier-6-9d', label: '6–9 天', title: '旅行规划师服务定金', intro: '按计划出行天数选择对应档位，支付此定金后开始旅行规划师服务。', purposeTitle: '定金用途', purpose: '用于启动旅行规划师服务；服务端确认支付成功后开始服务。' },
-    { id: 'tier-10d-plus', label: '10 天以上', title: '旅行规划师服务定金', intro: '按计划出行天数选择对应档位，支付此定金后开始旅行规划师服务。', purposeTitle: '定金用途', purpose: '用于启动旅行规划师服务；服务端确认支付成功后开始服务。' },
+    { id: 'tier-1d', label: '1 天', title: '旅行规划师｜定制行程方案费', intro: '按计划出行天数选择对应档位，支付成功后开始规划师定制服务。', purposeTitle: '费用用途', purpose: '用于旅行规划师专属行程方案设计服务；服务端确认支付成功后启动定制工作。' },
+    { id: 'tier-2-5d', label: '2–5 天', title: '旅行规划师｜定制行程方案费', intro: '按计划出行天数选择对应档位，支付成功后开始规划师定制服务。', purposeTitle: '费用用途', purpose: '用于旅行规划师专属行程方案设计服务；服务端确认支付成功后启动定制工作。' },
+    { id: 'tier-6-9d', label: '6–9 天', title: '旅行规划师｜定制行程方案费', intro: '按计划出行天数选择对应档位，支付成功后开始规划师定制服务。', purposeTitle: '费用用途', purpose: '用于旅行规划师专属行程方案设计服务；服务端确认支付成功后启动定制工作。' },
+    { id: 'tier-10d-plus', label: '10 天以上', title: '旅行规划师｜定制行程方案费', intro: '按计划出行天数选择对应档位，支付成功后开始规划师定制服务。', purposeTitle: '费用用途', purpose: '用于旅行规划师专属行程方案设计服务；服务端确认支付成功后启动定制工作。' },
   ],
 }
 
@@ -75,7 +75,7 @@ try {
   missingConfig = await startIsolatedServer({ serviceFlowFees: undefined })
   const { base, tempRoot } = missingConfig
   const publicContent = () => JSON.parse(execFileSync('curl', ['--fail', '--silent', '--show-error', `${base}/api/content`], { encoding: 'utf8' }))
-  assert.deepEqual(publicContent().serviceFlow, { fees: defaults, plannerDepositTiers: plannerContent.tiers.map(({ id, label }) => ({ id, label })) })
+  assert.deepEqual(publicContent().serviceFlow, { fees: defaults, plannerDepositTiers: plannerContent.tiers.map(({ id, label }) => ({ id, label })), plannerDepositContent: plannerContent })
   assert.equal(Object.hasOwn(publicContent().settings, 'serviceFlowFees'), false)
   const login = await fetch(`${base}/api/auth/login`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ password: 'test-admin-password' }) })
   assert.equal(login.status, 200)
@@ -91,7 +91,7 @@ try {
   const saved = await patch(changed)
   assert.equal(saved.status, 200)
   assert.deepEqual((await saved.json()).serviceFlowFees, changed)
-  assert.deepEqual(publicContent().serviceFlow, { fees: changed, plannerDepositTiers: plannerContent.tiers.map(({ id, label }) => ({ id, label })) })
+  assert.deepEqual(publicContent().serviceFlow, { fees: changed, plannerDepositTiers: plannerContent.tiers.map(({ id, label }) => ({ id, label })), plannerDepositContent: plannerContent })
   assert.deepEqual(JSON.parse(await readFile(join(tempRoot, 'seed/site-data.json'), 'utf8')).settings.serviceFlowFees, changed)
   const editedContent = structuredClone(plannerContent)
   editedContent.shared.ruleCredit = '后台编辑的共用抵扣说明'
@@ -102,6 +102,7 @@ try {
   assert.equal(contentPatch.status, 200)
   assert.deepEqual((await fetch(`${base}/api/admin/settings`, { headers }).then((response) => response.json())).plannerDepositContent, editedContent)
   const editedPublic = publicContent()
+  assert.deepEqual(editedPublic.serviceFlow.plannerDepositContent, editedContent)
   assert.deepEqual(editedPublic.serviceFlow.fees, changed, 'editing copy must not change server fee pricing')
   assert.equal(editedPublic.serviceFlow.plannerDepositTiers[1].label, '2–5 天（编辑）')
   assert.equal(editedPublic.serviceFlow.plannerDepositTiers[0].label, plannerContent.tiers[0].label)
@@ -117,20 +118,20 @@ try {
   for (const invalid of [[], [168, 368, 668], ['168', 368, 568, 668], [0, 368, 568, 668], [-1, 368, 568, 668], [168.5, 368, 568, 668], '168,368,568,668', null, [Number.MAX_SAFE_INTEGER + 1, 368, 568, 668]]) {
     const response = await patch(invalid)
     assert.equal(response.status, 422)
-    assert.deepEqual(publicContent().serviceFlow, { fees: changed, plannerDepositTiers: editedContent.tiers.map(({ id, label }) => ({ id, label })) })
+    assert.deepEqual(publicContent().serviceFlow, { fees: changed, plannerDepositTiers: editedContent.tiers.map(({ id, label }) => ({ id, label })), plannerDepositContent: editedContent })
     assert.deepEqual(JSON.parse(await readFile(join(tempRoot, 'seed/site-data.json'), 'utf8')).settings.serviceFlowFees, savedBeforeInvalid)
   }
   const restored = await patch(defaults)
   assert.equal(restored.status, 200)
   assert.deepEqual((await restored.json()).serviceFlowFees, defaults)
-  assert.deepEqual(publicContent().serviceFlow, { fees: defaults, plannerDepositTiers: editedContent.tiers.map(({ id, label }) => ({ id, label })) })
+  assert.deepEqual(publicContent().serviceFlow, { fees: defaults, plannerDepositTiers: editedContent.tiers.map(({ id, label }) => ({ id, label })), plannerDepositContent: editedContent })
   assert.deepEqual((await fetch(`${base}/api/admin/settings`, { headers }).then((response) => response.json())).serviceFlowFees, defaults)
   const cacheResponse = await fetch(`${base}/api/content`)
   assert.match(cacheResponse.headers.get('cache-control'), /no-store/)
 
   malformedConfig = await startIsolatedServer({ serviceFlowFees: ['168', 368, 568, 668] })
   const malformedPublic = await fetch(`${malformedConfig.base}/api/content`).then((response) => response.json())
-  assert.deepEqual(malformedPublic.serviceFlow, { fees: defaults, plannerDepositTiers: plannerContent.tiers.map(({ id, label }) => ({ id, label })) })
+  assert.deepEqual(malformedPublic.serviceFlow, { fees: defaults, plannerDepositTiers: plannerContent.tiers.map(({ id, label }) => ({ id, label })), plannerDepositContent: plannerContent })
   const malformedLogin = await fetch(`${malformedConfig.base}/api/auth/login`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ password: 'test-admin-password' }) })
   assert.equal(malformedLogin.status, 200)
   const malformedToken = (await malformedLogin.json()).token

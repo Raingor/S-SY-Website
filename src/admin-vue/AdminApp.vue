@@ -104,6 +104,10 @@
                           <h3>定金详情页文案</h3>
                           <p class="field-help">仅编辑展示文案；金额仍由上方四档服务费与服务端订单快照决定。请勿填写未经确认的档位权益、交付或时效承诺。</p>
                           <div class="form-grid">
+                            <el-form-item label="费用标题"><el-input v-model="settings.plannerDepositContent.shared.title" maxlength="160"/></el-form-item>
+                            <el-form-item label="顶部说明" class="full-field"><el-input v-model="settings.plannerDepositContent.shared.feeNote" maxlength="500" type="textarea" :rows="2"/></el-form-item>
+                            <el-form-item label="费用提示框" class="full-field"><el-input v-model="settings.plannerDepositContent.shared.feePrompt" maxlength="500" type="textarea" :rows="2"/></el-form-item>
+                            <el-form-item label="按钮文案"><el-input v-model="settings.plannerDepositContent.shared.cta" maxlength="120"/></el-form-item>
                             <el-form-item label="共用眉题"><el-input v-model="settings.plannerDepositContent.shared.eyebrow" maxlength="120"/></el-form-item>
                             <el-form-item label="所选档位标签"><el-input v-model="settings.plannerDepositContent.shared.selected" maxlength="120"/></el-form-item>
                             <el-form-item label="金额标签"><el-input v-model="settings.plannerDepositContent.shared.amount" maxlength="120"/></el-form-item>

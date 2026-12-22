@@ -3,19 +3,23 @@ import { createHash, randomBytes } from 'node:crypto'
 export const PLANNER_DEPOSIT_CONTENT_DEFAULTS = Object.freeze({
   shared: Object.freeze({
     eyebrow: 'PLANNER SERVICE',
+    title: '旅行规划师｜定制行程方案费',
+    feeNote: '按计划出行天数选择对应档位，支付后启动专属行程定制服务。',
+    feePrompt: '此金额为行程方案设计服务费，可抵扣后续总服务费。',
+    cta: '支付定制方案费',
     selected: '所选服务档位',
     amount: '定金金额',
-    depositEmphasis: '此金额为服务定金，不是总服务费。',
+    depositEmphasis: '此金额为行程方案设计服务费，可抵扣后续总服务费。',
     rulesTitle: '费用说明',
-    ruleNonRefundable: '定金不可退。',
-    ruleCredit: '支付成功并经服务端确认后，定金全额抵扣后续总服务费。',
-    ruleStarts: '服务端确认支付成功后开始服务。',
+    ruleNonRefundable: '本费用为定制行程方案设计服务费。',
+    ruleCredit: '支付成功并经服务端确认后，该笔费用可全额抵扣后续总服务费。',
+    ruleStarts: '服务确认支付成功后开始定制工作。',
   }),
   tiers: Object.freeze([
-    Object.freeze({ id: 'tier-1d', label: '1 天', title: '旅行规划师服务定金', intro: '按计划出行天数选择对应档位，支付此定金后开始旅行规划师服务。', purposeTitle: '定金用途', purpose: '用于启动旅行规划师服务；服务端确认支付成功后开始服务。' }),
-    Object.freeze({ id: 'tier-2-5d', label: '2–5 天', title: '旅行规划师服务定金', intro: '按计划出行天数选择对应档位，支付此定金后开始旅行规划师服务。', purposeTitle: '定金用途', purpose: '用于启动旅行规划师服务；服务端确认支付成功后开始服务。' }),
-    Object.freeze({ id: 'tier-6-9d', label: '6–9 天', title: '旅行规划师服务定金', intro: '按计划出行天数选择对应档位，支付此定金后开始旅行规划师服务。', purposeTitle: '定金用途', purpose: '用于启动旅行规划师服务；服务端确认支付成功后开始服务。' }),
-    Object.freeze({ id: 'tier-10d-plus', label: '10 天以上', title: '旅行规划师服务定金', intro: '按计划出行天数选择对应档位，支付此定金后开始旅行规划师服务。', purposeTitle: '定金用途', purpose: '用于启动旅行规划师服务；服务端确认支付成功后开始服务。' }),
+    Object.freeze({ id: 'tier-1d', label: '1 天', title: '旅行规划师｜定制行程方案费', intro: '按计划出行天数选择对应档位，支付成功后开始规划师定制服务。', purposeTitle: '费用用途', purpose: '用于旅行规划师专属行程方案设计服务；服务端确认支付成功后启动定制工作。' }),
+    Object.freeze({ id: 'tier-2-5d', label: '2–5 天', title: '旅行规划师｜定制行程方案费', intro: '按计划出行天数选择对应档位，支付成功后开始规划师定制服务。', purposeTitle: '费用用途', purpose: '用于旅行规划师专属行程方案设计服务；服务端确认支付成功后启动定制工作。' }),
+    Object.freeze({ id: 'tier-6-9d', label: '6–9 天', title: '旅行规划师｜定制行程方案费', intro: '按计划出行天数选择对应档位，支付成功后开始规划师定制服务。', purposeTitle: '费用用途', purpose: '用于旅行规划师专属行程方案设计服务；服务端确认支付成功后启动定制工作。' }),
+    Object.freeze({ id: 'tier-10d-plus', label: '10 天以上', title: '旅行规划师｜定制行程方案费', intro: '按计划出行天数选择对应档位，支付成功后开始规划师定制服务。', purposeTitle: '费用用途', purpose: '用于旅行规划师专属行程方案设计服务；服务端确认支付成功后启动定制工作。' }),
   ]),
 })
 
