@@ -8,7 +8,7 @@ export const PLANNER_DEPOSIT_CONTENT_DEFAULTS = Object.freeze({
     feePrompt: '此金额为行程方案设计服务费，可抵扣后续总服务费。',
     cta: '支付定制方案费',
     selected: '所选服务档位',
-    amount: '定金金额',
+    amount: '方案费用',
     depositEmphasis: '此金额为行程方案设计服务费，可抵扣后续总服务费。',
     rulesTitle: '费用说明',
     ruleNonRefundable: '本费用为定制行程方案设计服务费。',
@@ -56,7 +56,7 @@ export const PLANNER_DEPOSIT_TERMS = Object.freeze({
   refundable: false,
   fullServiceFeeOffset: true,
   serviceStartsAfterVerifiedPayment: true,
-  description: '此款为定金，不是服务总价；定金不可退，后续确认的规划师服务费全额抵扣；经服务端确认支付后开始服务。',
+  description: '本费用为定制行程方案设计服务费；支付成功并经服务端确认后开始定制工作，该笔费用可全额抵扣后续总服务费。',
 })
 
 export function plannerQuoteVersion(serviceFees = []) {

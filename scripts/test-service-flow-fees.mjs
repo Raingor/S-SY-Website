@@ -11,7 +11,7 @@ const defaults = [168, 368, 568, 668]
 const changed = [188, 388, 588, 688]
 const sourceFiles = ['server.mjs', 'storage.mjs', 'admin-session.mjs', 'heritage-content.mjs', 'private-map.mjs', 'attraction-ai-fill.mjs', 'wechat-pay.mjs', 'planner-deposit.mjs']
 const plannerContent = {
-  shared: { eyebrow: 'PLANNER SERVICE', title: '旅行规划师｜定制行程方案费', feeNote: '按计划出行天数选择对应档位，支付后启动专属行程定制服务。', feePrompt: '此金额为行程方案设计服务费，可抵扣后续总服务费。', cta: '支付定制方案费', selected: '所选服务档位', amount: '定金金额', depositEmphasis: '此金额为行程方案设计服务费，可抵扣后续总服务费。', rulesTitle: '费用说明', ruleNonRefundable: '本费用为定制行程方案设计服务费。', ruleCredit: '支付成功并经服务端确认后，该笔费用可全额抵扣后续总服务费。', ruleStarts: '服务确认支付成功后开始定制工作。' },
+  shared: { eyebrow: 'PLANNER SERVICE', title: '旅行规划师｜定制行程方案费', feeNote: '按计划出行天数选择对应档位，支付后启动专属行程定制服务。', feePrompt: '此金额为行程方案设计服务费，可抵扣后续总服务费。', cta: '支付定制方案费', selected: '所选服务档位', amount: '方案费用', depositEmphasis: '此金额为行程方案设计服务费，可抵扣后续总服务费。', rulesTitle: '费用说明', ruleNonRefundable: '本费用为定制行程方案设计服务费。', ruleCredit: '支付成功并经服务端确认后，该笔费用可全额抵扣后续总服务费。', ruleStarts: '服务确认支付成功后开始定制工作。' },
   tiers: [
     { id: 'tier-1d', label: '1 天', title: '旅行规划师｜定制行程方案费', intro: '按计划出行天数选择对应档位，支付成功后开始规划师定制服务。', purposeTitle: '费用用途', purpose: '用于旅行规划师专属行程方案设计服务；服务端确认支付成功后启动定制工作。' },
     { id: 'tier-2-5d', label: '2–5 天', title: '旅行规划师｜定制行程方案费', intro: '按计划出行天数选择对应档位，支付成功后开始规划师定制服务。', purposeTitle: '费用用途', purpose: '用于旅行规划师专属行程方案设计服务；服务端确认支付成功后启动定制工作。' },
