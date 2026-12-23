@@ -1,0 +1,27 @@
+{
+  "date": "2026-12-15",
+  "branch": "codync/sy-gift-box-card",
+  "base": "d7258f3c18d9fd4bd2ccb1dae79cff26ea002e6d",
+  "storage": "temporary synthetic JSON on 127.0.0.1",
+  "exitCodes": {
+    "node --check server.mjs": 0,
+    "node --check scripts/test-shop-gifts.mjs": 0,
+    "npm run build": 0,
+    "npm run test:shop-gifts": 0,
+    "npm run test:shop-gifts -- --ui": 0,
+    "npm run test:shop-api": 0,
+    "npm run test:shop-order": 0,
+    "npm run test:shop-sku": 0,
+    "npm run test:shop-cart-favorites": 0,
+    "git diff --check": 0
+  },
+  "giftHttpPerRunExcludingHealthAndBrowser": {"200": 13, "201": 7, "401": 2, "404": 1, "422": 22},
+  "rejections422": {"SHOP_GIFT_BOX_INVALID": 7, "SHOP_GIFT_CARD_INVALID": 6, "SHOP_GIFT_NOTE_INVALID": 8, "SHOP_SKU_REQUIRED": 1},
+  "snapshot": {"giftBoxType": "standard", "giftBoxLabel": "标准礼盒", "giftCard": true, "status": "pending_confirm", "goodsFen": 2650, "shippingFen": 450, "discountFen": 0, "payableFen": 3100},
+  "verified": ["stock and orders unchanged after invalid requests", "buyer isolation", "legacy order unchanged on disk", "admin status patch preserves gifts", "buyer and admin lists and details after restart", "cancel restores stock"],
+  "browser": {"name": "Chrome headless", "viewport": [1440,1000], "image": "admin.png", "sha256": "7da783c857c5443111c7b048ba3577320b6d105f58c951918711930e5f142736"},
+  "indexAndDistSha256": "f4bb6880108beee8dd74d825ccaef5854196600462579ba4427bc9d197e94c57",
+  "seedSha256BeforeAndAfter": "3e2065858669957d3470d155e85752562e0ca37acf6b0b5ab1eee99245c587a8",
+  "priceMappingApplied": false,
+  "deployed": false
+}

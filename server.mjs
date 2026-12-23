@@ -1964,6 +1964,56 @@ function shopStatus(value, fallback = 'unpublished') {
   const text = String(value || '').trim()
   return SHOP_STATUSES.has(text) ? text : fallback
 }
+const SHOP_BADGES = new Set(['', 'hot', 'classic', 'gift'])
+const shopInteger = (value) => Number.isSafeInteger(value) && value >= 0 && value <= 1000000000
+const shopMoney = (value) => typeof value === 'number' && Number.isFinite(value) && value >= 0 && value <= 1000000
+function shopVariantError(input) {
+  if (Object.hasOwn(input, 'badge') && !SHOP_BADGES.has(input.badge)) return { code: 'SHOP_BADGE_INVALID', error: '商品角标只能为空、hot、classic、gift' }
+  if (Object.hasOwn(input, 'salesCount') && !shopInteger(input.salesCount)) return { code: 'SHOP_SALES_COUNT_INVALID', error: '展示销量须为 0–1000000000 的整数' }
+  const schema = Object.hasOwn(input, 'specSchema') ? input.specSchema : []
+  const skus = Object.hasOwn(input, 'skus') ? input.skus : []
+  const fail = (code, error) => ({ code, error })
+  const validText = (s) => typeof s === 'string' && s === s.trim() && s.length > 0 && s.length <= 40
+  if (!Array.isArray(schema) || schema.length > 6) return fail('SHOP_SPEC_SCHEMA_INVALID', '规格维度须为数组，最多 6 个')
+  const names = new Set()
+  for (const dimension of schema) {
+    if (!dimension || !validText(dimension.name) || ['__proto__', 'constructor', 'prototype'].includes(dimension.name) || names.has(dimension.name) || !Array.isArray(dimension.options) || !dimension.options.length || dimension.options.length > 30 || dimension.options.some((s) => !validText(s)) || new Set(dimension.options).size !== dimension.options.length) return fail('SHOP_SPEC_SCHEMA_INVALID', '规格名和值须非空、唯一，每个维度 1–30 个选项')
+    names.add(dimension.name)
+  }
+  if (!Array.isArray(skus) || skus.length > 100) return fail('SHOP_SKU_INVALID', 'SKU 须为数组，最多 100 个')
+  if (skus.length && !schema.length) return fail('SHOP_SPEC_SCHEMA_INVALID', '有 SKU 时必须提供规格维度')
+  const ids = new Set(), combinations = new Set()
+  for (const sku of skus) {
+    if (!sku || typeof sku.id !== 'string' || !/^[a-zA-Z0-9_-]{1,100}$/.test(sku.id) || ids.has(sku.id)) return fail('SHOP_SKU_INVALID', 'SKU ID 须为 1–100 位字母数字、横线或下划线，商品内唯一')
+    ids.add(sku.id)
+    if (typeof sku.name !== 'string' || !sku.name.trim() || sku.name.length > 120 || !shopMoney(sku.priceCny) || !shopInteger(sku.stock) || (sku.originalPriceCny != null && !shopMoney(sku.originalPriceCny)) || (sku.image != null && sku.image !== '' && !shopImageValue(sku.image))) return fail('SHOP_SKU_INVALID', '请填写 SKU 名称、合法元价格、整数库存和图片地址')
+    if (!sku.specs || typeof sku.specs !== 'object' || Array.isArray(sku.specs) || Object.keys(sku.specs).length !== schema.length || schema.some((d) => !Object.hasOwn(sku.specs, d.name) || !d.options.includes(sku.specs[d.name]))) return fail('SHOP_SKU_SPECS_INVALID', 'SKU 规格必须恰好覆盖全部维度，且值属于选项')
+    const key = JSON.stringify(schema.map((d) => sku.specs[d.name]))
+    if (combinations.has(key)) return fail('SHOP_SKU_SPECS_INVALID', '同一规格组合不能重复')
+    combinations.add(key)
+  }
+  return null
+}
+function shopAvailability(product) {
+  const skus = product.skus || []
+  return { priceFromFen: skus.length ? Math.min(...skus.map((s) => s.priceFen)) : product.priceFen, inStock: skus.length ? skus.some((s) => s.stock > 0) : product.stock > 0 }
+}
+function normalizeShopProfile(input = {}) {
+  if (!input || typeof input !== 'object' || Array.isArray(input)) input = {}
+  const text = (key, max) => String(input[key] ?? '').trim().slice(0, max)
+  return { name: text('name', 120), logo: shopImageValue(input.logo), announcement: text('announcement', 500), followerCount: shopInteger(input.followerCount) ? input.followerCount : 0, servicePhone: text('servicePhone', 40), serviceWechat: text('serviceWechat', 80), promises: Array.from({ length: 3 }, (_, i) => String(input.promises?.[i] ?? '').trim().slice(0, 100)), shippingLabel: String(input.shippingLabel ?? '顺丰快递').trim().slice(0, 80), shippingNote: String(input.shippingNote ?? '预计 48 小时内发出').trim().slice(0, 200), freeShipping: input.freeShipping !== false, shippingFeeCny: shopPrice(input.shippingFeeCny) ?? 0 }
+}
+function shopProfileError(input) {
+  const limits = { name: 120, announcement: 500, servicePhone: 40, serviceWechat: 80, shippingLabel: 80, shippingNote: 200 }
+  if (Object.entries(limits).some(([key, max]) => typeof input[key] !== 'string' || input[key].length > max) || !Array.isArray(input.promises) || input.promises.length !== 3 || input.promises.some((s) => typeof s !== 'string' || s.length > 100) || !shopInteger(input.followerCount) || typeof input.freeShipping !== 'boolean' || !shopMoney(input.shippingFeeCny) || typeof input.logo !== 'string' || (input.logo && !shopImageValue(input.logo))) return '店铺字段类型或长度不合法；承诺须恰好三条，运费为 0–1000000 元'
+  return ''
+}
+// 仍可取消的订单必须能按原库存桶回补；禁止删掉或改换该 SKU 的身份。
+function shopInventoryReferenceError(data, previous, next) {
+  const lines = (data.shopOrders || []).filter((o) => ['pending_confirm', 'confirmed'].includes(o.status)).flatMap((o) => o.items || []).filter((l) => l.productId === previous.id)
+  if (lines.some((l) => !next || (l.skuId && (!(next.skus || []).some((s) => s.id === l.skuId && JSON.stringify(Object.entries(s.specs || {}).sort()) === JSON.stringify(Object.entries(l.specs || {}).sort())))))) return { code: 'SHOP_SKU_IN_USE', error: '仍有可取消订单引用该商品或 SKU，请先处理订单；不可删除或改变规格身份' }
+  return null
+}
 function normalizeShopCategory(input = {}, existing = null) {
   const now = new Date().toISOString()
   const sortRaw = Number(input.sort ?? existing?.sort ?? 0)
@@ -1988,6 +2038,12 @@ function normalizeShopProduct(input = {}, existing = null) {
     .map((section) => ({ image: shopImageValue(section?.image), html: String(section?.html ?? '').slice(0, 20000) }))
     .filter((section) => section.image || section.html.trim())
   const sortRaw = Number(input.sort ?? existing?.sort ?? 0)
+  const specSchema = (input.specSchema ?? existing?.specSchema ?? []).map((d) => ({ name: d.name, options: [...d.options] }))
+  const skus = (input.skus ?? existing?.skus ?? []).map((s) => {
+    const price = shopPrice(s.priceCny) ?? 0
+    const original = shopPrice(s.originalPriceCny)
+    return { id: s.id, name: s.name, specs: Object.fromEntries(specSchema.map((d) => [d.name, s.specs[d.name]])), priceCny: price, priceFen: Math.round(price * 100), originalPriceCny: original != null && original > price ? original : null, originalPriceFen: original != null && original > price ? Math.round(original * 100) : null, stock: s.stock, image: shopImageValue(s.image) }
+  })
   return {
     id: String(input.id || existing?.id || id('shop-product')).trim(),
     title: String(input.title ?? existing?.title ?? '').trim().slice(0, 120),
@@ -1999,7 +2055,11 @@ function normalizeShopProduct(input = {}, existing = null) {
     coverImage: images[0] || '',
     categoryId: String(input.categoryId ?? existing?.categoryId ?? '').trim(),
     stock,
-    inStock: stock > 0,
+    badge: SHOP_BADGES.has(input.badge ?? existing?.badge) ? (input.badge ?? existing?.badge) : '',
+    salesCount: shopInteger(input.salesCount ?? existing?.salesCount) ? (input.salesCount ?? existing?.salesCount) : 0,
+    specSchema,
+    skus,
+    ...shopAvailability({ skus, stock, priceFen: Math.round(priceCny * 100) }),
     detailSections,
     status: shopStatus(input.status, existing ? shopStatus(existing.status) : 'unpublished'),
     sort: Number.isFinite(sortRaw) ? Math.max(0, Math.trunc(sortRaw)) : 0,
@@ -2036,7 +2096,11 @@ function publicShopProduct(item) {
     images: (item.images || []).map((image) => imageUrl(image) || '').filter(Boolean),
     categoryId: item.categoryId,
     stock: item.stock,
-    inStock: item.inStock === true,
+    badge: item.badge || '',
+    salesCount: item.salesCount || 0,
+    specSchema: item.specSchema || [],
+    skus: (item.skus || []).map((sku) => ({ ...sku, image: imageUrl(sku.image) || '' })),
+    ...shopAvailability(item),
     detailSections: sections,
     detailHtml: sections.map((section) => section.html).join(''),
     sort: item.sort,
@@ -2069,8 +2133,8 @@ function shopSortProducts(rows, sortKey) {
   // （否则同毫秒创建的商品在分页边界会时有时无）。
   const byId = (a, b) => String(a.id || '').localeCompare(String(b.id || ''))
   if (sortKey === 'newest') return list.sort((a, b) => createdValue(b) - createdValue(a) || sortValue(a) - sortValue(b) || byId(a, b))
-  if (sortKey === 'price-asc') return list.sort((a, b) => Number(a.priceCny || 0) - Number(b.priceCny || 0) || sortValue(a) - sortValue(b) || byId(a, b))
-  if (sortKey === 'price-desc') return list.sort((a, b) => Number(b.priceCny || 0) - Number(a.priceCny || 0) || sortValue(a) - sortValue(b) || byId(a, b))
+  if (sortKey === 'price-asc') return list.sort((a, b) => shopAvailability(a).priceFromFen - shopAvailability(b).priceFromFen || sortValue(a) - sortValue(b) || byId(a, b))
+  if (sortKey === 'price-desc') return list.sort((a, b) => shopAvailability(b).priceFromFen - shopAvailability(a).priceFromFen || sortValue(a) - sortValue(b) || byId(a, b))
   return list.sort((a, b) => sortValue(a) - sortValue(b) || createdValue(b) - createdValue(a) || byId(a, b))
 }
 // 分页参数收敛：只接受「整数」文本，非整数 / 非数字 / 空值一律回落默认值，绝不静默截断
@@ -2089,7 +2153,105 @@ function shopPagination(searchParams, { defaultSize, maxSize }) {
   const pageSize = sizeValue != null && sizeValue >= 1 ? Math.min(maxSize, sizeValue) : defaultSize
   return { page, pageSize }
 }
+function shopCanPurchaseCategory(data, product) {
+  if (!product?.categoryId) return true
+  const category = (data.shopCategories || []).find((item) => item.id === product.categoryId)
+  return !category || category.status === 'published'
+}
+function shopPurchaseSource(data, productId, skuId) {
+  const product = (data.shopProducts || []).find((item) => item.id === productId)
+  if (!product || product.status !== 'published') return { error: 'SHOP_PRODUCT_NOT_FOUND', message: '商品不存在或已下架', productId }
+  const skus = Array.isArray(product.skus) ? product.skus : []
+  const sku = skuId ? skus.find((item) => item.id === skuId) : null
+  if (skuId && !sku) return { error: 'SHOP_SKU_NOT_FOUND', message: 'SKU 不存在或不属于该商品', productId, skuId }
+  if (!skuId && skus.length) return { error: 'SHOP_SKU_REQUIRED', message: '请选择商品规格', productId }
+  if (!shopCanPurchaseCategory(data, product)) return { error: 'SHOP_PRODUCT_NOT_FOUND', message: '商品所属分类已隐藏，暂不可购买', productId }
+  return { product, sku, source: sku || product }
+}
+function shopRequestedQuantity(value) {
+  if ((typeof value !== 'number' && typeof value !== 'string') || (typeof value === 'string' && !value.trim())) return null
+  const quantity = Number(value)
+  return Number.isSafeInteger(quantity) && quantity >= 1 && quantity <= SHOP_ORDER_MAX_QUANTITY ? quantity : null
+}
+function shopCartKey(productId, skuId = '') { return JSON.stringify([productId, skuId]) }
+function shopCartForUser(data, userId, create = false) {
+  if (!Array.isArray(data.shopCarts)) data.shopCarts = []
+  let cart = data.shopCarts.find((item) => item?.userId === userId)
+  if (!cart && create) {
+    cart = { userId, items: [], updatedAt: new Date().toISOString() }
+    data.shopCarts.push(cart)
+  }
+  if (cart && !Array.isArray(cart.items)) cart.items = []
+  return cart || null
+}
+function shopCartLineView(data, line) {
+  const productId = String(line?.productId || '')
+  const skuId = String(line?.skuId || '')
+  const product = (data.shopProducts || []).find((item) => item.id === productId)
+  const publishedProduct = product?.status === 'published' ? product : null
+  const sku = publishedProduct && skuId ? (publishedProduct.skus || []).find((item) => item.id === skuId) || null : null
+  let source = null
+  let error = null
+  if (!publishedProduct) error = { code: 'SHOP_PRODUCT_NOT_FOUND', error: '商品不存在或已下架' }
+  else if (skuId && !sku) error = { code: 'SHOP_SKU_NOT_FOUND', error: 'SKU 不存在或不属于该商品' }
+  else if (!skuId && (publishedProduct.skus || []).length) error = { code: 'SHOP_SKU_REQUIRED', error: '该商品需要选择规格' }
+  else {
+    source = sku || publishedProduct
+    if (!shopCanPurchaseCategory(data, publishedProduct)) error = { code: 'SHOP_PRODUCT_NOT_FOUND', error: '商品所属分类已隐藏，暂不可购买' }
+  }
+  const quantity = shopRequestedQuantity(line?.quantity)
+  if (!error && quantity == null) error = { code: 'SHOP_CART_INVALID_QUANTITY', error: '购物车数量需为 1–99 的整数' }
+  const stockAvailable = source ? Math.max(0, Math.trunc(Number(source.stock) || 0)) : null
+  if (!error && quantity > stockAvailable) error = { code: 'SHOP_ORDER_STOCK_INSUFFICIENT', error: '当前可售库存不足', available: stockAvailable }
+  const priceFen = source && Number.isSafeInteger(source.priceFen) ? source.priceFen : source && Number.isFinite(Number(source.priceCny)) ? Math.round(Number(source.priceCny) * 100) : null
+  const imageUrl = optimizedPublicImageUrl
+  return {
+    productId,
+    skuId,
+    quantity: quantity ?? line?.quantity,
+    selected: line?.selected === true,
+    createdAt: line?.createdAt || null,
+    updatedAt: line?.updatedAt || null,
+    product: publishedProduct ? { id: publishedProduct.id, title: publishedProduct.title, subtitle: publishedProduct.subtitle || '', coverImage: imageUrl(publishedProduct.coverImage) || '', categoryId: publishedProduct.categoryId || '', specSchema: publishedProduct.specSchema || [] } : null,
+    sku: sku ? { id: sku.id, name: sku.name, specs: { ...sku.specs }, image: imageUrl(sku.image) || '' } : null,
+    unitPriceFen: priceFen,
+    unitPriceCny: priceFen == null ? null : priceFen / 100,
+    lineFen: priceFen == null || quantity == null ? null : priceFen * quantity,
+    lineCny: priceFen == null || quantity == null ? null : priceFen * quantity / 100,
+    stockAvailable,
+    availability: error ? { available: false, code: error.code, error: error.error, ...(error.available != null ? { availableQuantity: error.available } : {}) } : { available: true, code: null, error: null },
+  }
+}
+function publicShopCart(data, cart = null) {
+  const items = (cart?.items || []).map((line) => shopCartLineView(data, line))
+  const selectedAvailable = items.filter((line) => line.selected && line.availability.available)
+  const selectedGoodsFen = selectedAvailable.reduce((sum, line) => sum + line.lineFen, 0)
+  return {
+    items,
+    total: items.length,
+    updatedAt: cart?.updatedAt || null,
+    selectedLineCount: selectedAvailable.length,
+    selectedQuantity: selectedAvailable.reduce((sum, line) => sum + line.quantity, 0),
+    selectedUnavailableCount: items.filter((line) => line.selected && !line.availability.available).length,
+    selectedGoodsFen,
+    selectedGoodsCny: selectedGoodsFen / 100,
+  }
+}
+function publicShopFavorite(data, favorite) {
+  const product = (data.shopProducts || []).find((item) => item.id === favorite.productId)
+  const publicProduct = product?.status === 'published' ? publicShopProduct(product) : null
+  const categoryHidden = Boolean(product && publicProduct && !shopCanPurchaseCategory(data, product))
+  return {
+    productId: favorite.productId,
+    createdAt: favorite.createdAt || null,
+    product: publicProduct,
+    available: Boolean(publicProduct),
+    canOrder: Boolean(publicProduct && !categoryHidden && shopAvailability(product).inStock),
+    availabilityCode: !publicProduct ? 'SHOP_PRODUCT_NOT_FOUND' : categoryHidden ? 'SHOP_PRODUCT_NOT_FOUND' : shopAvailability(product).inStock ? null : 'SHOP_ORDER_STOCK_INSUFFICIENT',
+  }
+}
 // ---- 商品订单（订单入库 + 后台订单管理；不含在线支付）----
+
 // 付款由客服 / 线下确认，因此状态机从「待确认」开始，不出现 pending-payment / 退款态。
 // 金额一律由服务端按 shopProducts 当前售价重算，前端提交的任何价格字段都不会被采信。
 const SHOP_ORDER_STATUSES = ['pending_confirm', 'confirmed', 'shipped', 'completed', 'cancelled']
@@ -2104,15 +2266,35 @@ const SHOP_ORDER_TRANSITIONS = {
 }
 const SHOP_DELIVERY_METHODS = ['express', 'pickup']
 const SHOP_DELIVERY_LABELS = { express: '快递配送', pickup: '到店自提' }
-// 「种类」与「行数」是两个不同的上限：种类先按 productId 合并再判（≤20 种），
+// 「种类」与「行数」是两个不同的上限：种类先按 productId/skuId 合并再判（≤20 种），
 // 行数只作为防滥用上限（更宽，≤100 行），两者错误码与文案各自独立，不能混用。
 const SHOP_ORDER_MAX_KINDS = 20
 const SHOP_ORDER_MAX_LINES = 100
+const SHOP_GIFT_OPTIONS = {
+  boxTypes: [{ type: 'standard', label: '标准礼盒' }],
+  cardEnabled: true,
+  noteMaxLength: 200,
+}
+function shopOrderGift(input) {
+  const { giftBoxType = '', giftCard, giftNote = '' } = input
+  const box = SHOP_GIFT_OPTIONS.boxTypes.find(({ type }) => type === giftBoxType)
+  if (giftBoxType !== '' && !box) return { code: 'SHOP_GIFT_BOX_INVALID', error: '请选择有效的礼盒类型' }
+  if (giftCard !== undefined && typeof giftCard !== 'boolean') return { code: 'SHOP_GIFT_CARD_INVALID', error: '请选择是否附祝福卡' }
+  if (typeof giftNote !== 'string') return { code: 'SHOP_GIFT_NOTE_INVALID', error: '赠言必须是文本' }
+  const note = giftNote.trim()
+  if (giftCard === false && note) return { code: 'SHOP_GIFT_CARD_INVALID', error: '填写赠言时请勾选祝福卡' }
+  // 旧客户端只提交 giftNote，沿用截断语义。按码点计数以免切断 emoji。
+  const limit = SHOP_GIFT_OPTIONS.noteMaxLength
+  const characters = Array.from(note.slice(0, limit * 2 + 1))
+  if (characters.length > limit && (giftCard !== undefined || input.giftBoxType !== undefined)) {
+    return { code: 'SHOP_GIFT_NOTE_INVALID', error: `赠言最多 ${limit} 字` }
+  }
+  return { giftBoxType, giftBoxLabel: box?.label || '', giftCard: giftCard ?? null, giftNote: characters.slice(0, limit).join('') }
+}
 const SHOP_ORDER_MAX_QUANTITY = 99
 
-// 同一个 Node 进程内的订单写锁：下单 / 取消都排进同一条 promise 链串行执行，
-// 所以「校验库存 → 扣减库存 → 落库」之间不会插入另一笔订单，不会超卖。
-// 单进程部署（本服务即单个 systemd 进程）下这个保证是完整的。
+// 商品、店铺、订单、购物车与收藏写入共用此 Node 进程内的 Promise 链，避免并发整 payload 保存互相覆盖。
+// 这不是跨进程/多实例锁；多实例部署需改用数据库事务或原子写入。
 let shopOrderWriteChain = Promise.resolve()
 function withShopOrderLock(task) {
   const run = shopOrderWriteChain.then(task, task)
@@ -2148,17 +2330,9 @@ function shopOrderAddressError(address = {}) {
   if (!address.detail) return '请填写详细收货地址'
   return ''
 }
-// 数量必须是正整数：不做 Math.trunc（1.9 曾被静默按 1 件成交、扣 1 件库存）。
-// 数字须为整数；字符串只接受纯数字文本（"3"）；布尔 / null / 对象等脏值一律非法。
-function shopOrderQuantity(value) {
-  if (typeof value === 'number') return Number.isInteger(value) ? value : NaN
-  if (typeof value === 'string') {
-    const text = value.trim()
-    return /^\d+$/.test(text) ? Number(text) : NaN
-  }
-  return NaN
-}
-// 前端只提交 productId + quantity；标题、封面、单价全部取服务端商品当前值。
+// 前端只提交 productId + optional skuId + quantity；标题、封面、单价全部取服务端商品当前值。
+// 「种类」与「行数」是两个不同的上限：种类先按 productId/skuId 合并再判（≤20 种），
+// 行数只作为防滥用上限（更宽，≤100 行），两者错误码与文案各自独立，不能混用。
 function shopOrderLines(data, rawItems) {
   const list = Array.isArray(rawItems) ? rawItems : []
   if (!list.length) return { error: 'SHOP_ORDER_EMPTY', message: '请至少选择一件商品' }
@@ -2166,41 +2340,52 @@ function shopOrderLines(data, rawItems) {
   const merged = new Map()
   for (const entry of list) {
     const productId = String(entry?.productId ?? '').trim()
-    const quantity = shopOrderQuantity(entry?.quantity)
+    const skuId = String(entry?.skuId ?? '').trim()
     if (!productId) return { error: 'SHOP_ORDER_INVALID_ITEM', message: '商品 ID 不能为空' }
-    if (!Number.isInteger(quantity) || quantity < 1 || quantity > SHOP_ORDER_MAX_QUANTITY) return { error: 'SHOP_ORDER_INVALID_QUANTITY', message: `商品数量需为 1–${SHOP_ORDER_MAX_QUANTITY} 的整数`, productId }
-    merged.set(productId, (merged.get(productId) || 0) + quantity)
+    const quantity = shopRequestedQuantity(entry?.quantity)
+    if (quantity == null) return { error: 'SHOP_ORDER_INVALID_QUANTITY', message: `商品数量需为 1–${SHOP_ORDER_MAX_QUANTITY} 的整数`, productId }
+    const key = JSON.stringify([productId, skuId])
+    const row = merged.get(key) || { productId, skuId, quantity: 0 }
+    row.quantity += quantity
+    merged.set(key, row)
   }
-  // 先按 productId 合并数量，再判「种类数」：21 行但只有 2 种商品是合法的。
   if (merged.size > SHOP_ORDER_MAX_KINDS) return { error: 'SHOP_ORDER_TOO_MANY_ITEMS', message: `一次最多下 ${SHOP_ORDER_MAX_KINDS} 种商品（同一商品可提交多行，数量会合并）` }
-  const products = publicShopProducts(data)
   const lines = []
-  for (const [productId, quantity] of merged) {
-    const product = products.find((item) => item.id === productId)
-    if (!product) return { error: 'SHOP_PRODUCT_NOT_FOUND', message: '商品不存在或已下架', productId }
-    if (quantity > SHOP_ORDER_MAX_QUANTITY) return { error: 'SHOP_ORDER_INVALID_QUANTITY', message: `同一商品合计数量不能超过 ${SHOP_ORDER_MAX_QUANTITY} 件`, productId }
-    const priceFen = Math.round(Number(product.priceCny) * 100)
+  for (const { productId, skuId, quantity } of merged.values()) {
+    const resolved = shopPurchaseSource(data, productId, skuId)
+    if (resolved.error) return { error: resolved.error, message: resolved.message, productId, ...(resolved.skuId ? { skuId: resolved.skuId } : {}) }
+    const { product, sku, source } = resolved
+    if (quantity > SHOP_ORDER_MAX_QUANTITY) return { error: 'SHOP_ORDER_INVALID_QUANTITY', message: `同一商品规格数量需在 1–${SHOP_ORDER_MAX_QUANTITY} 之间`, productId }
+    const priceFen = Math.round(Number(source.priceCny) * 100)
     if (!Number.isFinite(priceFen) || priceFen < 0) return { error: 'SHOP_PRODUCT_PRICE_UNAVAILABLE', message: '商品价格异常，暂时无法下单', productId }
-    const stock = Math.max(0, Math.trunc(Number(product.stock) || 0))
-    if (quantity > stock) return { error: 'SHOP_ORDER_STOCK_INSUFFICIENT', message: `${product.title || '商品'}库存不足（剩余 ${stock} 件）`, productId, available: stock }
-    lines.push({ product, quantity, priceFen })
+    const stock = Math.max(0, Math.trunc(Number(source.stock) || 0))
+    if (quantity > stock) return { error: 'SHOP_ORDER_STOCK_INSUFFICIENT', message: '商品规格库存不足', productId, skuId, available: stock }
+    lines.push({ product, sku, source, quantity, priceFen })
   }
   return { lines }
 }
 function shopOrderFromLines(user, lines, meta = {}) {
   const now = new Date().toISOString()
-  const items = lines.map(({ product, quantity, priceFen }) => ({
+  const items = lines.map(({ product, sku, quantity, priceFen }) => ({
     productId: product.id,
     title: product.title,
-    coverImage: product.coverImage || '',
-    priceCny: Number(product.priceCny) || 0,
+    skuId: sku?.id || '',
+    skuName: sku?.name || '',
+    specs: sku ? { ...sku.specs } : {},
+    specSchema: sku ? structuredClone(product.specSchema) : [],
+    coverImage: sku?.image || product.coverImage || '',
+    priceCny: priceFen / 100,
     priceFen,
     quantity,
     lineFen: priceFen * quantity,
     lineCny: Math.round(priceFen * quantity) / 100,
-    originalPriceFen: product.originalPriceCny != null && Math.round(Number(product.originalPriceCny) * 100) > priceFen ? Math.round(Number(product.originalPriceCny) * 100) : null,
+    originalPriceFen: (sku || product).originalPriceCny != null && Math.round(Number((sku || product).originalPriceCny) * 100) > priceFen ? Math.round(Number((sku || product).originalPriceCny) * 100) : null,
   }))
-  const totalFen = items.reduce((sum, item) => sum + item.lineFen, 0)
+  const goodsFen = items.reduce((sum, item) => sum + item.lineFen, 0)
+  const profile = normalizeShopProfile(meta.shopProfile)
+  const shippingFen = meta.delivery === 'pickup' || profile.freeShipping ? 0 : Math.round(profile.shippingFeeCny * 100)
+  const totalFen = goodsFen + shippingFen
+  const feeBreakdown = { goodsFen, goodsCny: goodsFen / 100, shippingFen, shippingCny: shippingFen / 100, discountFen: 0, discountCny: 0, payableFen: totalFen, payableCny: totalFen / 100 }
   const originalTotalFen = items.reduce((sum, item) => sum + (item.originalPriceFen ?? item.priceFen) * item.quantity, 0)
   return {
     id: id('shop-order'),
@@ -2208,13 +2393,15 @@ function shopOrderFromLines(user, lines, meta = {}) {
     userId: user.id,
     openid: user.openid || '',
     items,
+    shopSnapshot: { name: profile.name, shippingLabel: profile.shippingLabel, shippingNote: profile.shippingNote, freeShipping: profile.freeShipping },
+    feeBreakdown,
     totalFen,
     totalCny: Math.round(totalFen) / 100,
     originalTotalFen,
     originalTotalCny: Math.round(originalTotalFen) / 100,
     address: meta.address || shopOrderAddress({}),
     delivery: meta.delivery || 'express',
-    giftNote: String(meta.giftNote || '').slice(0, 200),
+    ...meta.gift,
     remark: String(meta.remark || '').slice(0, 500),
     status: 'pending_confirm',
     statusHistory: [{ status: 'pending_confirm', at: now, actorType: 'user', actorId: user.id, actorName: user.nickname || user.id, note: '买家提交订单' }],
@@ -2230,15 +2417,21 @@ function publicShopOrder(order) {
     orderNo: order.orderNo || '',
     items: (order.items || []).map((item) => ({
       productId: item.productId,
+      skuId: item.skuId || '',
+      skuName: item.skuName || '',
+      specs: item.specs || {},
+      specSchema: item.specSchema || [],
       title: item.title,
       coverImage: imageUrl(item.coverImage) || '',
       priceCny: item.priceCny,
       priceFen: item.priceFen,
       quantity: item.quantity,
       lineFen: item.lineFen,
-      lineCny: Math.round(Number(item.lineFen) || 0) / 100,
+      lineCny: Math.round(Number(item.lineCny ?? (Number(item.lineFen) || 0) / 100) * 100) / 100,
       originalPriceFen: item.originalPriceFen ?? null,
     })),
+    shopSnapshot: order.shopSnapshot || null,
+    feeBreakdown: order.feeBreakdown || { goodsFen: order.totalFen, goodsCny: order.totalCny, shippingFen: 0, shippingCny: 0, discountFen: 0, discountCny: 0, payableFen: order.totalFen, payableCny: order.totalCny },
     totalFen: order.totalFen,
     totalCny: order.totalCny,
     originalTotalFen: order.originalTotalFen,
@@ -2246,6 +2439,9 @@ function publicShopOrder(order) {
     address: order.address,
     delivery: order.delivery,
     deliveryLabel: SHOP_DELIVERY_LABELS[order.delivery] || order.delivery,
+    giftBoxType: order.giftBoxType || '',
+    giftBoxLabel: order.giftBoxLabel || '',
+    giftCard: order.giftCard ?? null,
     giftNote: order.giftNote || '',
     remark: order.remark || '',
     status: order.status,
@@ -2292,9 +2488,10 @@ function applyShopOrderStatus(data, order, next, actor = {}, note = '') {
       const product = products.find((row) => row.id === item.productId)
       if (!product) continue
       const quantity = Math.max(0, Math.trunc(Number(item.quantity) || 0))
-      const stock = Math.max(0, Math.trunc(Number(product.stock) || 0)) + quantity
-      product.stock = stock
-      product.inStock = stock > 0
+      const source = item.skuId ? (product.skus || []).find((s) => s.id === item.skuId) : product
+      if (!source) throw new Error('SKU inventory reference missing: ' + item.skuId)
+      source.stock = Math.max(0, Math.trunc(Number(source.stock) || 0)) + quantity
+      Object.assign(product, shopAvailability(product))
       product.updatedAt = now
     }
     order.cancelledAt = now
@@ -2789,7 +2986,153 @@ const server = http.createServer(async (req, res) => {
       const items = sorted.slice(start, start + pageSize).map(publicShopProduct)
       return json(res, 200, { items, total: sorted.length, page, pageSize, sort: sortKey, categoryId, hasMore: start + items.length < sorted.length })
     }
+    if (url.pathname === '/api/miniprogram/shop/profile' && method === 'GET') {
+      const profile = normalizeShopProfile(readData().shopProfile)
+      return json(res, 200, { profile: { ...profile, logo: optimizedPublicImageUrl(profile.logo) || '' }, giftOptions: SHOP_GIFT_OPTIONS })
+    }
+    // ---- 服务端购物车与收藏（用户令牌、整 payload 持久化）----
+    const shopCartPath = '/api/miniprogram/shop/cart'
+    const shopCartItemsPath = `${shopCartPath}/items`
+    const shopCartSelectionPath = `${shopCartPath}/selection`
+    const shopFavoritesPath = '/api/miniprogram/shop/favorites'
+    const shopFavoriteMatch = url.pathname.match(/^\/api\/miniprogram\/shop\/favorites\/([^/]+)$/)
+    if (url.pathname === shopCartPath || url.pathname === shopCartItemsPath || url.pathname === shopCartSelectionPath || url.pathname === shopFavoritesPath || shopFavoriteMatch) {
+      const needsBody = (url.pathname === shopCartItemsPath && ['POST', 'PATCH'].includes(method)) || (url.pathname === shopCartSelectionPath && method === 'PATCH') || (url.pathname === shopFavoritesPath && method === 'POST')
+      const parsedInput = needsBody ? await body(req) : {}
+      const input = parsedInput && typeof parsedInput === 'object' && !Array.isArray(parsedInput) ? parsedInput : {}
+      const outcome = await withShopOrderLock(async () => {
+        const data = readData()
+        const user = miniProgramUserFromRequest(req, data)
+        if (!user) return { status: 401, body: { code: 'MINIPROGRAM_LOGIN_REQUIRED', error: '请先微信登录' } }
+        if (url.pathname === shopCartPath) {
+          if (method !== 'GET') return { status: 405, body: { error: 'method not allowed' } }
+          return { status: 200, body: { cart: publicShopCart(data, shopCartForUser(data, user.id)) } }
+        }
+        if (url.pathname === shopCartItemsPath) {
+          if (method === 'POST') {
+            if (typeof input.productId !== 'string' || !input.productId.trim() || (input.skuId != null && typeof input.skuId !== 'string')) return { status: 422, body: { code: 'SHOP_CART_INVALID_ITEM', error: '请提供有效的商品 ID 和 SKU ID' } }
+            const productId = input.productId.trim()
+            const skuId = String(input.skuId ?? '').trim()
+            const quantity = shopRequestedQuantity(input.quantity)
+            if (quantity == null) return { status: 422, body: { code: 'SHOP_CART_INVALID_QUANTITY', error: '购物车数量需为 1–99 的整数' } }
+            const resolved = shopPurchaseSource(data, productId, skuId)
+            if (resolved.error) return { status: 422, body: { code: resolved.error, error: resolved.message, productId, ...(resolved.skuId ? { skuId: resolved.skuId } : {}) } }
+            const cart = shopCartForUser(data, user.id, true)
+            const key = shopCartKey(productId, skuId)
+            let line = cart.items.find((item) => shopCartKey(item.productId, item.skuId || '') === key)
+            const currentQuantity = line ? shopRequestedQuantity(line.quantity) : 0
+            if (line && currentQuantity == null) return { status: 422, body: { code: 'SHOP_CART_INVALID_QUANTITY', error: '购物车已有数量异常，请先删除该商品' } }
+            const nextQuantity = currentQuantity + quantity
+            if (nextQuantity > SHOP_ORDER_MAX_QUANTITY) return { status: 422, body: { code: 'SHOP_CART_INVALID_QUANTITY', error: '同一商品规格累计数量需为 1–99 的整数', productId, skuId } }
+            const available = Math.max(0, Math.trunc(Number(resolved.source.stock) || 0))
+            if (nextQuantity > available) return { status: 422, body: { code: 'SHOP_ORDER_STOCK_INSUFFICIENT', error: '当前可售库存不足', productId, ...(skuId ? { skuId } : {}), available } }
+            const now = new Date().toISOString()
+            if (line) { line.quantity = nextQuantity; line.updatedAt = now }
+            else {
+              line = { productId, skuId, quantity, selected: true, createdAt: now, updatedAt: now }
+              cart.items.push(line)
+            }
+            cart.updatedAt = now
+            await saveData(data)
+            return { status: 200, body: { cart: publicShopCart(data, cart) } }
+          }
+          if (method === 'PATCH') {
+            if (typeof input.productId !== 'string' || !input.productId.trim() || (input.skuId != null && typeof input.skuId !== 'string')) return { status: 422, body: { code: 'SHOP_CART_INVALID_ITEM', error: '请提供有效的商品 ID 和 SKU ID' } }
+            const productId = input.productId.trim()
+            const skuId = String(input.skuId ?? '').trim()
+            const hasQuantity = Object.hasOwn(input, 'quantity')
+            const hasSelected = Object.hasOwn(input, 'selected')
+            if (!hasQuantity && !hasSelected) return { status: 422, body: { code: 'SHOP_CART_NOTHING_TO_UPDATE', error: '请提供数量或选中状态' } }
+            if (hasSelected && typeof input.selected !== 'boolean') return { status: 422, body: { code: 'SHOP_CART_INVALID_SELECTION', error: 'selected 必须是布尔值' } }
+            const cart = shopCartForUser(data, user.id)
+            const line = cart?.items.find((item) => shopCartKey(item.productId, item.skuId || '') === shopCartKey(productId, skuId))
+            if (!line) return { status: 404, body: { code: 'SHOP_CART_ITEM_NOT_FOUND', error: '购物车商品不存在' } }
+            let resolved = null
+            const quantity = hasQuantity ? shopRequestedQuantity(input.quantity) : shopRequestedQuantity(line.quantity)
+            if (hasQuantity && quantity == null) return { status: 422, body: { code: 'SHOP_CART_INVALID_QUANTITY', error: '购物车数量需为 1–99 的整数' } }
+            if (hasQuantity || input.selected === true) {
+              resolved = shopPurchaseSource(data, productId, skuId)
+              if (resolved.error) return { status: 422, body: { code: resolved.error, error: resolved.message, productId, ...(resolved.skuId ? { skuId: resolved.skuId } : {}) } }
+              const available = Math.max(0, Math.trunc(Number(resolved.source.stock) || 0))
+              if (quantity > available) return { status: 422, body: { code: 'SHOP_ORDER_STOCK_INSUFFICIENT', error: '当前可售库存不足', productId, ...(skuId ? { skuId } : {}), available } }
+            }
+            const now = new Date().toISOString()
+            if (hasQuantity) line.quantity = quantity
+            if (hasSelected) line.selected = input.selected
+            line.updatedAt = now
+            cart.updatedAt = now
+            await saveData(data)
+            return { status: 200, body: { cart: publicShopCart(data, cart) } }
+          }
+          if (method === 'DELETE') {
+            const productId = String(url.searchParams.get('productId') || '').trim()
+            const skuId = String(url.searchParams.get('skuId') || '').trim()
+            if (!productId) return { status: 422, body: { code: 'SHOP_CART_INVALID_ITEM', error: '请提供商品 ID' } }
+            const cart = shopCartForUser(data, user.id)
+            const index = cart?.items.findIndex((item) => shopCartKey(item.productId, item.skuId || '') === shopCartKey(productId, skuId)) ?? -1
+            if (index < 0) return { status: 404, body: { code: 'SHOP_CART_ITEM_NOT_FOUND', error: '购物车商品不存在' } }
+            cart.items.splice(index, 1)
+            cart.updatedAt = new Date().toISOString()
+            await saveData(data)
+            return { status: 200, body: { cart: publicShopCart(data, cart) } }
+          }
+          return { status: 405, body: { error: 'method not allowed' } }
+        }
+        if (url.pathname === shopCartSelectionPath) {
+          if (method !== 'PATCH') return { status: 405, body: { error: 'method not allowed' } }
+          if (typeof input.selected !== 'boolean') return { status: 422, body: { code: 'SHOP_CART_INVALID_SELECTION', error: 'selected 必须是布尔值' } }
+          const cart = shopCartForUser(data, user.id)
+          if (!cart || !cart.items.length) return { status: 200, body: { cart: publicShopCart(data, cart) } }
+          const now = new Date().toISOString()
+          let changed = false
+          for (const line of cart.items) {
+            const selected = input.selected && shopCartLineView(data, line).availability.available
+            if (line.selected !== selected) { line.selected = selected; line.updatedAt = now; changed = true }
+          }
+          if (changed) { cart.updatedAt = now; await saveData(data) }
+          return { status: 200, body: { cart: publicShopCart(data, cart) } }
+        }
+        if (url.pathname === shopFavoritesPath) {
+          if (method === 'GET') {
+            const items = (Array.isArray(data.shopFavorites) ? data.shopFavorites : [])
+              .filter((item) => item?.userId === user.id)
+              .sort((a, b) => String(b.createdAt || '').localeCompare(String(a.createdAt || '')))
+              .map((item) => publicShopFavorite(data, item))
+            return { status: 200, body: { items, total: items.length } }
+          }
+          if (method === 'POST') {
+            if (typeof input.productId !== 'string' || !input.productId.trim()) return { status: 422, body: { code: 'SHOP_FAVORITE_INVALID_PRODUCT', error: '请提供有效的商品 ID' } }
+            const productId = input.productId.trim()
+            const product = (data.shopProducts || []).find((item) => item.id === productId && item.status === 'published')
+            if (!product) return { status: 422, body: { code: 'SHOP_PRODUCT_NOT_FOUND', error: '商品不存在或已下架', productId } }
+            if (!Array.isArray(data.shopFavorites)) data.shopFavorites = []
+            let favorite = data.shopFavorites.find((item) => item?.userId === user.id && item.productId === productId)
+            if (!favorite) {
+              favorite = { userId: user.id, productId, createdAt: new Date().toISOString() }
+              data.shopFavorites.push(favorite)
+              await saveData(data)
+            }
+            return { status: 200, body: { favorite: publicShopFavorite(data, favorite) } }
+          }
+          return { status: 405, body: { error: 'method not allowed' } }
+        }
+        if (shopFavoriteMatch) {
+          if (method !== 'DELETE') return { status: 405, body: { error: 'method not allowed' } }
+          let productId = ''
+          try { productId = decodeURIComponent(shopFavoriteMatch[1]).trim() } catch {}
+          if (!productId) return { status: 422, body: { code: 'SHOP_FAVORITE_INVALID_PRODUCT', error: '请提供有效的商品 ID' } }
+          const favorites = Array.isArray(data.shopFavorites) ? data.shopFavorites : []
+          const remaining = favorites.filter((item) => !(item?.userId === user.id && item.productId === productId))
+          if (remaining.length !== favorites.length) { data.shopFavorites = remaining; await saveData(data) }
+          return { status: 204, body: null }
+        }
+        return { status: 404, body: { error: 'not found' } }
+      })
+      if (outcome.status === 204) return res.writeHead(204, corsHeaders()).end()
+      return json(res, outcome.status, outcome.body)
+    }
     // ---- 商品订单（小程序侧）：复用现有小程序身份（miniProgramUserFromRequest）----
+
     // 未登录错误码与其它 miniprogram 接口保持一致：401 MINIPROGRAM_LOGIN_REQUIRED。
     if (url.pathname === '/api/miniprogram/shop/orders' && method === 'POST') {
       const input = await body(req)
@@ -2800,25 +3143,28 @@ const server = http.createServer(async (req, res) => {
         const address = shopOrderAddress(input.address || {})
         const addressError = shopOrderAddressError(address)
         if (addressError) return { status: 422, body: { code: 'SHOP_ORDER_INVALID_ADDRESS', error: addressError } }
+        const gift = shopOrderGift(input)
+        if (gift.code) return { status: 422, body: gift }
         const picked = shopOrderLines(data, input.items)
         if (picked.error) {
-          return { status: 422, body: { code: picked.error, error: picked.message, ...(picked.productId ? { productId: picked.productId } : {}), ...(picked.available != null ? { available: picked.available } : {}) } }
+          return { status: 422, body: { code: picked.error, error: picked.message, ...(picked.productId ? { productId: picked.productId } : {}), ...(picked.skuId ? { skuId: picked.skuId } : {}), ...(picked.available != null ? { available: picked.available } : {}) } }
         }
         const orders = Array.isArray(data.shopOrders) ? data.shopOrders : (data.shopOrders = [])
         const orderNo = shopOrderNumber(new Set(orders.map((row) => String(row.orderNo || '')).filter(Boolean)))
         const order = shopOrderFromLines(user, picked.lines, {
           orderNo,
+          shopProfile: data.shopProfile,
           address,
           delivery: shopDeliveryMethod(input.delivery),
-          giftNote: String(input.giftNote ?? '').trim(),
+          gift,
           remark: String(input.remark ?? '').trim(),
         })
         // 校验已在 shopOrderLines 完成；这里同步扣减，再和其它写入一起落库。
         const now = new Date().toISOString()
         for (const line of picked.lines) {
-          const stock = Math.max(0, Math.trunc(Number(line.product.stock) || 0) - line.quantity)
-          line.product.stock = stock
-          line.product.inStock = stock > 0
+          const source = line.sku || line.product
+          source.stock = Math.max(0, Math.trunc(Number(source.stock) || 0) - line.quantity)
+          Object.assign(line.product, shopAvailability(line.product))
           line.product.updatedAt = now
         }
         orders.push(order)
@@ -4195,9 +4541,24 @@ const server = http.createServer(async (req, res) => {
         }
         return json(res, 405, { error: 'method not allowed' })
       }
+      if (url.pathname === '/api/admin/shop-profile') {
+        if (method === 'GET') return json(res, 200, normalizeShopProfile(readData().shopProfile))
+        if (method !== 'PATCH') return json(res, 405, { error: 'method not allowed' })
+        const input = await body(req)
+        return await withShopOrderLock(async () => {
+          const data = readData()
+          const payload = { ...normalizeShopProfile(data.shopProfile), ...input }
+          const error = shopProfileError(payload)
+          if (error) return json(res, 422, { code: 'SHOP_PROFILE_INVALID', error })
+          data.shopProfile = normalizeShopProfile(payload)
+          await saveData(data)
+          return json(res, 200, data.shopProfile)
+        })
+      }
       // ---- 商品售卖后台接口（商品 / 分类）----
       const shopAdminMatch = url.pathname.match(/^\/api\/admin\/(shop-products|shop-categories)(?:\/([^/]+))?$/)
       if (shopAdminMatch) {
+        return await withShopOrderLock(async () => {
         const data = readData()
         const isProduct = shopAdminMatch[1] === 'shop-products'
         const collection = isProduct ? 'shopProducts' : 'shopCategories'
@@ -4210,6 +4571,8 @@ const server = http.createServer(async (req, res) => {
         const validate = (payload, existingId) => (isProduct ? shopProductValidationError(payload) : shopCategoryValidationError(payload, rows, existingId))
         if (method === 'POST') {
           const input = await body(req)
+          const variantError = isProduct ? shopVariantError(input) : null
+          if (variantError) return json(res, 422, variantError)
           const validationError = validate(input, '')
           if (validationError) return json(res, 422, { code: isProduct ? 'INVALID_SHOP_PRODUCT' : 'INVALID_SHOP_CATEGORY', error: validationError })
           const item = normalize(input, null)
@@ -4222,6 +4585,8 @@ const server = http.createServer(async (req, res) => {
         const index = rows.findIndex((row) => row.id === itemId)
         if (index < 0) return json(res, 404, { error: 'not found' })
         if (method === 'DELETE') {
+          const referenceError = isProduct ? shopInventoryReferenceError(data, rows[index], null) : null
+          if (referenceError) return json(res, 422, referenceError)
           if (!isProduct) {
             const used = (data.shopProducts || []).filter((product) => product.categoryId === itemId)
             if (used.length) return json(res, 409, { code: 'SHOP_CATEGORY_IN_USE', error: `仍有 ${used.length} 个商品使用此分类，请先重新分配` })
@@ -4232,7 +4597,9 @@ const server = http.createServer(async (req, res) => {
         }
         if (method === 'PATCH') {
           const input = await body(req)
-          const payload = { ...rows[index], ...input }
+          const payload = { ...rows[index], ...input, id: rows[index].id }
+          const variantError = isProduct ? shopVariantError(payload) || shopInventoryReferenceError(data, rows[index], payload) : null
+          if (variantError) return json(res, 422, variantError)
           const validationError = validate(payload, itemId)
           if (validationError) return json(res, 422, { code: isProduct ? 'INVALID_SHOP_PRODUCT' : 'INVALID_SHOP_CATEGORY', error: validationError })
           rows[index] = normalize(payload, rows[index])
@@ -4240,6 +4607,7 @@ const server = http.createServer(async (req, res) => {
           return json(res, 200, rows[index])
         }
         return json(res, 405, { error: 'method not allowed' })
+        })
       }
       return json(res, 404, { error: 'api route not found' })
     }
@@ -4363,9 +4731,12 @@ async function start() {
     if (!Array.isArray(data.guideVideoAlbums)) data.guideVideoAlbums = []
     if (!Array.isArray(data.shopCategories)) data.shopCategories = []
     if (!Array.isArray(data.shopProducts)) data.shopProducts = []
+    if (!Array.isArray(data.shopCarts)) data.shopCarts = []
+    if (!Array.isArray(data.shopFavorites)) data.shopFavorites = []
     // 启动归一化：缺字段/旧结构补齐，但保留原有 createdAt/updatedAt，避免每次启动都改动时间戳。
     data.shopCategories = data.shopCategories.map((item) => normalizeShopCategory(item, item))
     data.shopProducts = data.shopProducts.map((item) => normalizeShopProduct(item, item))
+    data.shopProfile = normalizeShopProfile(data.shopProfile)
     if (!data.attractionDetailPage || typeof data.attractionDetailPage !== 'object' || Array.isArray(data.attractionDetailPage)) {
       if (!demoContent) throw new Error('seed/content-demo.json is required for the first attraction-detail-page migration')
       data.attractionDetailPage = normalizeAttractionDetailPage(defaultAttractionDetailPage())

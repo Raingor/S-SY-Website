@@ -1,0 +1,31 @@
+{
+  "passed": true,
+  "branch": "codync/sy-cart-favorites",
+  "verifiedBaseCommit": "d1c274b09c486e02f567d38ac2678d36db774ab2",
+  "baseline": "codync/sy-sku@d1c274b09c486e02f567d38ac2678d36db774ab2",
+  "priceMappingApplied": false,
+  "priceMappingBlocker": "正式名册来源未找到；仓库 seed 中没有 shopProducts/shopCategories，且没有可授权的正式商品 order。未将合成 fixture 或设计图当正式商品映射。",
+  "checks": {
+    "test:shop-cart-favorites": {"exit": 0, "groups": 8, "result": "PASS"},
+    "test:shop-api": {"exit": 0, "result": "PASS"},
+    "test:shop-order": {"exit": 0, "result": "PASS"},
+    "test:shop-sku": {"exit": 0, "groups": 10, "httpRequests": 75, "result": "PASS"},
+    "build": {"exit": 0, "result": "PASS"},
+    "nodeCheckServer": {"exit": 0},
+    "nodeCheckCartTest": {"exit": 0},
+    "gitDiffCheck": {"exit": 0}
+  },
+  "cartTestGroups": [
+    "buyer-token authentication and user isolation",
+    "strict integer quantity and SKU identity",
+    "server-derived prices and live product/SKU status",
+    "unavailable rows retained through stock/status/SKU changes",
+    "cart selection, update, delete and idempotent favorites",
+    "legacy no-SKU order compatibility and client amount tampering",
+    "isolated HTTP writes and JSON persistence across process restart",
+    "synthetic fixture only; no production data or real OAuth"
+  ],
+  "seedSiteDataSha256": "3e2065858669957d3470d155e85752562e0ca37acf6b0b5ab1eee99245c587a8",
+  "deployment": {"merged": false, "pushed": false, "deployed": false, "productionDataTouched": false},
+  "priceFixtureValues": "synthetic test-only values, not the requested formal product price order"
+}

@@ -1,0 +1,30 @@
+{
+  "passed": true,
+  "checks": [
+    "legacy normalization is idempotent over two server starts; timestamps preserved",
+    "profile authenticated read/write, public read, defaults and invalid fields",
+    "real admin HTTP SKU add/edit/delete, uploaded local image and persisted JSON readback",
+    "invalid badge/sales/schema/SKU ID, money, stock and combinations rejected without mutation",
+    "list/detail min-price, stock aggregation and price sorting use SKU values even when base stock=999",
+    "different SKU prices, same SKU merge, tampered prices ignored; immutable persisted SKU and lineCny snapshots",
+    "SKU cancellation restores original buckets exactly once, independent from base stock",
+    "8 concurrent requests across 2 SKU buckets => 2 successes / 6 stock 422; 4 concurrent cancels restore once",
+    "legacy no-SKU order compatibility, configured fixed freight, free pickup and shop/fee snapshots",
+    "restart persistence and source seed SHA-256 unchanged"
+  ],
+  "requests": 75,
+  "imageStorage": "local",
+  "sourceSeedUnchanged": true,
+  "concurrency": {
+    "requests": 8,
+    "success": 2,
+    "insufficientStock": 6,
+    "cancelRequests": 4,
+    "cancelSuccess": 1
+  },
+  "migration": {
+    "restarts": 3,
+    "idempotent": true
+  },
+  "fixture": "isolated synthetic JSON; signed synthetic buyer token, not WeChat OAuth"
+}

@@ -6,7 +6,7 @@ const source = readFileSync(new URL('../src/admin-vue/AdminApp.vue', import.meta
 const sandbox = {
   window: { location: { origin: 'http://fixture.invalid' } },
   sessionStorage: { getItem: () => null },
-  VisitorGuideEditor: {}, attractionEditorFieldGroups: [], attractionFieldGroup: () => 'hidden', matchesAttractionAudio: () => true,
+  VisitorGuideEditor: {}, ShopSkuEditor: {}, attractionEditorFieldGroups: [], attractionFieldGroup: () => 'hidden', matchesAttractionAudio: () => true,
 }
 const script = source.match(/<script>([\s\S]*?)<\/script>/)[1]
 vm.runInNewContext(script.replace(/^import .*$/gm, '').replace('export default {', 'globalThis.component = {') + '\nglobalThis.fields = fields', sandbox)
