@@ -1,0 +1,239 @@
+{
+  "generatedAt": "2026-12-14T09:23:32.650Z",
+  "uploadResponse": {
+    "path": "images/probe-mxn2f31c-b05158.webp",
+    "url": "/images/probe-mxn2f31c-b05158.webp",
+    "storage": "local"
+  },
+  "drawPriceSuppressed": {
+    "originalPriceCny": null,
+    "priceCny": 199,
+    "expectedNull": true
+  },
+  "imageForms": {
+    "uploadResponsePath": "images/probe-mxn2f31c-b05158.webp",
+    "uploadResponseUrl": "/images/probe-mxn2f31c-b05158.webp",
+    "productCoverImage": "./images/probe-mxn2f31c-b05158.webp",
+    "productImages": [
+      "./images/probe-mxn2f31c-b05158.webp"
+    ],
+    "orderItemCoverImage": "./images/probe-mxn2f31c-b05158.webp",
+    "sameString": true
+  },
+  "textLengthLimits": {
+    "doc": "giftNote ≤200 字、remark ≤500 字",
+    "status": 201,
+    "giftNoteLength": 200,
+    "remarkLength": 500,
+    "capped": true
+  },
+  "mergeLimit": {
+    "doc": "同 productId 合并数量；最多 20 种",
+    "linesSent": 21,
+    "distinctKinds": 2,
+    "status": 422,
+    "code": "SHOP_ORDER_TOO_MANY_ITEMS",
+    "error": "一次最多下 20 种商品"
+  },
+  "fractionalQuantity": {
+    "doc": "数量非 1–99 整数 → SHOP_ORDER_INVALID_QUANTITY",
+    "status": 201,
+    "storedQuantity": 1,
+    "lineFen": 10000,
+    "priceFen": 10000
+  },
+  "paginationEdges": {
+    "doc": "page 最小 1，非法/小于 1 收敛为 1；pageSize 0 或非法回落 10，>50 收敛 50",
+    "pageNeg3_pageSizeNeg5": {
+      "page": 1,
+      "pageSize": 1,
+      "items": 1
+    },
+    "pageSize0": {
+      "pageSize": 10
+    },
+    "pageSize2_9": {
+      "pageSize": 2
+    },
+    "beyondLastPage": {
+      "status": 200,
+      "page": 99,
+      "items": 0,
+      "total": 5,
+      "hasMore": false
+    }
+  },
+  "unpublishedCategory": {
+    "doc": "只有上架分类下发小程序；商品只返回已上架",
+    "productDetailStatus": 200,
+    "productTitle": "下架分类里的商品",
+    "filterByHiddenCategoryTotal": 1,
+    "hiddenCategoryInCategoryList": false,
+    "visibleInAllList": true
+  },
+  "sortTies": {
+    "order": [
+      {
+        "title": "同权重商品 2",
+        "sort": 77
+      },
+      {
+        "title": "同权重商品 1",
+        "sort": 77
+      }
+    ],
+    "tieBreak": "createdAt 倒序（文档）"
+  },
+  "concurrency": {
+    "doc": "库存 1 件 + 5 单并发只 1 单 201，其余 422 SHOP_ORDER_STOCK_INSUFFICIENT",
+    "stockBefore": 1,
+    "statuses": [
+      201,
+      422,
+      422,
+      422,
+      422
+    ],
+    "codes": [
+      "ok",
+      "SHOP_ORDER_STOCK_INSUFFICIENT",
+      "SHOP_ORDER_STOCK_INSUFFICIENT",
+      "SHOP_ORDER_STOCK_INSUFFICIENT",
+      "SHOP_ORDER_STOCK_INSUFFICIENT"
+    ],
+    "success": 1,
+    "stockAfter": 0
+  },
+  "adminShape": {
+    "listTopLevelKeys": [
+      "items",
+      "total",
+      "page",
+      "pageSize",
+      "status",
+      "q",
+      "counts",
+      "hasMore"
+    ],
+    "listItemKeys": [
+      "id",
+      "orderNo",
+      "items",
+      "totalFen",
+      "totalCny",
+      "originalTotalFen",
+      "originalTotalCny",
+      "address",
+      "delivery",
+      "deliveryLabel",
+      "giftNote",
+      "remark",
+      "status",
+      "statusLabel",
+      "statusHistory",
+      "cancelledAt",
+      "cancelReason",
+      "createdAt",
+      "updatedAt",
+      "userId",
+      "buyer",
+      "adminRemarks",
+      "adminNote",
+      "allowedNextStatuses"
+    ],
+    "detailKeys": [
+      "id",
+      "orderNo",
+      "items",
+      "totalFen",
+      "totalCny",
+      "originalTotalFen",
+      "originalTotalCny",
+      "address",
+      "delivery",
+      "deliveryLabel",
+      "giftNote",
+      "remark",
+      "status",
+      "statusLabel",
+      "statusHistory",
+      "cancelledAt",
+      "cancelReason",
+      "createdAt",
+      "updatedAt",
+      "userId",
+      "buyer",
+      "adminRemarks",
+      "adminNote",
+      "allowedNextStatuses"
+    ],
+    "detailIsObject": true,
+    "countsIsGlobal": {
+      "counts": {
+        "all": 4,
+        "pending_confirm": 4,
+        "confirmed": 0,
+        "shipped": 0,
+        "completed": 0,
+        "cancelled": 0
+      }
+    },
+    "statusFilteredCounts": {
+      "all": 4,
+      "pending_confirm": 4,
+      "confirmed": 0,
+      "shipped": 0,
+      "completed": 0,
+      "cancelled": 0
+    }
+  },
+  "deliveryPickup": {
+    "delivery": "pickup",
+    "label": "到店自提"
+  },
+  "zeroPriceOrder": {
+    "status": 201,
+    "totalFen": 0,
+    "totalCny": 0
+  },
+  "tooManyDistinct": {
+    "code": "SHOP_ORDER_TOO_MANY_ITEMS"
+  },
+  "quantity99": {
+    "status": 422,
+    "code": "SHOP_ORDER_STOCK_INSUFFICIENT",
+    "available": 4
+  },
+  "productFieldsForGapCheck": [
+    "id",
+    "title",
+    "subtitle",
+    "priceCny",
+    "priceFen",
+    "originalPriceCny",
+    "originalPriceFen",
+    "coverImage",
+    "images",
+    "categoryId",
+    "stock",
+    "inStock",
+    "detailSections",
+    "detailHtml",
+    "sort",
+    "createdAt",
+    "updatedAt"
+  ],
+  "summaryPayload": {
+    "productCount": 6,
+    "categoryCount": 1,
+    "categories": [
+      {
+        "id": "shop-category-mxn2f31g-166a0c",
+        "name": "上架分类",
+        "sort": 1,
+        "productCount": 5
+      }
+    ]
+  },
+  "tempDir": "/var/folders/6m/0rdwr_dj3mx0k24r6bwmvx040000gn/T/sy-shop-probe-7ga4YL"
+}

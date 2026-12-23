@@ -1,5 +1,11 @@
 # Repository Guidelines
 
+## 独立 Agent 与目录边界（用户明确要求）
+
+本仓库仅由独立 Website Agent 负责。不得读取、编辑、构建、测试、上传、提交或推送小程序仓库及其工作树；小程序联调与变更需求只通过 Intercom 交给 MpApp Agent。Website 生产操作仍需明确授权，不能把下方部署流程视为默认放行。
+
+必须遵守上级 SY/AGENTS.md 的职责分离与 Intercom 唯一通讯规则：先核对本仓库 Git 根、分支与任务范围；用 `intercom({action:"list"})` 找到真实 cwd 对应的独立会话，再使用 Intercom send/reply 完成派工、接口确认、阻塞/验收回执和完工通知。不得以旧 Bot、其他跨会话消息工具或直接访问对端仓库替代 Intercom。若在隔离工作树中作业，仍遵循同一归属和授权边界。
+
 ## Project Structure & Module Organization
 
 - `src/` contains the React website and admin entry points. The Vue 2 admin lives in `src/admin-vue/`; keep its form definitions and components together there.
@@ -53,7 +59,7 @@ The production host is `106.15.53.150` (SSH key path may differ per machine; coo
 
 ## Cross-Repository Updates
 
-After every new change, notify `@sy-main-1008` and ask them to update the shared `update-log`. Include the change scope, validation, and whether it was committed, pushed, or deployed.
+After every new change, use Intercom to notify the verified SY main coordination session (match its actual S-SY cwd, not a stale name) and ask it to update the shared `update-log`. Include the change scope, validation, and whether it was committed, pushed, or deployed.
 
 ## Security & Configuration
 

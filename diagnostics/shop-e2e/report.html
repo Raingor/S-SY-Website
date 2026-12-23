@@ -1,0 +1,300 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>商品模块联调验收</title>
+<style>
+  :root{
+    --primary:#0B3B32; --secondary:#1D5A4C; --gold:#C7A56A;
+    --bg:#F7F6F2; --card:#FFFFFF; --text:#18221F; --muted:#7A817D;
+    --border:#E8E7E1; --subtle:#EAF0EC;
+    --ok:#1D7A5C; --warn:#B4761F; --bad:#A63B2F;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--text);
+    font-family:"PingFang SC","Helvetica Neue",Helvetica,Arial,sans-serif;
+    line-height:1.65;-webkit-font-smoothing:antialiased}
+  .wrap{max-width:1120px;margin:0 auto;padding:0 20px 80px}
+  header{background:linear-gradient(135deg,#0B3B32 0%,#1D5A4C 60%,#27695A 100%);
+    color:#fff;padding:44px 0 38px;margin-bottom:28px}
+  header .wrap{padding-bottom:0}
+  .brandline{display:flex;align-items:center;gap:12px;font-size:12px;letter-spacing:.28em;
+    color:var(--gold);text-transform:uppercase;margin-bottom:14px}
+  .brandline::after{content:"";flex:1;height:1px;background:linear-gradient(90deg,var(--gold),transparent)}
+  h1{margin:0 0 10px;font-size:30px;font-weight:600;letter-spacing:-.01em}
+  header p{margin:0;color:#D7E3DE;font-size:14px}
+  header .meta{margin-top:18px;display:flex;flex-wrap:wrap;gap:8px}
+  .chip{background:rgba(255,255,255,.12);border:1px solid rgba(255,255,255,.18);
+    border-radius:999px;padding:4px 12px;font-size:12px;color:#EAF3EF}
+  .kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:12px;margin:-52px 0 30px}
+  .kpi{background:var(--card);border:1px solid var(--border);border-radius:12px;padding:16px 18px;
+    box-shadow:0 6px 20px rgba(11,59,50,.07)}
+  .kpi .n{font-size:26px;font-weight:600;letter-spacing:-.02em}
+  .kpi .l{font-size:12px;color:var(--muted);margin-top:2px}
+  .kpi.ok .n{color:var(--ok)} .kpi.warn .n{color:var(--warn)} .kpi.bad .n{color:var(--bad)}
+  section{margin-bottom:34px}
+  h2{font-size:19px;margin:0 0 6px;padding-bottom:10px;border-bottom:2px solid var(--subtle);
+    display:flex;align-items:center;gap:10px}
+  h2 .tag{font-size:11px;font-weight:500;letter-spacing:.06em;color:var(--gold);
+    border:1px solid var(--gold);border-radius:4px;padding:1px 6px;text-transform:uppercase}
+  h3{font-size:15px;margin:22px 0 8px;color:var(--secondary)}
+  .lead{color:var(--muted);font-size:14px;margin:0 0 14px}
+  table{width:100%;border-collapse:collapse;background:var(--card);border-radius:10px;overflow:hidden;
+    font-size:13.5px;box-shadow:0 1px 3px rgba(11,59,50,.05);margin-bottom:8px}
+  th{background:var(--subtle);text-align:left;padding:9px 12px;font-weight:600;font-size:12.5px;
+    color:var(--secondary);white-space:nowrap;border-bottom:1px solid var(--border)}
+  td{padding:9px 12px;border-bottom:1px solid var(--border);vertical-align:top}
+  tr:last-child td{border-bottom:none}
+  tbody tr:hover{background:#FBFBF9}
+  code{background:#F1F3F1;border-radius:4px;padding:1px 5px;font-size:12px;
+    font-family:ui-monospace,SFMono-Regular,Menlo,monospace}
+  .st{display:inline-block;padding:1px 7px;border-radius:4px;font-size:11.5px;font-weight:600;white-space:nowrap}
+  .st.have{background:#E3F1EA;color:var(--ok)}
+  .st.near{background:#FBF0DC;color:var(--warn)}
+  .st.none{background:#F7E3E0;color:var(--bad)}
+  .st.fixed{background:#EDEFF0;color:#5D6662}
+  .st.p1{background:#F7E3E0;color:var(--bad)}
+  .st.p2{background:#FBF0DC;color:var(--warn)}
+  .code-ok{color:var(--ok);font-weight:600}
+  .code-bad{color:var(--bad);font-weight:600}
+  .panel{background:var(--card);border:1px solid var(--border);border-radius:12px;padding:16px 20px;margin-bottom:12px}
+  .panel h4{margin:0 0 6px;font-size:14px;color:var(--secondary)}
+  .panel p{margin:0;font-size:13.5px;color:#3C4642}
+  .grid2{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+  @media(max-width:760px){.grid2{grid-template-columns:1fr}}
+  .num{display:inline-flex;width:20px;height:20px;border-radius:50%;background:var(--subtle);
+    color:var(--secondary);font-size:11px;align-items:center;justify-content:center;font-weight:700;
+    margin-right:6px;flex:none}
+  ul.tight{margin:6px 0 0;padding-left:18px;font-size:13.5px}
+  ul.tight li{margin-bottom:5px}
+  .foot{color:var(--muted);font-size:12px;text-align:center;padding-top:18px;border-top:1px solid var(--border)}
+  .path{font-family:ui-monospace,Menlo,monospace;font-size:12px;color:var(--secondary)}
+</style>
+</head>
+<body>
+<header>
+  <div class="wrap">
+    <div class="brandline">S-SY-Website · feat/shop</div>
+    <h1>商品模块 · 端到端联调验收 + 设计稿字段缺口</h1>
+    <p>临时实例真实 HTTP 联调 ｜ 设计稿（4 页）↔ 后端字段逐条对照 ｜ 契约一致性核查</p>
+    <div class="meta">
+      <span class="chip">2026-12-14</span>
+      <span class="chip">HEAD 9f0eb59</span>
+      <span class="chip">SY_STORAGE=json · 临时端口</span>
+      <span class="chip">未改代码 · 未部署</span>
+    </div>
+  </div>
+</header>
+
+<div class="wrap">
+  <div class="kpis">
+    <div class="kpi ok"><div class="n">79 / 79</div><div class="l">联调步骤通过（0 失败）</div></div>
+    <div class="kpi ok"><div class="n">100%</div><div class="l">状态机闭环（买家侧逐步可见）</div></div>
+    <div class="kpi bad"><div class="n">4</div><div class="l">契约与实现不一致（P1）</div></div>
+    <div class="kpi warn"><div class="n">25</div><div class="l">设计稿字段缺口条目</div></div>
+    <div class="kpi"><div class="n">0</div><div class="l">产品代码改动</div></div>
+  </div>
+
+  <section>
+    <h2>一、结论 <span class="tag">Summary</span></h2>
+    <div class="panel">
+      <h4>链路是通的，风险在「设计稿要的数据后端没有」</h4>
+      <p>后台建 5 分类 / 6 商品（+1 草稿）→ 公开列表（分页、四种排序、分类筛选）→ 详情 → 下单（含地址快照 / 赠言 / 备注）→ 我的订单 → 后台改状态 → 买家回看，<strong>每一步都符合契约</strong>。金额全由服务端重算，伪造 <code>totalFen:1</code> 被丢弃，实测 <strong>3180 + 1390 = 4570 元</strong>，与设计稿「应付合计 ¥4,570」完全一致。<br>
+      需要决策的有两类：① 设计稿 25 处数据在后端不存在（销量 / 角标 / 规格 / 运费 / 优惠 / 地址簿 / 店铺品牌 / 服务承诺…）；② 4 处契约与实现相反（20 种 vs 20 行、小数数量静默截断、负数 pageSize、下架分类的商品仍公开）。</p>
+    </div>
+  </section>
+
+  <section>
+    <h2>二、联调链路证据 <span class="tag">Evidence</span></h2>
+    <p class="lead">环境：<code>mkdtemp</code> 临时目录 + 合成 fixture + <code>SY_STORAGE=json</code> + 临时端口；7 张设计稿图走既有 <code>POST /api/admin/upload-image</code>，<strong>无 OSS 凭据 → 落本地 public/images（storage:"local"）</strong>，实测 <code>HEAD /images/*.webp → 200</code>。手机号等敏感字段已脱敏。</p>
+
+    <table>
+      <thead><tr><th>环节</th><th>真实请求</th><th>状态</th><th>关键结果</th></tr></thead>
+      <tbody>
+        <tr><td>鉴权</td><td><code>POST /api/auth/login</code> / 错密码 / 无令牌</td><td><span class="code-bad">401</span> ×2</td><td>错密码与无令牌都被拒；正确密码拿 Bearer</td></tr>
+        <tr><td>上传</td><td><code>POST /api/admin/upload-image</code> ×7</td><td>201</td><td>最大 1.5MB 的 hero-watch 也成功（sharp→webp）；<code>storage:"local"</code></td></tr>
+        <tr><td>建商品</td><td><code>POST /api/admin/shop-products</code> ×7</td><td>201</td><td>¥3180→<code>priceFen:318000</code>；划线价 3880 保留；草稿 <code>unpublished</code></td></tr>
+        <tr><td>分页</td><td><code>?page=1&pageSize=4</code> / <code>page=2</code></td><td>200</td><td><code>total:6</code>，4 条 + <code>hasMore:true</code>；第 2 页 2 条 <code>hasMore:false</code></td></tr>
+        <tr><td>排序</td><td><code>sort</code> = recommend / newest / price-asc / price-desc</td><td>200</td><td>四种顺序全部正确，<code>sort</code> 回显正确；草稿不出现</td></tr>
+        <tr><td>筛选</td><td><code>?categoryId=…</code> ×5</td><td>200</td><td>精选1 / 腕表1 / 项链2 / 耳饰1 / 礼盒1；不存在分类 → <code>total:0</code></td></tr>
+        <tr><td>参数收敛</td><td><code>page=0&pageSize=999&sort=xxx</code></td><td>200</td><td><code>page:1, pageSize:50, sort:"recommend"</code></td></tr>
+        <tr><td>详情</td><td>已上架 / 下架 / 不存在</td><td>200 / <span class="code-bad">404</span> / <span class="code-bad">404</span></td><td>下架与不存在同为 <code>SHOP_PRODUCT_NOT_FOUND</code>，不泄露</td></tr>
+        <tr><td>下单</td><td><code>POST /api/miniprogram/shop/orders</code></td><td>201</td><td><code>orderNo:SO202612140921312346</code>（20 位）；<code>totalFen:457000</code>；无 <code>openid</code>；库存 12→11</td></tr>
+        <tr><td>下单异常</td><td>未登录 / 伪造令牌 / 缺货 / 下架 / 缺手机号</td><td>401·401·422·422·422</td><td><code>MINIPROGRAM_LOGIN_REQUIRED</code>、<code>STOCK_INSUFFICIENT</code>、<code>PRODUCT_NOT_FOUND</code>、<code>INVALID_ADDRESS</code></td></tr>
+        <tr><td>我的订单</td><td>列表 / 状态筛选 / 别人令牌</td><td>200 / 200 / <span class="code-bad">404</span></td><td>别人订单 404 与不存在完全一致</td></tr>
+        <tr><td>后台订单</td><td>列表 / 订单号搜 / 手机号搜 / 详情</td><td>200 ×4</td><td><code>counts</code> 全量；回复单条对象；<code>allowedNextStatuses:["confirmed","cancelled"]</code></td></tr>
+        <tr><td>状态流转</td><td>confirmed → shipped → completed → 再改</td><td>200·200·200·<span class="code-bad">422</span></td><td>买家侧逐步可见「已确认→已发货→已完成」；终态 <code>STATUS_INVALID</code></td></tr>
+        <tr><td>取消</td><td><code>PATCH {status:"cancelled",adminNote}</code></td><td>200</td><td>库存 4→2→<b>4</b>（回补成功），<code>cancelReason</code> 落库</td></tr>
+        <tr><td>上下架联动</td><td>下架商品 → 公开详情 / 列表 / 分类计数</td><td>200·<span class="code-bad">404</span>·200·200</td><td><code>total:6→5</code>；耳饰 <code>productCount:1→0</code></td></tr>
+        <tr><td>并发</td><td>库存 1 件 + 5 单并发</td><td>1×201 + 4×422</td><td>与契约承诺<b>完全一致</b>，不超卖</td></tr>
+        <tr><td>仓库自带回归</td><td><code>npm run test:shop-api</code> / <code>test:shop-order</code></td><td>exit 0 ×2</td><td>全绿；但这两个脚本在仓库无 <code>node_modules</code> 时只报 <code>server not ready</code>，看不出原因（见五-9）</td></tr>
+      </tbody>
+    </table>
+  </section>
+
+  <section>
+    <h2>三、设计稿 ↔ 后端字段缺口（主交付物） <span class="tag">Gap List</span></h2>
+    <p class="lead">
+      <span class="st have">有</span> 现成字段可用　
+      <span class="st near">近似</span> 有别的字段能凑　
+      <span class="st none">没有</span> 后端完全没有　
+      <span class="st fixed">写死</span> 固定文案，不阻塞
+    </p>
+
+    <h3>3.1 店铺首页（01）</h3>
+    <table>
+      <thead><tr><th style="width:26%">设计稿区块</th><th style="width:24%">需要字段</th><th style="width:12%">现状</th><th>建议做法</th></tr></thead>
+      <tbody>
+        <tr><td>顶部品牌头「LOLA ROSE」</td><td>店铺品牌名 / 英文名</td><td><span class="st none">没有</span></td><td>summary 增 <code>storeName/storeNameEn</code>；写死可接受但运营改不了（<code>settings.siteName</code> 是旅行站品牌，语义不同）</td></tr>
+        <tr><td>Banner：模特图 +「让每一刻 都闪耀」+「探索珠宝与腕表」+「立即选购 →」</td><td>图 / 主标 / 副标 / 按钮文案 / 跳转</td><td><span class="st near">近似</span></td><td><code>/api/miniprogram/home</code> 有 <code>banners[{image,title,alt,sort}]</code> 但那是旅行站首页，且无按钮文案与跳转 → 建议给 shop 单独 <code>shopBanner</code>；不建议写死（要换季）</td></tr>
+        <tr><td>服务承诺「品牌直营 / 正品保障 / 顺丰包邮」</td><td>承诺三条</td><td><span class="st none">没有</span></td><td><span class="st fixed">写死</span>，但须与详情页「顺丰快递·48小时」、购物车「售后无忧」对齐</td></tr>
+        <tr><td>分类 tab「精选 / 腕表 / 项链 / 耳饰 / 礼盒」</td><td>分类名 / 顺序 / 商品数</td><td><span class="st have">有</span></td><td>直接用 <code>/shop/categories</code>；<b>「精选」需裁定</b>：全部伪 tab 还是真分类（无 <code>featured</code> 标记）</td></tr>
+        <tr><td>栏目头「为你精选 / CURATED FOR YOU / 查看全部」</td><td>栏目标题</td><td><span class="st none">没有</span></td><td><span class="st fixed">写死</span></td></tr>
+        <tr><td>商品卡：图 + 水印 + 名称 + 副标 + 价 + 加购「+」</td><td>图 / 标题 / 副标 / 价 / 库存</td><td><span class="st have">有</span></td><td>直接用；水印已在 7 张素材图里</td></tr>
+        <tr><td>角标「热卖」/「经典」/「礼遇」</td><td>商品标签 / 角标</td><td><span class="st none">没有</span></td><td>建议新增 <code>badges:string[]</code>；不建议前端按规则臆造（「热卖」需真实销量或人工标记）</td></tr>
+        <tr><td>底部 tab 购物车角标「2」</td><td>购物车件数</td><td><span class="st none">没有</span></td><td>无服务端购物车 → 前端本地（换设备即丢，需产品确认）</td></tr>
+        <tr><td>（任务举例提到公告 / 关注数）</td><td>公告 / 关注数</td><td><span class="st none">没有</span></td><td><b>4 页设计稿均无此区块</b>，本轮无需字段</td></tr>
+      </tbody>
+    </table>
+
+    <h3>3.2 商品详情（02）</h3>
+    <table>
+      <thead><tr><th style="width:26%">设计稿区块</th><th style="width:24%">需要字段</th><th style="width:12%">现状</th><th>建议做法</th></tr></thead>
+      <tbody>
+        <tr><td>「LOLA ROSE / LONDON」+ 返回 / 分享</td><td>品牌名</td><td><span class="st none">没有</span></td><td>同首页品牌缺口</td></tr>
+        <tr><td>图片轮播 +「1 / 5」</td><td>多图</td><td><span class="st have">有</span></td><td><code>images[]</code>（≤9）够用；实测该款仅 2 张 → <b>素材缺口，非字段缺口</b></td></tr>
+        <tr><td>价格「¥3,180」</td><td>售价 / 划线价</td><td><span class="st have">有</span></td><td><code>priceCny/priceFen/originalPriceCny/originalPriceFen</code></td></tr>
+        <tr><td>价格右侧胶囊「品牌礼盒」</td><td>商品属性 / 服务标签</td><td><span class="st none">没有</span></td><td>与首页角标同一机制；写死则六款全成「品牌礼盒」，不现实</td></tr>
+        <tr><td>标题 + 副标「复古方盘 · 金色钢带 · 优雅日常百搭」</td><td>标题 / 副标</td><td><span class="st have">有</span></td><td><code>title</code>(≤120) / <code>subtitle</code>(≤200)</td></tr>
+        <tr><td>「已售 200+」</td><td>销量</td><td><span class="st none">没有</span></td><td>① 由 <code>shopOrders</code> 聚合（须定口径：含未确认？取消回冲？加缓存）② 新增 <code>soldCount</code> 手填（会与订单脱节）。<b>不建议编数</b></td></tr>
+        <tr><td>「已选 金色钢带 / 孔雀石表盘 / 1件」</td><td>SKU / 规格</td><td><span class="st none">没有</span></td><td>本期明确不做 SKU → 设计稿须降级为「默认规格」或隐藏，需产品裁定</td></tr>
+        <tr><td>「配送 顺丰快递 · 预计 48 小时内发出」</td><td>配送说明 / 时效</td><td><span class="st none">没有</span></td><td><code>delivery</code> 只有 <code>express/pickup</code> → 建议 <code>shippingNote</code> 或写死</td></tr>
+        <tr><td>「服务 正品保障 · 七天无理由退换」</td><td>服务承诺</td><td><span class="st none">没有</span></td><td><span class="st fixed">写死</span></td></tr>
+        <tr><td>「品牌礼遇 · 标准礼盒包装，可附赠祝福卡片」</td><td>礼遇说明</td><td><span class="st none">没有</span></td><td>建议 <code>giftService</code> 或写死（与订单 <code>giftNote</code> 呼应）</td></tr>
+        <tr><td>「商品详情」图文块</td><td>图文详情</td><td><span class="st have">有</span></td><td><code>detailSections[{image,html}]</code> ≤40 块 + <code>detailHtml</code></td></tr>
+        <tr><td>底部 客服 / 收藏 / 购物车 / 加入购物车 / 立即购买</td><td>收藏状态 / 购物车 / 客服</td><td><span class="st none">没有</span></td><td>收藏、购物车、客服全部前端本地；「立即购买」直连下单（缺地址簿）</td></tr>
+      </tbody>
+    </table>
+
+    <h3>3.3 购物车（03）</h3>
+    <table>
+      <thead><tr><th style="width:26%">设计稿区块</th><th style="width:24%">需要字段</th><th style="width:12%">现状</th><th>建议做法</th></tr></thead>
+      <tbody>
+        <tr><td>「已选 2 件商品 · 商品由品牌仓库发出」</td><td>件数 / 发货仓说明</td><td><span class="st none">没有</span>（件数前端算）</td><td>「品牌仓库发出」写死</td></tr>
+        <tr><td>商品行：勾选 / 图 / 名 / <b>规格</b> / 价 / 步进器</td><td>规格 / 库存上限</td><td><span class="st near">近似</span></td><td>图名价有、规格没有；步进器可用 <code>stock</code> 封顶</td></tr>
+        <tr><td>「订单礼遇 · 品牌礼盒与祝福卡片将在结算页确认」</td><td>礼遇说明</td><td><span class="st none">没有</span></td><td><span class="st fixed">写死</span></td></tr>
+        <tr><td>「购物保障：品牌直营 / 正品保障 / 售后无忧」</td><td>保障文案</td><td><span class="st none">没有</span></td><td>写死；但<b>与首页「顺丰包邮」不一致</b>，需统一文案或按页配置</td></tr>
+        <tr><td>「合计 ¥4,570 / 全选 / 去结算（2）」</td><td>合计金额</td><td><span class="st near">近似</span></td><td>前端算；<b>没有服务端购物车校验</b> → 结算时才发现调价/下架，前端必须处理 422 与价格变化</td></tr>
+      </tbody>
+    </table>
+
+    <h3>3.4 确认订单（04）</h3>
+    <table>
+      <thead><tr><th style="width:26%">设计稿区块</th><th style="width:24%">需要字段</th><th style="width:12%">现状</th><th>建议做法</th></tr></thead>
+      <tbody>
+        <tr><td>收货地址卡 +「默认收货地址」标签 + ›</td><td>地址簿（多条 / 默认 / 选择）</td><td><span class="st none">没有</span></td><td>下单只收一次性快照，无 <code>/api/miniprogram/addresses</code> → <b>「默认收货地址」无处取</b>；需新增地址簿或前端本地存</td></tr>
+        <tr><td>店铺名「LOLA ROSE 罗拉玫瑰」+「共 2 件」</td><td>店名 / 件数</td><td><span class="st none">没有</span></td><td>店名同首页缺口；件数前端算</td></tr>
+        <tr><td>商品行（图 / 名 / 规格 / 价 / ×1）</td><td>同购物车</td><td><span class="st have">有</span>（规格除外）</td><td><code>items[]</code> 含 <code>title/coverImage/priceCny/priceFen/quantity/lineFen</code>；规格缺</td></tr>
+        <tr><td>「配送方式 顺丰快递 · 免运费」</td><td>快递公司 / 运费 / 免邮规则</td><td><span class="st none">没有</span></td><td>仅 <code>express/pickup</code> 枚举与固定中文标签；快递公司可写死，运费需产品裁定</td></tr>
+        <tr><td>「订单备注 选填」</td><td>remark</td><td><span class="st have">有</span></td><td>实测 800 字 → 截断 500 ✓</td></tr>
+        <tr><td>「礼盒与祝福 标准礼盒」</td><td>礼盒类型</td><td><span class="st none">没有</span></td><td><code>giftNote</code> 只是赠言、无礼盒规格 → 建议 <code>giftPack</code> 枚举或写死</td></tr>
+        <tr><td>「礼品卡赠言 愿每一刻都闪耀 ›」</td><td>giftNote</td><td><span class="st have">有</span></td><td>实测 300 字 → 截断 200 ✓</td></tr>
+        <tr><td>费用明细「商品金额 / 运费 ¥0 / 店铺优惠 -¥0」</td><td>费用明细结构</td><td><span class="st near">近似</span></td><td>只有 <code>totalFen/totalCny</code>；运费、优惠无字段 → ① 下发 <code>feeBreakdown</code>（须真支持运费优惠）② 前端拆成「商品金额=total，运费 0，优惠 0」</td></tr>
+        <tr><td>「应付合计 ¥4,570 + 提交订单」</td><td>应付合计</td><td><span class="st have">有</span></td><td>实测 <b>3180+1390=4570</b>，与设计稿一字不差</td></tr>
+      </tbody>
+    </table>
+
+    <h3>3.5 跨页</h3>
+    <table>
+      <thead><tr><th style="width:30%">事项</th><th style="width:16%">现状</th><th>说明 / 建议</th></tr></thead>
+      <tbody>
+        <tr><td>店铺实体（店名 / Logo / 公告 / 关注 / 客服）</td><td><span class="st none">没有</span></td><td><code>grep 店铺｜门店</code> 只命中一行注释；「店铺卡片」需新建 store 设置</td></tr>
+        <tr><td>销量 / 角标 / 规格 / 运费 / 优惠 / 购物车 / 收藏 / 地址簿</td><td><span class="st none">没有</span></td><td>前四项是产品裁定项，后四项是本期明确不做</td></tr>
+        <tr><td>金额口径</td><td><span class="st near">近似</span></td><td>商品与订单合计都是「元 + 分」双口径；<b>订单 items 只有 <code>lineFen</code>，无 <code>lineCny</code></b> → 前端要自己 /100</td></tr>
+        <tr><td>图片形态</td><td><span class="st near">近似</span></td><td><b>四种并存</b>：上传 <code>images/x</code>、上传 url <code>/images/x</code>、公开 <code>./images/x</code>、OSS 绝对 → 前端统一解析</td></tr>
+      </tbody>
+    </table>
+  </section>
+
+  <section>
+    <h2>四、契约问题清单 <span class="tag">Contract</span></h2>
+
+    <h3>P1 · 文档与实现不一致（会让前端吃到错数据）</h3>
+    <table>
+      <thead><tr><th style="width:22%">契约原文</th><th style="width:30%">实测行为</th><th>影响与修法</th></tr></thead>
+      <tbody>
+        <tr><td>「重复 <code>productId</code> 合并数量；<b>最多 20 种</b>」</td><td>21 行但<b>只有 2 种</b> → 422 <code>TOO_MANY_ITEMS</code>「一次最多下 20 种商品」</td><td><span class="st p1">P1</span> 先按行数判上限再合并；文案与实现自相矛盾。修：先合并，或文档改「最多 20 行」</td></tr>
+        <tr><td>「数量非 1–99 <b>整数</b>」→ 报错</td><td><code>quantity:1.9</code> → <b>201</b>，入库 1 件（静默截断）</td><td><span class="st p1">P1</span> 应 <code>Number.isInteger</code>；否则前端传小数会静默错单</td></tr>
+        <tr><td>「<code>pageSize</code> 0 或非法回落 10」</td><td><code>pageSize=-5</code> → <b>1</b>；<code>2.9</code> → <b>2</b>（静默截断）</td><td><span class="st p1">P1</span> 负值/小数未按「非法 → 10」处理，分页器件数对不上</td></tr>
+        <tr><td>「只有上架分类下发小程序」</td><td>分类下架后不在列表 ✓，但其<b>商品仍可取</b>：详情 200、在「全部」列表里、仍可按隐藏 <code>categoryId</code> 筛出 1 条</td><td><span class="st p1">P1</span> 出现「全部有、tab 里找不到」的孤儿商品；需裁定分类下架是否连带隐藏商品</td></tr>
+        <tr><td><code>summary.productCount</code></td><td>实测 6，可见分类只有 1 个（5 件属它）</td><td><span class="st p1">P1</span> 口径未说明「是否含下架分类商品」（实测=含），店铺卡片件数会与 tab 合计不符</td></tr>
+      </tbody>
+    </table>
+
+    <h3>P2 · 口径不严谨 / 未定义</h3>
+    <table>
+      <thead><tr><th style="width:26%">问题</th><th style="width:34%">实测</th><th>建议</th></tr></thead>
+      <tbody>
+        <tr><td>金额三口径不齐</td><td>items 有 <code>priceCny+priceFen+lineFen</code>，<b>无 <code>lineCny</code></b>；total 有 Cny+Fen</td><td>补 <code>lineCny</code> 或文档写明「行小计只给分」</td></tr>
+        <tr><td>图片四种形态</td><td>上传 path / 上传 url / 公开 <code>./images/</code> / OSS 绝对</td><td>文档补「上传接口返回值」一节</td></tr>
+        <tr><td>分页越界未定义</td><td><code>page=99</code> → 200、<code>items:[]</code>、<code>total:5</code>、<code>hasMore:false</code></td><td>写明越界行为</td></tr>
+        <tr><td><code>newest</code> 排序键</td><td>依赖 <code>createdAt</code> 毫秒，本批串行未撞同毫秒</td><td>未复现；建议加 <code>id</code> 二级键</td></tr>
+        <tr><td>非法 <code>status</code> 回显</td><td>按「全部」处理，响应回显 <code>status:""</code></td><td>前端勿用回显值回填筛选器</td></tr>
+        <tr><td>商品详情暴露精确库存</td><td><code>stock:12</code> 直接下发</td><td>设计稿只需「有货/缺货」→ 建议只发 <code>inStock</code> 或档位</td></tr>
+        <tr><td>0 元商品可下单</td><td><code>priceCny:0</code> → 201、<code>totalFen:0</code></td><td>文档允许 ≥0，但未定义「0 元单」是否放行</td></tr>
+        <tr><td>后台 <code>counts</code> 全量</td><td><code>?status=cancelled</code> 时 counts 仍全量</td><td>文档已写明，属澄清非缺陷</td></tr>
+      </tbody>
+    </table>
+
+    <h3>已验证「不是问题」（下轮不必重复怀疑）</h3>
+    <div class="panel">
+      <ul class="tight">
+        <li>订单条目 <code>coverImage</code> 与商品接口 <b>同串</b>（<code>./images/…</code>），不存在两套拼接。</li>
+        <li>公开列表 / 详情 / 订单 / 后台 <b>全部</b>带 <code>Cache-Control: no-store</code>。</li>
+        <li><code>openid</code> 不下发小程序；后台可看完整手机号，买家侧只见掩码。</li>
+        <li><code>orderNo</code> 20 位格式符合契约；<code>originalPriceCny &lt; priceCny</code> 时自动置 <code>null</code>。</li>
+        <li>赠言/备注上限<b>确实生效</b>（300→200、800→500），与文档一致。</li>
+        <li>终态 <code>PATCH</code> 回 422 且带 <code>allowedNextStatuses:[]</code>，与文档一致。</li>
+        <li>并发不超卖：库存 1 + 5 并发 = 1×201 + 4×422，<b>与承诺完全一致</b>。</li>
+      </ul>
+    </div>
+  </section>
+
+  <section>
+    <h2>五、未核实 / 没做到 <span class="tag">Limits</span></h2>
+    <div class="grid2">
+      <div class="panel"><h4><span class="num">1</span>OSS 路径未验</h4><p>无凭据，7 张图落本地 <code>public/images</code>；OSS 分支（502 不回退）只读代码未实测。</p></div>
+      <div class="panel"><h4><span class="num">2</span>MariaDB 未测</h4><p>全程 <code>SY_STORAGE=json</code>，单文件写盘 ≠ 数据库事务并发。</p></div>
+      <div class="panel"><h4><span class="num">3</span>多进程未测</h4><p><code>withShopOrderLock</code> 只在单进程成立（文档自述），未验 PM2 cluster 超卖。</p></div>
+      <div class="panel"><h4><span class="num">4</span>真实微信登录未测</h4><p>用本地 HMAC 令牌模拟已登录买家；<code>jscode2session</code>、手机号绑定不在本次范围。</p></div>
+      <div class="panel"><h4><span class="num">5</span>后台页面未点</h4><p>只测 HTTP 契约；<code>/manage-9f3k7</code> 商品/订单页未用真浏览器点击。</p></div>
+      <div class="panel"><h4><span class="num">6</span>视觉未验收</h4><p>只做字段对照，未做像素/交互比对，<code>design-tokens</code> 色板落地也未核。</p></div>
+      <div class="panel"><h4><span class="num">7</span>「已售 200+」无基准</h4><p>后端没有这个数，设计稿数字是示意，不能当验收依据。</p></div>
+      <div class="panel"><h4><span class="num">8</span>素材不足</h4><p>详情页轮播「1 / 5」，7 张素材按款分摊每款仅 1–2 张；缺素材不缺字段。</p></div>
+      <div class="panel"><h4><span class="num">9</span>回归脚本的 node_modules 陷阱</h4><p>新 clone / 新 worktree 里 <code>node_modules</code> 不存在时，<code>test:shop-api</code> / <code>test:shop-order</code> 会 symlink 到不存在的目标，只报 <code>server not ready</code>；本次 symlink 主 checkout 后才 exit 0。属测试卫生，非产品回归。</p></div>
+    </div>
+  </section>
+
+  <section>
+    <h2>六、下一步建议 <span class="tag">Next</span></h2>
+    <div class="panel">
+      <ul class="tight">
+        <li><b>先定 4 个 P1</b>：20 种/20 行、整数校验、负数 pageSize、分类下架是否连带隐藏商品 —— 这几项不定，前端写了要返工。</li>
+        <li><b>再定设计稿降级方案</b>：规格行、运费/优惠明细、礼盒类型三处，要么后端补字段，要么明确「本期降级显示」。</li>
+        <li><b>角标/标签作为一条机制统一</b>（首页「热卖」+ 详情「品牌礼盒」），避免每页各加一个字段。</li>
+        <li><b>销量口径</b>必须先定（聚合 vs 手填），否则详情页「已售 200+」永远只能写死。</li>
+        <li>补一轮<b>真实后台页面</b>点击验收与 <b>OSS 环境</b>联调，本次未覆盖。</li>
+      </ul>
+    </div>
+  </section>
+
+  <div class="foot">
+    证据：<span class="path">diagnostics/shop-e2e/evidence/{steps,summary,probe-summary}.json</span> ·
+    报告：<span class="path">diagnostics/shop-e2e/REPORT.md</span> ·
+    分支 <code>codync/sy</code> 提交 <code>553b6cf</code>（基于 <code>9f0eb59</code>）<br>
+    未改产品代码 · 未改契约文档 · 未 push · 未部署 · 临时实例已停、端口已释放
+  </div>
+</div>
+</body>
+</html>
